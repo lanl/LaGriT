@@ -212,7 +212,7 @@ C  parsed command line values
       integer seed,number_of_samples,resample_sweeps
       real*8  h,h_spacing
       character*32 mo_poi_poly,mo_poi_pts_out
-      character*32 file_user_h_field_att
+      character*132 file_user_h_field_att
 C
 C  The h field mesh object name must be handed to poisson_2d in a
 C  CHARACTER*32 variable, not as the POI_MO_HFIELD parameter.
@@ -414,7 +414,7 @@ C  parsed command line values
       integer seed,number_of_samples,resample_sweeps
       real*8  h,h_spacing
       character*32 mo_poi_pts_out
-      character*32 file_user_h_field_att
+      character*132 file_user_h_field_att
 C
 C  See the note in poisson_disk_2d: poisson_3d reads a fixed 32
 C  character buffer, so the name must travel in a CHARACTER*32
@@ -910,7 +910,7 @@ C
       character*32 cmsgin(nwds)
       integer imsgin(nwds),msgtyp(nwds)
       real*8  xmsgin(nwds)
-      character*32 file_user_h_field_att
+      character*132 file_user_h_field_att
       integer seed,number_of_samples,resample_sweeps
 C
       integer NKEY
@@ -950,8 +950,10 @@ C
          if(poi_token_type(msgtyp,nwds,ifirst,POI_TYPE_CHAR,
      &      'h field control file'))then
             if_h_field_variable = 1
-            lenopt = icharlnf(cmsgin(ifirst))
-            file_user_h_field_att = cmsgin(ifirst)(1:lenopt)
+C           a file name: its full text, up to 132 characters
+C           (token_full_lg numbers tokens as the command does)
+            call token_full_lg(ifirst+POI_TOKEN_OFFSET,cmsgin(ifirst),
+     &         file_user_h_field_att,lenopt)
          endif
          istart = ifirst + 1
       else
@@ -2381,7 +2383,7 @@ C
 C #####################################################################
       implicit none
       include 'poi_params.h'
-      character*32 file_user_h_field_att
+      character*(*) file_user_h_field_att
       integer ilen,icharlnf
 C
 C     Make the h field mesh current before running the user's script.
@@ -3344,7 +3346,7 @@ C #####################################################################
       implicit none
       include 'poi_params.h'
       include 'poi_hfield.h'
-      character*32 cname
+      character*(*) cname
       real*8 h_spacing,hfloor
       integer ier,ln
       character*(POI_MSG_LEN) clines(3)

@@ -257,6 +257,11 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   characters). A define still keeps 32 characters of its value. New
   suite test_long_names.
 
+- **createpts / poisson_disk: its control file and octree_dump file
+  names up to 132 characters**, as other file names since the change
+  above; they were cut to 32 (a control file not found, an octree
+  written under a cut name). New case ln07 in test_long_names.
+
 - **A command no longer reads the values of the previous command.**
   The integer and real value of every token place is now cleared
   before each command is parsed. cmo / addatt took its default value
@@ -335,6 +340,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-11-26 | | parser: every token value cleared before each command; cmo / addatt reads its default only when given (after #370 a default could be the previous command's 1.) |
 | 2026-11-25 | #365 | createpts / poisson_disk / 3d_box: face_lattice_factor (default 1.5): face edges about as long as the tet edges inside, the gap to the face vertices grown with it |
 | 2026-11-25 | | file names up to 132 characters in read, dump, infile and the set writers; WARNING after the command for tokens used cut; suite test_long_names |
+| 2026-11-29 | | createpts / poisson_disk: control file and octree_dump names up to 132 characters; test_long_names ln07 |
 | 2026-11-24 | | docs: DUMP3, the link to Outside zones was shown as code (an indented paragraph after a code block); now a paragraph with a live link |
 | 2026-11-24 | #353 | dump / fehm and dump / stor: exclude, the ghost generators left out of every file; outside zones from the faces shared with the ghosts |
 | 2026-11-26 | | unset values found by valgrind: connect's material list size, poisson_disk 2D grid lookups and names, dump / avs character attributes, crush_thin_tets, cmo / addatt value token, stack / fill trunc, recon fnd2to3i, connect's failed-vertex list, cv_dual option lines, cmo_get_stdptrs, extract / surfmesh mode |

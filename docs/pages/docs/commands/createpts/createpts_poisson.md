@@ -163,7 +163,7 @@ LaGriT says which it used, for example `poisson_disk 3d_box: h_lookup octree (th
 | `h_lookup` | `hex_grid` or `octree` | `octree` with a control file, `hex_grid` without (above) |
 | `octree_k_factor` | real > 0: an octree leaf is at most h / K; a larger K is a finer, more accurate octree | 0.75 |
 | `octree_batch` | the most octree vertices given to the control file in one run | 8000000 (about 2 GB) |
-| `octree_dump` | a file name: the octree leaves are written there as an AVS hex mesh, with `h_field_att` on the vertices and the level `itetlev` on the cells | not written |
+| `octree_dump` | a file name (up to 132 characters, as the control file's): the octree leaves are written there as an AVS hex mesh, with `h_field_att` on the vertices and the level `itetlev` on the cells | not written |
 | `face_lattice` | `uniform` or `adaptive`: the vertices on the box faces when the edge buffer is on ([The face lattice](#the-face-lattice)); `adaptive` needs `h_lookup octree` | `adaptive` with `h_lookup octree` and a control file, `uniform` otherwise |
 | `face_lattice_factor` | real > 0: with `face_lattice adaptive`, a face quad is refined while it is longer than this times h; the gap to the sampled vertices is `POI_EDGE_BUFFER` times this times h | 1.5 |
 
