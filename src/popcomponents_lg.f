@@ -1034,7 +1034,8 @@ c.... connected sets of boundary triangles.
          ipos=1
          do i=1,nnodes
             iedges_first(i)=ipos
-            do while (ipos.le.numedges.and.ikey(1,ipos).eq.i)
+            do while (ipos.le.numedges)
+               if (ikey(1,ipos).ne.i) exit
                iedges(ipos)=ikey(2,ipos)
                iedgisurfelt(ipos)=ikey(3,ipos)
                ipos=ipos+1
@@ -1239,7 +1240,8 @@ c.... Sort intersection lines.
          ipos=1
          do i=1,mpno
             ilinedgeptr(i)=ipos
-            do while (ipos.le.numilinedge.and.ikey(1,ipos).eq.i)
+            do while (ipos.le.numilinedge)
+               if (ikey(1,ipos).ne.i) exit
                if (ipos.gt.len_ilinedge) call mm_ovall('ilinedge'
      &            ,cprtname,ipilinedge,ipos,mpno+100,len_ifeature
      &            ,1,icscode)
@@ -1309,12 +1311,12 @@ c... relationship in ISRCCOMP and IBNDCOMP.
 c.... Cross off redundant edge
  
                k=ilinedgeptr(i2orig)
-               do while (k.lt.ilinedgeptr(i2orig+1).and.ilinedge(k).ne
-     &            .i1orig)
+               do while (k.lt.ilinedgeptr(i2orig+1))
+                  if (ilinedge(k).eq.i1orig) exit
                   k=k+1
                enddo
-               do while (k.lt.ilinedgeptr(i2orig+1).and.ilinedge(k).eq
-     &            .i1orig)
+               do while (k.lt.ilinedgeptr(i2orig+1))
+                  if (ilinedge(k).ne.i1orig) exit
                   icomp(k)=icurrcomp
                   k=k+1
                enddo
@@ -1482,7 +1484,8 @@ c.... Eliminate redundent entries, if necessary.
          ipos=1
          do i=1,ncomp
             iboundaryptr(i)=ipos
-            do while (ipos.le.ncompdata.and.ikey(1,ipos).eq.i)
+            do while (ipos.le.ncompdata)
+               if (ikey(1,ipos).ne.i) exit
                if (ipos.gt.len_iboundary) call mm_ovall
      &            ('iboundary',cprtname,ipiboundary,ipos
      &            ,1000,len_iboundary,1,icscode)
@@ -1537,7 +1540,8 @@ c.... INVBOUNDARY relation.
          ipos=1
          do i=1,ncomp
             invboundaryptr(i)=ipos
-            do while (ipos.le.ncompdata.and.ikey(1,ipos).eq.i)
+            do while (ipos.le.ncompdata)
+               if (ikey(1,ipos).ne.i) exit
                if (ipos.gt.len_invboundary) call mm_ovall
      &            ('invboundary',cprtname,ipinvboundary,ipos
      &            ,1000,len_invboundary,1,icscode)
@@ -2886,8 +2890,8 @@ c.... volumes.  Then subtract 'plus' list.
       nminuslist_=nminuslist
       nminuslist=0
       do i=1,nminuslist_
-         do while (iposp.le.npluslist.and.iminuslist(i).gt
-     &      .ipluslist(iposp))
+         do while (iposp.le.npluslist)
+            if (iminuslist(i).le.ipluslist(iposp)) exit
             iposp=iposp+1
          enddo
          if (iposp.gt.npluslist) then
@@ -3319,7 +3323,8 @@ c.... by looping through all the tetrahedra incident upon the component.
       ipos=1
       do i=1,ncompnod
          iout_first(i)=ipos
-         do while (ipos.le.ninout.and.ikey(1,ipos).eq.i)
+         do while (ipos.le.ninout)
+            if (ikey(1,ipos).ne.i) exit
             ipos=ipos+1
          enddo
       enddo
@@ -3406,7 +3411,8 @@ c.... by looping through all the tetrahedra incident upon the component.
  
  30      continue
  
-         do while (j.lt.iout_first(i+1).and.iout(j).eq.iparout)
+         do while (j.lt.iout_first(i+1))
+            if (iout(j).ne.iparout) exit
             j=j+1
          enddo
          if (j.eq.iout_first(i+1)) then
@@ -3437,7 +3443,8 @@ c.... necessary.
  
          k=j
          lsomeloser=.false.
-         do while (k.lt.iout_first(i+1).and.iout(k).eq.iparout)
+         do while (k.lt.iout_first(i+1))
+            if (iout(k).ne.iparout) exit
             ielt=1+(ktet(k)-1)/maxnee2
             if (ivcomp(ielt).eq.ilosingcomp) lsomeloser=.true.
             k=k+1
@@ -3597,7 +3604,8 @@ c.... Emit refinement data for edge.
          zadd(nadd)=zic(iparout)*frac+zic(iparin)*(1.d0-frac)
  
          k=j
-         do while(k.lt.iout_first(i+1).and.iout(k).eq.iparout)
+         do while(k.lt.iout_first(i+1))
+            if (iout(k).ne.iparout) exit
             ielt=1+(ktet(k)-1)/maxnee2
             ihyb=ieltary(ielt)
             ityp=itettyp(ihyb)
@@ -4638,7 +4646,8 @@ c.... to move from triangle to triangle.
          ipos=1
          do i=1,nnodes
             iedges_first(i)=ipos
-            do while (ipos.le.numedges.and.ikey(1,ipos).eq.i)
+            do while (ipos.le.numedges)
+               if (ikey(1,ipos).ne.i) exit
                iedges(ipos)=ikey(2,ipos)
                iedgisurfelt(ipos)=ikey(3,ipos)
                ipos=ipos+1

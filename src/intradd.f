@@ -321,6 +321,7 @@ C
 C ######################################################################
 C
       implicit none
+      logical lbnd_ok
 C
 C ######################################################################
 C
@@ -1626,10 +1627,14 @@ C
 C
          do j=1,nelmnen(itettyp(it))
             i1=itet1(itetoff(it)+j)
-            if(imt1(i1).eq.imtsav) imtsum=imtsum+1
-            if(i1.le.0 .or.
-     *         i1.gt.(npoints+nadd) .or.
-     *         ireal1(i1).eq.0) then
+C           (i1 tested first: imt1 and ireal1 exist only for
+C           1 <= i1 <= npoints+nadd)
+            lbnd_ok = i1.ge.1 .and. i1.le.(npoints+nadd)
+            if(lbnd_ok) then
+               if(imt1(i1).eq.imtsav) imtsum=imtsum+1
+               if(ireal1(i1).eq.0) lbnd_ok=.false.
+            endif
+            if(.not.lbnd_ok) then
                ict1=ict1+1
                if(ict1.le.30) then
                   write(logmess,9300) it,j,i1

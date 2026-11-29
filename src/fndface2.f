@@ -315,7 +315,8 @@ C
          itets(3)=it3
          do 250 k=1,3
             itk=itets(k)
-            if (itk.eq.0 .or. itet(1,itk).le.0) goto 250
+            if (itk.eq.0) goto 250
+            if (itet(1,itk).le.0) goto 250
             do 210 j=3,4
                if (jtet(j,itk) .lt. mbndry) then
                   if (itet1(jtet(j,itk)) .eq. itet(j,itk)) then
@@ -351,7 +352,8 @@ C
          ninvrt=0
          do 300 k=1,3
             itk=itets(k)
-            if (itk.eq.0 .or. itet(1,itk).le.0) goto 300
+            if (itk.eq.0) goto 300
+            if (itet(1,itk).le.0) goto 300
             volitk=volume(itet(1,itk),itet(2,itk),itet(3,itk),
      *                    itet(4,itk))
             if (volitk .le. 0) then

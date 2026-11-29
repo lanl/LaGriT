@@ -58,6 +58,7 @@ c
 c #####################################################################
  
       implicit none
+      logical lbnd_ok
       include 'local_element.h'
       include 'chydro.h'
       include 'consts.h'
@@ -556,8 +557,11 @@ c
               needpredsuc=.false.
               nicrn1=0
               nicrn2=0
-              if(ic1.ne.0.and.itp1(node1).le.ifitpen1
-     *          .and.nmat1.eq.1.and.icontab(1,ic1).gt.1) then
+C             (ic1 tested first: icontab(1,0) does not exist)
+              lbnd_ok = ic1.ne.0
+              if (lbnd_ok) lbnd_ok = itp1(node1).le.ifitpen1
+     *          .and.nmat1.eq.1.and.icontab(1,ic1).gt.1
+              if(lbnd_ok) then
                  node3=neighbors(n1)
                  if(itp1(node3).eq.ifitpcup) node3=isn1(node3)
                  icrn1=icr1(node3)
@@ -568,8 +572,11 @@ c
                     enddo
                  endif
               endif
-              if(ic1.ne.0.and.itp1(node1).le.ifitpen1
-     *          .and.nmat1.eq.1.and.icontab(1,ic1).gt.1) then
+C             (ic1 tested first: icontab(1,0) does not exist)
+              lbnd_ok = ic1.ne.0
+              if (lbnd_ok) lbnd_ok = itp1(node1).le.ifitpen1
+     *          .and.nmat1.eq.1.and.icontab(1,ic1).gt.1
+              if(lbnd_ok) then
                  node3=neighbors(n2)
                  if(itp1(node3).eq.ifitpcup) node3=isn1(node3)
                  icrn2=icr1(node3)

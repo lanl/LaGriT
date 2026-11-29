@@ -98,6 +98,7 @@ C****************************************************************************
  
       subroutine extract_surfmesh (cmoout, cmoin, cmode, ierror)
       implicit none
+      logical lbnd_ok
  
       character*(*) cmoout, cmoin, cmode
       integer ierror
@@ -263,7 +264,10 @@ c...an external boundary (EXTERNAL mode <==> imode=1).
           if (((imode.eq.0).and.(jnbr.ne.-1)).or.((imode.eq.1).and.(jnbr
      &       .eq.0))) then
 
-            if ((jnbr .eq. 0) .or. (itetclr(jnbr) .gt. itetclr(j))) then
+C           (jnbr tested first: itetclr(0) does not exist)
+            lbnd_ok = jnbr .eq. 0
+            if (.not. lbnd_ok) lbnd_ok = itetclr(jnbr) .gt. itetclr(j)
+            if (lbnd_ok) then
               nncells = nncells + 1
               minft = min( ifacetype(k,itettyp(j)), minft )
               maxft = max( ifacetype(k,itettyp(j)), maxft )
@@ -446,7 +450,9 @@ c...an external boundary (EXTERNAL mode <==> imode=1).
           if (((imode.eq.0).and.(jnbr.ne.-1)).or.((imode.eq.1).and.(jnbr
      &       .eq.0))) then
 
-            if ((jnbr .eq. 0) .or. (itetclr(jnbr) .gt. itetclr(j))) then
+            lbnd_ok = jnbr .eq. 0
+            if (.not. lbnd_ok) lbnd_ok = itetclr(jnbr) .gt. itetclr(j)
+            if (lbnd_ok) then
               n = n + 1
               itettypn(n) = ifacetype(k,itettyp(j))
               itetoffn(n) = m

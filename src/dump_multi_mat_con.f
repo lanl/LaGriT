@@ -261,13 +261,15 @@ C                       * we are even on one front... work harder.
 C                       * Find the range in the array corresponding to
 C                       * the node in the material.
 C                       * min & max
-                        do while ((iwork(minposition).ge.i12mat) .AND.
-     $                       (minposition.ge.1))
+C                       (minposition tested first: iwork(0) does not
+C                       exist)
+                        do while (minposition.ge.1)
+                           if (iwork(minposition).lt.i12mat) exit
                            minposition = minposition-1
                         enddo
                         minposition = minposition + 1
-                        do while ((iwork(maxposition).le.i12mat) .AND.
-     $                       (maxposition.le.maxedges))
+                        do while (maxposition.le.maxedges)
+                           if (iwork(maxposition).gt.i12mat) exit
                            maxposition = maxposition+1
                         enddo
                         maxposition = maxposition-1

@@ -117,7 +117,8 @@ C     ******************************************************************
       nflipsb=0
       do 100 i=1,ntet
          it=iary(i)
-         if(it.eq.0.or.itet(1,it).lt.0) goto 100
+         if(it.eq.0) goto 100
+         if(itet(1,it).lt.0) goto 100
          imtx=imt1(itet(1,it))
          do 90 j=1,4
             if(jtet(j,it).lt.mbndry) then
