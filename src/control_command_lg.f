@@ -82,6 +82,7 @@ C
       character*32 isubname
       character*132 cfull
       integer lfull
+      logical lexist
 c
 CCCCCCCCCCCCCC
 C begin
@@ -177,6 +178,20 @@ c  expand definitions if found
 c  the file name in full (up to 132 characters)
          call token_full_lg(2,cmsgout(2),cfull,lfull)
          call token_warn_lg()
+c
+c  a file that does not exist: an ERROR, nothing read, and LaGriT
+c  goes on (hassign made an empty file of that name and read it:
+c  "WARNING: ... ends without finish")
+         inquire(file=cfull(1:lfull),exist=lexist)
+         if (.not.lexist) then
+            ierror=1
+            error_msg='ERROR '//cmsgout(1)(1:icharlnf(cmsgout(1)))//
+     *         ': this file does not exist; nothing read:'
+            call writloga('default',1,error_msg,0,icscode)
+            error_msg='  '//cfull(1:lfull)
+            call writloga('default',0,error_msg,1,icscode)
+            go to 100
+         endif
 c
          nlevels=nlevels+1
          clevels(nlevels)=cfull(1:lfull)

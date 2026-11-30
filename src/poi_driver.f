@@ -917,6 +917,7 @@ C
       parameter (NKEY = 3)
 C
       integer i,k,kfound,lenopt,lk,istart,numpairs,ipair,koct
+      logical lexist
       integer icharlnf
       integer ivals(NKEY)
       logical poi_token_type,has_ctrl_file
@@ -954,6 +955,14 @@ C           a file name: its full text, up to 132 characters
 C           (token_full_lg numbers tokens as the command does)
             call token_full_lg(ifirst+POI_TOKEN_OFFSET,cmsgin(ifirst),
      &         file_user_h_field_att,lenopt)
+C           it must exist: an ERROR before anything is made (infile
+C           of a missing file ran nothing, and the h field was left
+C           unset: memory corrupted)
+            inquire(file=file_user_h_field_att(1:lenopt),exist=lexist)
+            if(.not.lexist)then
+               call poi_err_add('control file not found: '//
+     &            file_user_h_field_att(1:lenopt))
+            endif
          endif
          istart = ifirst + 1
       else

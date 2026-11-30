@@ -112,6 +112,10 @@
 #   err34  2D refuses face_lattice
 #   err35  face_lattice_factor 0
 #
+# control file (3D)
+#   err36  the control file does not exist: an ERROR before anything
+#          is made (V3.4.0: infile of nothing, then memory corrupted)
+#
 # Warnings, must NOT abort
 #   warn01 nonconvex, reflex at vertex 4
 #   warn02 nonconvex, reflex at vertex 1

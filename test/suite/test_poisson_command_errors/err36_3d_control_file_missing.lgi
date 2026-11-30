@@ -1,0 +1,21 @@
+#####################################################################
+# err36_3d_control_file_missing.lgi
+#
+# EXPECT:
+#   One ERROR block: the control file does not exist (before anything
+#   is made). LaGriT V3.4.0 ran infile of the missing file ("ends
+#   without finish"), went on with an h field never set, and
+#   corrupted memory (MMVERIFY).
+# blocks   : 1
+# contains : control file not found: no_such_control_file.mlgi
+#####################################################################
+define / POI_XMIN / 0.0
+define / POI_YMIN / 0.0
+define / POI_ZMIN / 0.0
+define / POI_XMAX / 1.0
+define / POI_YMAX / 1.0
+define / POI_ZMAX / 1.0
+define / IF_POI_EDGE_BUFFER / 0
+createpts / poisson_disk / 3d_box / mo_box_poi / 0.3 / connect &
+      / no_such_control_file.mlgi / h_lookup octree / poisson_seed 1
+finish
