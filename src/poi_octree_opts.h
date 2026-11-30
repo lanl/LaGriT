@@ -14,7 +14,7 @@ C
       integer if_poi_octree,if_poi_oct_key,poi_oct_batch,
      &        if_poi_oct_dump
       real*8  poi_oct_k
-      character*32 poi_oct_dump
+      character*132 poi_oct_dump
       common /poi_oct_i/ if_poi_octree,if_poi_oct_key,poi_oct_batch,
      &        if_poi_oct_dump
       common /poi_oct_r/ poi_oct_k

@@ -35,6 +35,10 @@ mesh objects exist, and with  finish.
                object name is cut to 32 (WARNING after the command);
                a define keeps 32 characters of its value (WARNING), so
                a file named by a define is cut
+  ln07_poisson createpts / poisson_disk / 3d_box with a control file
+               and an octree_dump file, both 100-character names: the
+               control file is run (no ERROR) and the octree is written
+               under its full name
 """
 import json
 import os
@@ -165,6 +169,23 @@ def main(work):
                                 "WARNING: token 3 has 50 characters; LaGriT uses the first 32:"],
                         "count": {"WARNING: token": 3},
                         "order": [["cmo/create/" + mo40, "WARNING: token 3 has 40"]]}
+
+    # ln07: createpts / poisson_disk, its control file and octree_dump
+    C, O = name(100, ".mlgi", "ln07"), name(100, "_oct.inp", "ln07")
+    write(work, C, ["cmo / setatt / mo_poi_h_field / h_field_att / 1,0,0 / 0.3",
+                    "finish"])
+    write(work, "ln07_poisson.lgi", [
+        "define / POI_XMIN / 0.0", "define / POI_YMIN / 0.0",
+        "define / POI_ZMIN / 0.0", "define / POI_XMAX / 1.0",
+        "define / POI_YMAX / 1.0", "define / POI_ZMAX / 1.0",
+        "define / IF_POI_EDGE_BUFFER / 0",
+        "createpts / poisson_disk / 3d_box / mo_pts / 0.3 / connect / &",
+        "      %s / &" % C,
+        "      h_lookup octree / octree_dump %s / &" % O,
+        "      poisson_seed 1"] + end)
+    E["ln07_poisson"] = {"mo": ["mo_pts"], "no_mo": [], "files": [O],
+                         "no_files": [cut(O)], "has": [],
+                         "count": {"WARNING: token": 0, "ERROR": 0}}
 
     json.dump(E, open(os.path.join(work, "expect.json"), "w"), indent=1)
 

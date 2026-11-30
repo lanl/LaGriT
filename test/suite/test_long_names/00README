@@ -3,7 +3,7 @@ test_long_names -- file names up to 132 characters (Nov 2026)
 
 QUICK START
 
-  sh run_long_names_tests.sh [path-to-lagrit]     6 decks, about 2 s
+  sh run_long_names_tests.sh [path-to-lagrit]     7 decks, about 5 s
   open summary.html
 
 THE RULES TESTED
@@ -37,6 +37,10 @@ THE DECKS (written by make_long_names.py into work/; see its comment)
   ln06_limits   140 characters (cut to 132), a 40-character mesh object
                 name, a 50-character define value: a WARNING each,
                 after its command
+  ln07_poisson  createpts / poisson_disk / 3d_box: a 100-character
+                control file (run, no ERROR) and octree_dump file
+                (written under its full name); both names share their
+                first 32 characters, so each must be found by its place
 
 WHAT IS CHECKED (check_long_names.py)
 

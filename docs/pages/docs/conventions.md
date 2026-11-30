@@ -19,7 +19,8 @@ Conventions that apply to all commands include:
 - **Token length.** A token (a name, keyword or value between delimiters)
   is used up to 32 characters, except a file name: a command that takes
   a file name (read, dump in every format, dump / control_volume,
-  infile, cmo / readatt, pset and eltset write, and others) uses it in
+  infile, cmo / readatt, pset and eltset write, the control file and
+  octree_dump file of createpts / poisson_disk, and others) uses it in
   full, up to 132 characters (LaGriT V3.4.0 and earlier cut it to 32).
   Names of mesh objects, attributes, psets and eltsets are limited to
   32 characters. A longer word that is used cut gives a WARNING after

@@ -153,8 +153,10 @@ C
       else
          if(poi_token_type(msgtyp,nwds,i+1,POI_TYPE_CHAR,
      &      'octree_dump'))then
-            lenv = icharlnf(cmsgin(i+1))
-            poi_oct_dump = cmsgin(i+1)(1:lenv)
+C           a file name: its full text, up to 132 characters
+C           (token_full_lg numbers tokens as the command does)
+            call token_full_lg(i+1+POI_TOKEN_OFFSET,cmsgin(i+1),
+     &         poi_oct_dump,lenv)
             if_poi_oct_dump = 1
          endif
       endif
@@ -200,7 +202,8 @@ C #####################################################################
       include 'poi_params.h'
       include 'poi_errors.h'
 C
-      character*32 mo_out,file_mlgi,file_dump,mo_face
+      character*32 mo_out,mo_face
+      character*(*) file_mlgi,file_dump
       integer if_variable,if_dump,nbatch,iseed,nsamples,nsweeps
       integer ierror,nface
       real*8  h,kfactor,box_samp(6),box_look(6),fscale
@@ -339,7 +342,8 @@ C #####################################################################
       implicit none
       include 'poi_params.h'
       include 'poi_octree_opts.h'
-      character*32 mo_face,file_mlgi
+      character*32 mo_face
+      character*(*) file_mlgi
       integer if_variable,nface,ierror
       real*8  h_spacing,box(NBOX)
 C
@@ -451,7 +455,8 @@ C     mo_poi_h_field, as in the octree's h lookup.
 C #####################################################################
       implicit none
       include 'poi_params.h'
-      character*32 mo_q,file_mlgi
+      character*32 mo_q
+      character*(*) file_mlgi
       integer if_variable,ierror
       real*8  h_spacing
       pointer (iphf,hf),(iph,hv)

@@ -101,10 +101,10 @@ static void toFortran(const string &msg, char *out) {
 }
 
 extern "C" {
-void poisson_3d_octree_build_(char mlgi_in[LG_NAME_SIZE], long *if_variable, double *h, double *box_look,
+void poisson_3d_octree_build_(char mlgi_in[LG_FILE_SIZE], long *if_variable, double *h, double *box_look,
                               double *kfactor, long *batch, double *hmin_out, double *hmax_out, char *err_out,
                               long *ierror);
-void poisson_3d_octree_dump_(char dump_in[LG_NAME_SIZE], long *ierror);
+void poisson_3d_octree_dump_(char dump_in[LG_FILE_SIZE], long *ierror);
 void poisson_3d_octree_sample_(char mo_out_in[LG_NAME_SIZE], double *h, double *box_samp, long *seed,
                                long *numSamples, long *resampleSweeps, char mo_face_in[LG_NAME_SIZE],
                                long *nface, double *fscale);
@@ -116,13 +116,13 @@ void poisson_3d_octree_free_() {
     g_octree = nullptr;
 }
 
-void poisson_3d_octree_build_(char mlgi_in[LG_NAME_SIZE], long *if_variable, double *h, double *box_look,
+void poisson_3d_octree_build_(char mlgi_in[LG_FILE_SIZE], long *if_variable, double *h, double *box_look,
                               double *kfactor, long *batch, double *hmin_out, double *hmax_out, char *err_out,
                               long *ierror) {
     *ierror = 0;
     poisson_3d_octree_free_();
-    char mlgi[LG_NAME_SIZE];
-    process_lagrit_string(mlgi_in, mlgi);
+    char mlgi[LG_FILE_SIZE];
+    process_lagrit_string_n(mlgi_in, mlgi, LG_FILE_SIZE);
     cout << "===== Begin Poisson 3D Sampling (h_lookup octree) =========\n" << endl;
     poi_octree::Params p;
     for (int q = 0; q < 6; q++) p.box[q] = box_look[q];
@@ -168,9 +168,9 @@ void poisson_3d_octree_build_(char mlgi_in[LG_NAME_SIZE], long *if_variable, dou
     g_octree = T;
 }
 
-void poisson_3d_octree_dump_(char dump_in[LG_NAME_SIZE], long *ierror) {
-    char dump[LG_NAME_SIZE];
-    process_lagrit_string(dump_in, dump);
+void poisson_3d_octree_dump_(char dump_in[LG_FILE_SIZE], long *ierror) {
+    char dump[LG_FILE_SIZE];
+    process_lagrit_string_n(dump_in, dump, LG_FILE_SIZE);
     *ierror = (g_octree && g_octree->dumpAVS(dump) == 0) ? 0 : 1;
     if (*ierror == 0) cout << "  octree leaves written to " << dump << " (AVS hex, h_field_att, itetlev)" << endl;
 }

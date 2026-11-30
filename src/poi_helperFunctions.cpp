@@ -59,6 +59,18 @@ void printPoint(Point point) {
     cout << " -node #: " << point.nodeNum << "\n" << endl;
 }
 
+// The same for a Fortran string of n characters (a file name: n is
+// LG_FILE_SIZE, the Fortran variable is character*132): up to the first
+// blank, at most n - 1 characters, ending in a null.
+void process_lagrit_string_n(const char *name, char *name_trim, std::size_t n) {
+    std::size_t len = 0;
+    while (len + 1 < n && name[len] != ' ' && name[len] != '\0') {
+        name_trim[len] = name[len];
+        len++;
+    }
+    name_trim[len] = '\0';
+}
+
 void process_lagrit_string(char mo_name[LG_NAME_SIZE], char mo_name_trim[LG_NAME_SIZE]) {
     // removes white space from LaGriT string. LaGriT passes it in with white space
     // fortran will pads the strings with spaces/
