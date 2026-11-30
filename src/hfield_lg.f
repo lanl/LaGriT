@@ -144,6 +144,7 @@ C     An ERROR, wrapped at spaces so no line is longer than 80.
       character*(*) ctext
       character*132 cmess
       integer ier,n,i,j,k,lmax
+      call hf_quiet(2)
       n=len_trim(ctext)
       i=1
       lmax=66
@@ -169,6 +170,7 @@ C     An ERROR, wrapped at spaces so no line is longer than 80.
          enddo
          lmax=77
       enddo
+      call hf_quiet(3)
       return
       end
 C
@@ -180,7 +182,62 @@ C     One line of output.
       character*132 cmess
       integer ier
       cmess=ctext
+      call hf_quiet(2)
       call writloga('default',0,cmess,0,ier)
+      call hf_quiet(3)
+      return
+      end
+C
+C SUBROUTINE BEGIN ####################################################
+      subroutine hf_quiet(mode)
+C
+C     The commands hfield runs inside (compute / distance_field,
+C     interpolate, hextotet, cmo / addatt, ...) write nothing, and
+C     hfield's own lines (hf_err, hf_say) still print.
+C
+C     The logs (tty, batch) are hidden by renaming their types: some of
+C     those commands turn the tty log back on by its type (writset /
+C     stat / tty / on in kdtree_cmo.f, intrp_gtg.f), which would undo
+C     a log turned off; a log with another type is not found.
+C
+C     mode 1: begin quiet (nested: only the outermost begin saves)
+C          0: end quiet (the outermost end puts every log back)
+C          2: speak: the logs as they were, for one of hfield's lines
+C          3: quiet again after 2
+C
+      implicit none
+      include 'logcom1.h'
+      integer mode,i,idepth
+      character*4 csave(nlogs)
+      save idepth,csave
+      data idepth /0/
+      if(mode.eq.1)then
+         if(idepth.eq.0)then
+            do i=1,numlogs
+               csave(i)=logtype(i)
+               logtype(i)='hfq '
+            enddo
+         endif
+         idepth=idepth+1
+      elseif(mode.eq.0)then
+         if(idepth.eq.0) return
+         idepth=idepth-1
+         if(idepth.eq.0)then
+            do i=1,numlogs
+               logtype(i)=csave(i)
+            enddo
+         endif
+      elseif(mode.eq.2)then
+         if(idepth.eq.0) return
+         do i=1,numlogs
+            logtype(i)=csave(i)
+         enddo
+      elseif(mode.eq.3)then
+         if(idepth.eq.0) return
+         do i=1,numlogs
+            logtype(i)='hfq '
+         enddo
+      endif
       return
       end
 C
@@ -672,7 +729,8 @@ C
       integer nsrc,nn,ne,ilen,ity,ier,k,i,ibase,kind,ihow,lc,ls,la,
      &   lenh,index
       real*8 hfl,hce,hh,hfac,hband,hgr,hi,dd,hlo,hhi
-      character*32 csrc,csatt,ccur,ctype,crank,clen,cinter,cpers,cio
+      character*32 csrc,csatt,ccur,ctype,crank,clen,cinter,cpers,cio,
+     &   cnow
       character*256 cbuf
       character*132 cmess
 C
@@ -720,6 +778,10 @@ C
          hmin(i)=hce
       enddo
 C
+C     The commands below write nothing (hf_quiet); hfield's own lines
+C     still print.
+C
+      call hf_quiet(1)
       do k=1,nsrc
          ibase=4+8*(k-1)
          kind=nint(hr(ibase+1))
@@ -852,15 +914,30 @@ C
      &      'hfield ',hname(1:lenh),' eval ',cmo(1:lc),'/',
      &      catt(1:len_trim(catt)),': ',nn,' vertices, h',hlo,' to',
      &      hhi
-         call hf_say(cmess)
+         if(len_trim(cmess).le.79)then
+            call hf_say(cmess)
+         else
+C           Long names: two lines, so none is longer than 80.
+            write(cmess,'(7a,i0,a)')
+     &         'hfield ',hname(1:lenh),' eval ',cmo(1:lc),'/',
+     &         catt(1:len_trim(catt)),': ',nn,' vertices,'
+            call hf_say(cmess)
+            write(cmess,'(a,1pe10.3,a,1pe10.3)') '   h',hlo,' to',hhi
+            call hf_say(cmess)
+         endif
       endif
 C
   900 continue
       call mmrelprt('hfield_lg_w',ier)
-      if(ccur.ne.' ')then
+C     Select the mesh object that was current, if it changed (no
+C     command run when nothing did: an ERROR then names the
+C     user's command, not the last one run inside).
+      call cmo_get_name(cnow,ier)
+      if(ccur.ne.' ' .and. cnow.ne.ccur)then
          cbuf='cmo/select/'//ccur(1:len_trim(ccur))//' ; finish'
          call dotask(cbuf,ier)
       endif
+      call hf_quiet(0)
       return
       end
 C
@@ -881,7 +958,7 @@ C
       real*8 xic(*),yic(*),zic(*)
       integer nsrc,k,i,nn,ilen,ity,ier,nx,ny,nz
       real*8 bmin(3),bmax(3),diag,tol
-      character*32 ccur,ctmp,cs
+      character*32 ccur,ctmp,cs,cnow
       character*512 cbuf
 C
       call hf_get(hname,ipr,ipc,nsrc,ierror)
@@ -940,6 +1017,7 @@ C
       endif
 C
       call cmo_get_name(ccur,ier)
+      call hf_quiet(1)
       ctmp='hfield_dump_tmp'
       call cmo_exist(ctmp,ier)
       if(ier.eq.0) call dotask('cmo/delete/hfield_dump_tmp ; finish',
@@ -957,10 +1035,15 @@ C
          call dotask(cbuf,ier)
       endif
       call dotask('cmo/delete/hfield_dump_tmp ; finish',ier)
-      if(ccur.ne.' ' .and. ccur.ne.ctmp)then
+C     Select the mesh object that was current, if it changed (no
+C     command run when nothing did: an ERROR then names the
+C     user's command, not the last one run inside).
+      call cmo_get_name(cnow,ier)
+      if(ccur.ne.' ' .and. ccur.ne.ctmp .and. cnow.ne.ccur)then
          cbuf='cmo/select/'//ccur(1:len_trim(ccur))//' ; finish'
          call dotask(cbuf,ier)
       endif
+      call hf_quiet(0)
       return
       end
 C
@@ -1456,7 +1539,7 @@ C
       integer iq(*),itst(*)
       integer ne,ilen,ity,ier,i,m,ls
       real*8 epsln
-      character*32 csheet,ccur
+      character*32 csheet,ccur,cnow
       character*256 cbuf
 C
       ierror=0
@@ -1538,7 +1621,11 @@ C
       call cmo_exist(csheet,ier)
       if(ier.eq.0) call dotask('cmo/delete/hfield_sheet_tmp ; finish',
      &   ier)
-      if(ccur.ne.' ' .and. ccur.ne.csheet)then
+C     Select the mesh object that was current, if it changed (no
+C     command run when nothing did: an ERROR then names the
+C     user's command, not the last one run inside).
+      call cmo_get_name(cnow,ier)
+      if(ccur.ne.' ' .and. ccur.ne.csheet .and. cnow.ne.ccur)then
          cbuf='cmo/select/'//ccur(1:len_trim(ccur))//' ; finish'
          call dotask(cbuf,ier)
       endif
