@@ -60,6 +60,10 @@ jobs:
       - name: Install compilers (Linux)
         if: runner.os == 'Linux'
         run: |
+          # The runner image lists packages.microsoft.com, which LaGriT
+          # does not use; when it fails (403, "no longer signed", Nov 26
+          # 2026), apt-get update fails the job. Drop that source first.
+          sudo grep -rl packages.microsoft.com /etc/apt/sources.list.d/ | xargs -r sudo rm -f || true
           sudo apt-get update
           sudo apt-get install -y gcc-${{ matrix.gcc }} g++-${{ matrix.gcc }} gfortran-${{ matrix.gcc }}
           echo "CC=gcc-${{ matrix.gcc }}"       >> "$GITHUB_ENV"
