@@ -78,7 +78,9 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   and delete. createpts / poisson_disk takes `hfield, hf_name` where
   the control file goes, in 2D and 3D, with every h_lookup and
   face_lattice option; a control file that sets the same h gives the
-  same mesh. h_floor below h_spacing_scalar: a WARNING. See
+  same mesh. h_floor below h_spacing_scalar: a WARNING. The commands
+  hfield runs inside write nothing (hfield writes its own summary and
+  ERRORs). See
   [HFIELD](../docs/commands/HFIELD.md). Test: test_hfield.
 
 ### Fixes

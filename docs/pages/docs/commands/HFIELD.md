@@ -155,6 +155,12 @@ ParaView.
 The sources are read when h is evaluated, so a source changed after
 add is used as it is then.
 
+The commands hfield runs to evaluate h (compute / distance_field,
+interpolate, hextotet, cmo / addatt, ...) write nothing to the screen
+or the output files, so createpts / poisson_disk with an hfield is not
+buried in their lines. hfield writes its own: the summary of eval,
+and any ERROR.
+
 ## ERRORS
 
 Each of these is an ERROR, and nothing is changed:
