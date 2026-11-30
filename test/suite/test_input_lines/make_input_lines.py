@@ -40,6 +40,10 @@ mesh objects exist, and with  finish.
                command with 1. as its 11th token, makes attributes of
                0 (the default came from that 1.: 1), and with a
                default given, that default
+  il13_infile_missing  infile of a file that does not exist: an ERROR
+               naming it, nothing read, no empty file made, and LaGriT
+               goes on (V3.4.0: "WARNING: ... ends without finish" for
+               an empty file it had made)
 """
 import json
 import os
@@ -187,6 +191,18 @@ def main(work):
                                       " ar                 0.000000000E+00  0.000000000E+00",
                                       " a5                               5                5"],
                               "count": {"ERROR": 0}}
+
+    write(work, "il13_infile_missing.lgi", [
+        "cmo / create / mo_before / / / tet",
+        "infile / il13_no_such_file.mlgi",
+        "cmo / create / mo_after / / / tet",
+        "cmo / status / brief",
+        "infile / il13_no_such_file.mlgi"] + end)
+    E["il13_infile_missing"] = {"mo": ["mo_before", "mo_after"], "no_mo": [],
+                                "has": ["ERROR infile: this file does not exist; nothing read:",
+                                        "  il13_no_such_file.mlgi"],
+                                "count": {"ends without finish": 0,
+                                          "ERROR infile: this file does not exist": 2}}
 
     json.dump(E, open(os.path.join(work, "expect.json"), "w"), indent=1)
 

@@ -8,6 +8,8 @@ tags: infile input command
 These commands instruct LaGriT to begin processing commands from a file. The **`infile`** commands may be nested. Each file  set of commands MUST be terminated with a **finish** command.
 
 This works well with the **`define`** commands for multiple calls to the same command file.
+
+A file that does not exist is an ERROR naming it; nothing is read and LaGriT goes on with the next command. (LaGriT V3.4.0 and earlier made an empty file of that name, read it, and said only "WARNING: ... ends without finish".)
  
 
 ## SYNTAX

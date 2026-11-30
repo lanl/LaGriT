@@ -3,7 +3,7 @@ test_input_lines -- how LaGriT reads its input lines (Oct 2026)
 
 QUICK START
 
-  sh run_input_lines_tests.sh [path-to-lagrit]     10 decks, about 2 s
+  sh run_input_lines_tests.sh [path-to-lagrit]     13 decks, about 2 s
   open summary.html
 
 THE RULES TESTED
@@ -55,6 +55,9 @@ THE DECKS (written by make_input_lines.py into work/; see its comment)
   il12_stale_tokens  cmo / addatt without a default after a command
                 with 1. as its 11th token: 0, not 1 (every token slot
                 is cleared before each command)
+  il13_infile_missing  infile of a file that does not exist: an ERROR
+                naming it, nothing read, no empty file made, LaGriT
+                goes on
 
 WHAT IS CHECKED (check_input_lines.py)
 

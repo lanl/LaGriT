@@ -226,6 +226,17 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
 - **cmo / status of a deleted mesh object** (GitHub #159) said the
   current mesh object does not exist; it names the one asked for.
+- **infile (and input) of a file that does not exist** made an empty
+  file of that name, read it, and said only "WARNING: ... ends without
+  finish". It is an ERROR naming the file now; nothing is read and
+  LaGriT goes on. New case il13 in test_input_lines.
+
+- **createpts / poisson_disk with a control file that does not exist**
+  ran infile of nothing, went on with an h field never set, and
+  corrupted memory (MMVERIFY "Array storage was corrupted"). It stops
+  with an ERROR before it makes anything now. New case err36 in
+  test_poisson_command_errors.
+
 - **math with imt** (GitHub #31) stopped LaGriT with a segmentation
   fault; imt, itp, icr and isn now name imt1, itp1, icr1 and isn1, and
   an attribute that does not exist is an ERROR.
@@ -339,6 +350,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-11-26 | | connect with an intrface surface: no crash when the mesh object has no constraint table (icontab); the createpts / amr demo runs (test_createpts cp53); icontab described in meshobject.md |
 | 2026-11-26 | | extract / surfmesh: z kept for a 2D mesh in the x-z or y-z plane (GitHub #4); suite test_extract_surfmesh |
 | 2026-11-25 | | parser: a whole number written as a real (3. 1e1) is also read as an integer, not as 0 |
+| 2026-11-30 | | infile of a missing file: an ERROR (it made an empty file); createpts / poisson_disk: an ERROR for a missing control file (memory was corrupted); test_input_lines il13, test_poisson_command_errors err36 |
 | 2026-11-26 | | intradd (recon after an interface): the cell arrays looked up again after the mesh object grows (freed memory read and written; valgrind, level01/recon1) |
 | 2026-11-25 | #363 | createpts / poisson_disk / 3d_box: the edge buffer's face lattice made face by face, memory as the face area, not the box volume |
 | 2026-11-26 | | read / avs: an ERROR for a cell vertex number past the last vertex (GitHub #176) and for a missing file (GitHub #112) |
