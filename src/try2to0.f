@@ -92,7 +92,8 @@ C
       nflips=0
       do 30 i=1,ntet
          it=iary(i)
-         if(it.eq.0.or.itet(1,it).lt.0) goto 30
+         if(it.eq.0) goto 30
+         if(itet(1,it).lt.0) goto 30
          do 20 j=1,4
             if(jtet(j,it).lt.mbndry) then
                if(itet1(jtet(j,it)).eq.itet(j,it)) then

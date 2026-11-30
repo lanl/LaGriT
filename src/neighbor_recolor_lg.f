@@ -1021,7 +1021,8 @@ c form map at distance=1
                   gtmp(j)=0
                   if (gclr_valid(j).eq.0) gtmp(j)=1
                enddo
-               do while (inbr.gt.0.and.gclrs(inbr).lt.i)
+               do while (inbr.gt.0)
+                  if (gclrs(inbr).ge.i) exit
                   gtmp(gcolor(gclrs(inbr)))=1
                   inbr=gclrnbrs(inbr)
                enddo
@@ -1059,7 +1060,8 @@ c form map at distance=2
                   if (j.lt.i) gtmp(gcolor(j))=1
                   jnbr=gclr1nbr(j)
                   if (gclr_valid(j).eq.0) jnbr=0
-                  do while (jnbr.gt.0.and.gclrs(jnbr).lt.i)
+                  do while (jnbr.gt.0)
+                     if (gclrs(jnbr).ge.i) exit
                      gtmp(gcolor(gclrs(jnbr)))=1
                      jnbr=gclrnbrs(jnbr)
                   enddo
@@ -1633,6 +1635,7 @@ C -----------------------------------------------------------------
      &                      ,dumptype,filename,ierror)
 
       implicit none
+      logical lbnd_ok
       character*(*) cmo,mapname,oldimtname,dumptype,filename
       integer ierror
 
@@ -1790,7 +1793,10 @@ c set vor2d to false
 c dump
       lfile=icharlnf(filename)
       lcmo=icharlnf(cmo)
-      if (ldump.gt.5.and.dumptype(ldump-4:ldump).eq.'ascii') then
+C     (ldump tested first: dumptype(ldump-4:) must start at 1 or after)
+      lbnd_ok = ldump.gt.5
+      if (lbnd_ok) lbnd_ok = dumptype(ldump-4:ldump).eq.'ascii'
+      if (lbnd_ok) then
          ldump=ldump-5
          dumpopt='ascii'
          cbuf='dump/'//dumptype(1:ldump)
@@ -2050,8 +2056,9 @@ c recolor elements,nodes with unique,ordered new color
       do iel=1,nelements
          if (itetclr(iel).eq.0) then
             ncolors=ncolors+1
-            if (ncolors.le.nmats.and.gclr_valid(ncolors).eq.0)
-     &            ncolors=ncolors+1
+            if (ncolors.le.nmats) then
+               if (gclr_valid(ncolors).eq.0) ncolors=ncolors+1
+            endif
             itetclr(iel)=ncolors
             nels=1
             ellist(1)=iel
@@ -2132,8 +2139,9 @@ c statistics
       do iel=1,nelements
          if (newtetc(iel).eq.0) then
             ncolors=ncolors+1
-            if (ncolors.le.nmats.and.gclr_valid(ncolors).eq.0)
-     &            ncolors=ncolors+1
+            if (ncolors.le.nmats) then
+               if (gclr_valid(ncolors).eq.0) ncolors=ncolors+1
+            endif
             newtetc(iel)=ncolors
             nels=1
             ellist(1)=iel

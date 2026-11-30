@@ -164,6 +164,7 @@ C
 C**********************************************************************
 
       implicit none
+      logical lbnd_ok
 c
 c ARGS
       integer nwds
@@ -1364,11 +1365,15 @@ c           check to see if this a pile of duplicate points
             if (squished.gt.0 ) then
               ii = i+1
               znext = zout(ii)
-              dowhile (zout(ii).le.zout(i) .and. ii.le.nbeads)
+C             (ii tested first: zout has nbeads values)
+              dowhile (ii.le.nbeads)
+                if (zout(ii).gt.zout(i)) exit
                 ii=ii+1
                 squished = squished+1
               enddo
-              if (zout(ii).gt.zout(i)) then
+              lbnd_ok = ii.le.nbeads
+              if (lbnd_ok) lbnd_ok = zout(ii).gt.zout(i)
+              if (lbnd_ok) then
                 znext = zout(ii)
               else
                 write(logmess,'(a,i10,i10,e14.6)')

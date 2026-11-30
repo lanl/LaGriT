@@ -148,6 +148,7 @@ CPVCS    Initial revision.
 C
 C ######################################################################
       implicit none
+      logical lbnd_ok
       integer nwds, imsgin(nwds), msgtype(nwds)
       REAL*8 xmsgin(nwds)
       character*(*) cmsgin(nwds)
@@ -269,8 +270,11 @@ C
             itypmax=0
             if(itp1(i).eq.itypar ) then
               nxpt=isn1(i)
-              if(nxpt.eq.0.or.itp1(nxpt).eq.itydud.or.isn1(nxpt).eq.0)
-     *               then
+C             (nxpt tested first: itp1(0) and isn1(0) do not exist)
+              lbnd_ok = nxpt.eq.0
+              if (.not.lbnd_ok) lbnd_ok = itp1(nxpt).eq.itydud
+     *               .or.isn1(nxpt).eq.0
+              if(lbnd_ok) then
                 itp1(i)=itydud
                 isn1(i)=0
               else

@@ -316,7 +316,9 @@ C     Don't want to just look for the loop_task string because you
 C     could have the same string occur earlier in the command string.
 C     (i.e. loop foreach cmo_var cmo1 cmo2 loop_end cmo verify cmo_var)
 C
-      istop= 5
+C     (from 7: the substring istop-6:istop+1 must start at 1 or after;
+C     the command begins with loop, so loop_end cannot end before 8)
+      istop= min(7,len_command)
       n_loop_end_found = 0
       do while ((istop .lt. len_command) .and.
      1     ((command(istop-6:istop+1) .ne. 'loop_end') .and.

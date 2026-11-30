@@ -229,6 +229,18 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 - **math with imt** (GitHub #31) stopped LaGriT with a segmentation
   fault; imt, itp, icr and isn now name imt1, itp1, icr1 and isn1, and
   an attribute that does not exist is an ERROR.
+- **Reads past the end of an array, or of element 0** (a search of the
+  Fortran sources after the valgrind fixes): a test such as
+  `i.le.n .and. a(i).eq.x` may evaluate both sides, so `a(n+1)` (or
+  `a(0)`) was read. The array is read only when the index is valid now
+  (the results are the same when it is): popcomponents (11 loops),
+  neighbor_recolor and dump_recolor (the color lists; a dump type of
+  fewer than 5 characters), loop (`loop_end` searched from column 1,
+  not -1), stack / fill and read_trilayers (the bead above a pile),
+  read / avs (a line of 1024 characters), extract / surfmesh,
+  findface, fndface2, cycle_lg, resetpts, try2to0, try2to0b, intradd's
+  check of the cell vertices, and dump_multi_mat_con.
+
 - **cmo / setatt with a word for a number** (GitHub #55), such as an
   undefined define name, set the attribute to garbage (6.95e-310); it
   is an ERROR and nothing is set. New suite test_cmo_commands.
@@ -325,6 +337,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-11-26 | | intradd (recon after an interface): the cell arrays looked up again after the mesh object grows (freed memory read and written; valgrind, level01/recon1) |
 | 2026-11-25 | #363 | createpts / poisson_disk / 3d_box: the edge buffer's face lattice made face by face, memory as the face area, not the box volume |
 | 2026-11-26 | | read / avs: an ERROR for a cell vertex number past the last vertex (GitHub #176) and for a missing file (GitHub #112) |
+| 2026-11-29 | | reads past an array's end (or of element 0) in tests that join a bound check with .and. / .or.: 15 files |
 | 2026-11-26 | | intersect: interface vertices of the new line mesh object found from its own cell colors (it read past the first input's color array; valgrind, level01/intersect) |
 | 2026-11-24 | | GitHub checks: a change of documentation only (docs/, .md files) no longer builds and runs the suites |
 | 2026-11-29 | | GitHub checks: the Linux jobs drop the runner's packages.microsoft.com apt source before apt-get update (it failed a job with 403 on Nov 26) |

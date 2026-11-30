@@ -943,7 +943,8 @@ C     the names: make the attributes the mesh object lacks
          if (ios.ne.0) goto 900
          len1=min(nline,icharlnf(cline))
          ic=1
-         do while (ic.le.len1 .and. cline(ic:ic).ne.',')
+         do while (ic.le.len1)
+            if (cline(ic:ic).eq.',') exit
             ic=ic+1
          enddo
          ic=ic-1
