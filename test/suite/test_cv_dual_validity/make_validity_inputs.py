@@ -165,7 +165,31 @@ def main():
         txt.append('%d %d %d 0' % (i + 1, 1, 41 if i in shared else 0))
     with open(os.path.join(out, 'parent.inp'), 'w') as f:
         f.write('\n'.join(txt) + '\n')
-    print('wrote 18 meshes in', out)
+    # legal: a tet flat to round-off. Its determinant is -5.4e-20 in
+    # double precision and +2.9e-20 exactly (in double-double): one of
+    # the tets connect / exact made on the C2_tilt_45 seeds of the
+    # conditioning suite (mirror images across two walls and a 45
+    # degree plane, all near one circle). Passes as positive.
+    rt = [(-0.0577424707819554, 1.4375, -0.0239177145228181),
+          (-0.0577424707819554, 1.3125, 0.0239177145228181),
+          (0.0239177145228181, 1.4375, -0.0577424707819554),
+          (0.0577424707819554, 1.3125, -0.0239177145228181)]
+    w('round_off', rt, [[0, 1, 2, 3]], ['tet'])
+    # legal: a flat tet that is a tie. An octahedron (6 points on the
+    # unit sphere): its square a b c d split along a-c above (apex t)
+    # and along b-d below (apex q), and the flat tet a b c d between,
+    # every face shared. Its 4 points lie on a circle, so every sphere
+    # through them is its circumsphere: the mesh is Delaunay, the flat
+    # tet adds no volume and only faces of zero area.
+    oc = [(1, 0, 0), (0, 1, 0), (-1, 0, 0), (0, -1, 0), (0, 0, 1),
+          (0, 0, -1)]
+    a, b, c, d, t, q = range(6)
+    w('flat_tie', oc, [positive(oc, [a, b, c, t]),
+                       positive(oc, [a, c, d, t]),
+                       positive(oc, [a, b, d, q]),
+                       positive(oc, [b, c, d, q]),
+                       [a, b, c, d]], ['tet'] * 5)
+    print('wrote 20 meshes in', out)
 
 
 if __name__ == '__main__':

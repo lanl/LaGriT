@@ -232,6 +232,21 @@ def main():
               digits=17)
     print('utm.inp: moved by (7e5, 3.2e6, 1.5e3)')
 
+    # two tets of a conforming Voronoi mesh (the C4_sheet_1 seeds of
+    # the conditioning suite, connect / exact): the second is flat to
+    # round-off (its determinant 1e-17 of its size), so the vertex
+    # across the shared face lies in the face's plane to round-off.
+    # The face is Delaunay, delta/L = +0.414 exactly; cv_dual took the
+    # normal's side from that vertex and got -0.414 (fatal).
+    xyz = [(0.861080058212146, 3.27298688332737, -1.18749530738623),
+           (0.81691985350805, 3.31431885800303, -1.19488358939142),
+           (0.928451515879354, 3.43238327619695, -1.20232353810718),
+           (0.846297406194075, 3.31431885800303, -1.53067055311988),
+           (0.954842718467249, 3.43238327619695, -1.50397636401965)]
+    write_avs(os.path.join(out, 'sliver_pair.inp'), xyz,
+              [[0, 1, 2, 3], [3, 1, 2, 4]], [1, 1], 'tet', digits=17)
+    print('sliver_pair.inp: 2 tets, the second flat to round-off')
+
 
 if __name__ == '__main__':
     main()

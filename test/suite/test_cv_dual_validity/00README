@@ -3,7 +3,7 @@ test_cv_dual_validity -- the mesh checks cv_dual makes before any geometry (Nov 
 
 QUICK START
 
-  sh run_validity_tests.sh [path-to-cv_dual]   18 runs, under 1 s
+  sh run_validity_tests.sh [path-to-cv_dual]   20 runs, under 1 s
   open summary.html
 
 WHAT IS TESTED
@@ -30,13 +30,16 @@ WHAT IS TESTED
                                    itp1 = 41 (LaGriT's parent); split
                                    control volumes are not built yet
 
-  Six are legal meshes that look unusual and must run to the end:
+  Eight are legal meshes that look unusual and must run to the end:
   two_fractures (two itetclr crossing along one edge), clockwise
   (every triangle clockwise), unused_vertex (a WARNING),
   two_materials (a material interface between two tets) and
   wrapped_attr (vertex data running onto a second line, as LaGriT
-  writes it) and odd_text (CR LF line ends, tabs, Fortran D
-  exponents: its .stor must equal two_materials's).
+  writes it), odd_text (CR LF line ends, tabs, Fortran D
+  exponents: its .stor must equal two_materials's), round_off (a tet
+  flat to round-off: negative in double precision, positive in
+  double-double) and flat_tie (an interior flat tet whose 4 vertices
+  lie on a circle: a Delaunay tie, no volume, zero-area faces).
 
 WHAT IS CHECKED (check_validity.py)
 
@@ -54,6 +57,6 @@ PICTURES (logs/)
 FILES
 
   run_validity_tests.sh     runner (work/, logs/)
-  make_validity_inputs.py   the 17 meshes
+  make_validity_inputs.py   the 20 meshes
   check_validity.py         checks, pictures, summary.html
   cases.txt                 name | exit | message | what it does
