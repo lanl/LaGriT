@@ -57,6 +57,14 @@ Conventions that apply to all commands include:
   integer, as quality / volume does for its number of bins, still
   refuses `3.`.
 
+- **Numbers set with define.** A name set with **define** is read as
+  its value typed in its place, both ways: an integer value where a
+  command reads a real (`define / zmin / -426`, then `createpts / brick
+  / xyz / ... / 0 0 zmin / ...`), and a whole number written as a real
+  where it reads an integer. LaGriT V3.4.0 and earlier read an integer
+  define as 0 where a real was expected, and a real one as 0 where an
+  integer was expected.
+
 - Delimiters are comma, slash, equal sign, or blank. (',' '/', '=', ' ').
 
   Blanks on either side of other delimiters are ignored. Leading blanks

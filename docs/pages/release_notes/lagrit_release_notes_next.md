@@ -131,6 +131,16 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   as before. A token's type is unchanged, so a command that checks for
   an integer still refuses `3.`.
 
+- **Numbers set with define** were read as 0 where a command reads the
+  other kind: an integer define where a real is read (a user's
+  `define / POI_ZMIN / -426` as a createpts / brick / xyz box corner put
+  every vertex at z = 0), and a whole number written as a real where
+  an integer is read (`define / nx / 3.` as a point count: a crash, as
+  for a typed `3.` before #370). A define is now read as its value typed in its place:
+  both the integer and the real are set, as the parser does for a
+  number in the command. Writing the value with a decimal point
+  (`-426.0`) avoided it in earlier versions.
+
 - **intersect:** marking the interface vertices of the new line mesh
   object compared the colors of its cells using the first input mesh
   object's color array, and cleared constraints using that mesh
@@ -358,6 +368,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
 | Date | PR | Description |
 | --- | --- | --- |
+| 2026-12-01 | | define: an integer value also read where a real is expected (was 0: a user's box limits), a whole real where an integer is; test_input_lines il14 |
 | 2026-11-24 | #352 | dump / control_volume / paraview, 2D: a polygon's material is its vertex's imt1; new cell field itetclr |
 | 2026-11-25 | | docs: createpts_poisson.md, a control-file line can be up to 1024 characters (it said 80) |
 | 2026-11-24 | #351 | dump / control_volume: exclude, the ghost generators' materials left out of the files |

@@ -348,14 +348,23 @@ C
 c  change type if necessary
 c
                     call isinteger_lg(cmsgout(i),len1,i1,isintgrvar)
+c  as the parser does for a number typed in the command: an integer
+c  also fills xmsgout (a command that reads a real got 0 for
+c  define / ZMIN / -426), a whole number written as a real (3. 1e1)
+c  also fills imsgout; msgtype is the value's own type
                     if(isintgrvar) then
                        msgtype(i)=1
                        imsgout(i)=i1
+                       xmsgout(i)=dble(i1)
                     else
                        call isrl_lg(cmsgout(i),len1,x1,isrlvar)
                        if(isrlvar) then
                            msgtype(i)=2
                            xmsgout(i)=x1
+                           if(x1.eq.aint(x1) .and.
+     *                        abs(x1).le.dble(huge(i1)/2)) then
+                              imsgout(i)=nint(x1,kind(i1))
+                           endif
                        endif
                     endif
                  endif
@@ -423,14 +432,20 @@ C
 c                change type if necessary
 c
                  call isinteger_lg(cmsgout,len1,i1,isintgrvar)
+c                both values, as for a define in a command (above)
                  if(isintgrvar) then
                     msgtype=1
                     imsgout=i1
+                    xmsgout=dble(i1)
                   else
                      call isrl_lg(cmsgout,len1,x1,isrlvar)
                      if(isrlvar) then
                         msgtype=2
                         xmsgout=x1
+                        if(x1.eq.aint(x1) .and.
+     *                     abs(x1).le.dble(huge(i1)/2)) then
+                           imsgout=nint(x1,kind(i1))
+                        endif
                      endif
                   endif
                endif

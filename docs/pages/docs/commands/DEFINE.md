@@ -17,6 +17,15 @@ The keyword **remove** in the third argument will remove a
 
 Each instance of the **`define`** command will overwrite the previous assignment.
 
+A defined number is read as if it were typed in its place: an integer
+value can be used where a command reads a real (`define / zmin / -426`
+for a box corner is -426.0), and a whole number written as a real can
+be used where a command reads an integer (`define / nx / 3.` for a
+point count is 3). LaGriT V3.4.0 and earlier read an integer define as
+0 where a real was expected (a box collapsed onto 0) and a real define
+as 0 where an integer was expected; write the value with a decimal
+point (`-426.0`) for those versions.
+
   
 ## SYNTAX
 
