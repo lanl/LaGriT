@@ -30,7 +30,15 @@ Growth
   HARD  p is at most 1.3 in 2D and 1.2 in 3D for every order: connect
         inserts the points in a BRIO order of its own, so the order they
         are given in must not matter (in LaGriT V3.3.3 random order grew
-        about as N^1.6 to 1.9 in 2D and N^1.3 in 3D).
+        about as N^1.6 to 1.9 in 2D and N^1.3 in 3D). The same 1.2 for
+        connect / exact on the random points (exact, exact_d0).
+  HARD  p is at most 1.4 for the jittered lattice (jlat, jlat_exact,
+        jlat_exact_d0): there connect itself, plain or exact, grows about
+        as N^1.3 (Dec 2026); the limit catches it getting worse.
+Desliver (3D, the exact series)
+  REPORTED  the lines connect / exact prints: slivers found, 3-2 and
+        4-4 flips, slivers left; and the cost of the pass (exact minus
+        exact with desliver, 0).
 Exit status: 1 on any FAIL.
 """
 import html
@@ -41,10 +49,24 @@ import sys
 TOL_DELAUNAY = 1e-5
 MAX_GROWTH_2D = 1.3
 MAX_GROWTH_3D = 1.2
+MAX_GROWTH_LATTICE = 1.4     # jlat series: connect itself grows faster
+                             # there (N^1.3 in Dec 2026, plain and exact)
 MIN_T = 0.05
 ORDERS = ("random", "xyz", "xyz_bins", "morton")
+EXACT = ("exact", "exact_d0", "jlat", "jlat_exact", "jlat_exact_d0")
 COL = {"random": "#c0392b", "xyz": "#2e64c8", "xyz_bins": "#b8650a",
-       "morton": "#1a8a3a"}
+       "morton": "#1a8a3a", "exact": "#7b3fb8", "exact_d0": "#c77dd6",
+       "jlat": "#5c6670", "jlat_exact": "#0f7c80", "jlat_exact_d0": "#56c2c6"}
+ABOUT = {"exact": "random points, connect / exact (desliver on)",
+         "exact_d0": "random points, connect / exact / desliver, 0",
+         "jlat": "jittered lattice, plain connect",
+         "jlat_exact": "jittered lattice, connect / exact (desliver on)",
+         "jlat_exact_d0": "jittered lattice, connect / exact / desliver, 0"}
+
+
+def series(dim):
+    """the series of a dimension: the four orders, and in 3D the exact ones"""
+    return ORDERS + (EXACT if dim == 3 else ())
 
 
 def read_results(path):
@@ -58,8 +80,8 @@ def read_results(path):
             r[k] = int(r[k])
         for k in ("t_connect", "t_timed", "t_base"):
             r[k] = float(r[k])
-        for k in ("cells", "negative"):
-            r[k] = int(r[k]) if r[k] not in ("None", "") else None
+        for k in ("cells", "negative", "slivers", "flips32", "flips44", "left"):
+            r[k] = int(r[k]) if r.get(k) not in (None, "None", "") else None
         r["volume"] = float(r["volume"]) if r["volume"] not in ("None", "") else None
         r["finished"] = r["finished"] == "True"
         r["dumped"] = r["dumped"] == "True"
@@ -184,7 +206,8 @@ def plot(rows, dim, fits, W=520, H=360):
                  % (ml, y, W - mr, y))
         o.append('<text x="%d" y="%.1f" text-anchor="end" fill="#555">%g s</text>'
                  % (ml - 4, y + 4, 10 ** e))
-    for n in sorted(set(ns)):
+    ticks = sorted(set(r["n"] for r in data if r["order"] in ORDERS)) or sorted(set(ns))
+    for n in ticks:
         x = X(n)
         o.append('<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="#eee"/>'
                  % (x, mt, x, H - mb))
@@ -206,7 +229,7 @@ def plot(rows, dim, fits, W=520, H=360):
                  % (W - mr + 6, H - mb - 14))
         o.append('<text x="%d" y="%d" fill="#777">N^2 dotted</text>'
                  % (W - mr + 6, H - mb))
-    for k, order in enumerate(ORDERS):
+    for k, order in enumerate(series(dim)):
         pts = sorted([(r["n"], r["t_connect"]) for r in data if r["order"] == order])
         if not pts:
             continue
@@ -265,7 +288,7 @@ def main(argv):
         r["verdict"] = "FAIL" if why else "PASS"
     fits, fitpts = {}, {}
     for dim in (2, 3):
-        for order in ORDERS:
+        for order in series(dim):
             sel = [r for r in rows if r["dim"] == dim and r["order"] == order]
             p, pts = fit(sel)
             fits[(dim, order)] = p
@@ -273,9 +296,10 @@ def main(argv):
     # cell counts across orders
     counts = {}
     for r in rows:
-        counts.setdefault((r["dim"], r["n"]), {})[r["order"]] = r["cells"]
+        if r["order"] in ORDERS:          # the same points, plain connect
+            counts.setdefault((r["dim"], r["n"]), {})[r["order"]] = r["cells"]
 
-    fmt = "%-3s %8s %-8s %10s %9s %9s %10s %s"
+    fmt = "%-3s %8s %-13s %10s %9s %9s %10s %s"
     table = [fmt % ("dim", "vertices", "order", "connect_s", "cells", "coverage",
                     "delaunay", "result")]
     for r in rows:
@@ -288,19 +312,20 @@ def main(argv):
     for dim in (2, 3):
         table.append("%dD growth: " % dim + ", ".join(
             "%s N^%.2f" % (o, fits[(dim, o)]) if fits[(dim, o)] is not None else
-            "%s -" % o for o in ORDERS))
+            "%s -" % o for o in series(dim)))
     nf = sum(1 for r in rows if r["verdict"] == "FAIL")
     ngrow = 0
     for dim, lim in ((2, MAX_GROWTH_2D), (3, MAX_GROWTH_3D)):
-        for o in ORDERS:
+        for o in series(dim):
             p = fits[(dim, o)]
-            if p is not None and p > lim:
+            lo = MAX_GROWTH_LATTICE if o.startswith("jlat") else lim
+            if p is not None and p > lo:
                 ngrow += 1
                 table.append("FAIL %dD growth %s N^%.2f, more than N^%.1f" %
-                             (dim, o, p, lim))
+                             (dim, o, p, lo))
     summary = "pass %d   fail %d   (of %d cases)" % (len(rows) - nf, nf, len(rows))
     if ngrow:
-        summary += "; growth FAIL for %d order(s)" % ngrow
+        summary += "; growth FAIL for %d series" % ngrow
     nf += ngrow
     open(os.path.join(logdir, "table.txt"), "w").write("\n".join(table) + "\n")
     print("\n".join(table))
@@ -422,6 +447,53 @@ def pictures(logdir):
     return "\n".join(o)
 
 
+def exact_table(rows):
+    """3D: what connect / exact and its desliver pass cost, size by size:
+    the connect times of the five exact series next to plain connect
+    (random order), and the slivers desliver found and flipped on the
+    lattice"""
+    by = {}
+    for r in rows:
+        if r["dim"] == 3:
+            by[(r["order"], r["n"])] = r
+    sizes = sorted(set(r["n"] for r in rows if r["dim"] == 3 and r["order"] == "random"))
+    lsz = sorted(set(r["n"] for r in rows if r["dim"] == 3 and r["order"] == "jlat"))
+    if not sizes:
+        return ""
+    t = lambda k, n: by[(k, n)]["t_connect"] if (k, n) in by else None
+    f = lambda v: "%.3f" % v if v is not None else "-"
+    rat = lambda a, b: "%.2f" % (a / b) if a and b else "-"
+    o = ["<h2>3D: connect / exact and desliver</h2>",
+         "<p>connect / exact decides every in-sphere and orientation test "
+         "exactly and adds no points; by default it then flips away the "
+         "slivers of near ties (desliver); desliver, 0 leaves them. Random "
+         "points have no near ties (desliver only scans the tets); on the "
+         "jittered lattice (an m x m x m lattice, each coordinate moved by "
+         "up to 1e-12 of the spacing) every cube is a near tie. Times in "
+         "seconds; the ratios are to plain connect on the same points.</p>",
+         '<table><tr><th>vertices</th><th>connect</th><th>exact</th>'
+         '<th>exact, desliver 0</th><th>exact / connect</th>'
+         '<th>desliver cost</th><th>lattice: vertices</th><th>connect</th>'
+         '<th>exact</th><th>exact, desliver 0</th><th>exact / connect</th>'
+         '<th>desliver cost</th><th>slivers: 3-2, 4-4, left</th></tr>']
+    for i, n in enumerate(sizes):
+        m = lsz[i] if i < len(lsz) else None
+        a, b, c = t("random", n), t("exact", n), t("exact_d0", n)
+        la, lb, lc = (t("jlat", m), t("jlat_exact", m), t("jlat_exact_d0", m)) if m else (None,) * 3
+        r = by.get(("jlat_exact", m))
+        dsl = ("%d: %d, %d, %d" % (r["slivers"], r["flips32"], r["flips44"], r["left"])
+               if r and r.get("left") is not None else "-")
+        o.append("<tr>%s</tr>" % "".join("<td>%s</td>" % v for v in (
+            n, f(a), f(b), f(c), rat(b, a), "%+.3f" % (b - c) if b is not None and c is not None else "-",
+            m or "-", f(la), f(lb), f(lc), rat(lb, la),
+            "%+.3f" % (lb - lc) if lb is not None and lc is not None else "-", dsl)))
+    o.append("</table>")
+    o.append("<p>desliver cost: exact minus exact with desliver, 0 (below "
+             "about 0.05 s mostly noise). Series: %s.</p>" % "; ".join(
+                 "<b>%s</b> %s" % (k, html.escape(v)) for k, v in ABOUT.items()))
+    return "\n".join(o)
+
+
 def write_page(path, rows, fits, counts, summary):
     e = html.escape
     big = max(r["n"] for r in rows) > 16000
@@ -465,14 +537,20 @@ th{background:#f6f8fa} td.l,th.l{text-align:left}
              "points together. Only connect is timed (the same "
              "deck without connect is subtracted). The growth exponent p of "
              "t = a N<sup>p</sup>: 1 linear, below 1 better, above 1 worse "
-             "(2: each doubling of N takes four times as long).</p>")
+             "(2: each doubling of N takes four times as long). In 3D also "
+             "<b>connect / exact</b> (with its default desliver pass) and "
+             "<b>connect / exact / desliver, 0</b> on the random points, and "
+             "the three on a jittered lattice (near ties): the series "
+             "exact, exact_d0, jlat, jlat_exact and jlat_exact_d0, in the "
+             "table below.</p>")
     o.append('<table><tr><th class="l">growth</th>%s</tr>' % "".join(
-                 "<th>%s</th>" % k for k in ORDERS))
+                 "<th>%s</th>" % k for k in series(3)))
     for dim in (2, 3):
         o.append('<tr><td class="l">%dD</td>%s</tr>' % (dim, "".join(
-            "<td>N<sup>%.2f</sup></td>" % fits[(dim, k)] if fits[(dim, k)] is not None
-            else "<td>-</td>" for k in ORDERS)))
+            "<td>N<sup>%.2f</sup></td>" % fits[(dim, k)] if fits.get((dim, k)) is not None
+            else "<td>-</td>" for k in series(3))))
     o.append("</table>")
+    o.append(exact_table(rows))
     if not big:
         o.append("<p>Quick sizes only (to 16000 vertices): the exponents are "
                  "rough; run with BIG=1 for 1000 to 256000.</p>")
@@ -484,10 +562,10 @@ th{background:#f6f8fa} td.l,th.l{text-align:left}
              'placeholder="comment on the plots (empty = no change)"></textarea>')
     o.append(pictures(os.path.dirname(path)))
     o.append("<h2>Every case</h2>")
-    o.append('<table><tr><th class="l">dim</th><th>vertices</th><th class="l">order</th>'
+    o.append('<table><tr><th class="l">dim</th><th>vertices</th><th class="l">series</th>'
              '<th>connect s</th><th>slope</th><th>runs</th><th>cells</th><th>coverage</th>'
              '<th>inverted</th><th>unused</th><th>Delaunay worst</th>'
-             '<th class="l">result</th></tr>')
+             '<th>slivers: 3-2, 4-4, left</th><th class="l">result</th></tr>')
     prev = {}
     for r in rows:
         k = (r["dim"], r["order"])
@@ -496,11 +574,13 @@ th{background:#f6f8fa} td.l,th.l{text-align:left}
                       if p and p[1] > 0 and r["t_connect"] > 0 else None)
         prev[k] = (r["n"], r["t_connect"])
     for r in rows:
-        cc = counts[(r["dim"], r["n"])]
+        cc = counts.get((r["dim"], r["n"]), {}) if r["order"] in ORDERS else {}
         diff = len(set(v for v in cc.values() if v is not None)) > 1
+        dsl = ("%d: %d, %d, %d" % (r["slivers"], r["flips32"], r["flips44"], r["left"])
+               if r.get("slivers") is not None and r.get("left") is not None else "-")
         o.append('<tr><td class="l">%dD</td><td>%d</td><td class="l" style="color:%s">%s</td>'
                  '<td>%.3f</td><td>%s</td><td>%d</td><td>%s%s</td><td>%s</td><td>%s</td><td>%s</td>'
-                 '<td>%s</td><td class="l"><span class="%s">%s</span> %s</td></tr>'
+                 '<td>%s</td><td>%s</td><td class="l"><span class="%s">%s</span> %s</td></tr>'
                  % (r["dim"], r["n"], COL[r["order"]], r["order"], r["t_connect"],
                     "%.2f" % r["slope"] if r["slope"] is not None else "-",
                     r["reps"], r["cells"], "*" if diff else "",
@@ -508,7 +588,7 @@ th{background:#f6f8fa} td.l,th.l{text-align:left}
                     r["negative"] if r["negative"] is not None else "-",
                     r["unused"] if r["unused"] is not None else "-",
                     "%.1e" % r["worst"] if r["worst"] is not None else "-",
-                    r["verdict"], r["verdict"], e(r["why"])))
+                    dsl, r["verdict"], r["verdict"], e(r["why"])))
     o.append("</table>")
     o.append("<p>slope: the growth from the size before, log(t2/t1) / "
              "log(N2/N1): 1 = the time doubles with N, 2 = it quadruples "

@@ -5,8 +5,8 @@ vertices, and whether vertex order matters (user, Oct 17 2026)
 QUICK START
 
   BIG=1 run_connect_timing.sh             1000 to 256000 vertices,
-                                            about 5 minutes
-  run_connect_timing.sh                    1000 to 16000, about 25 s
+                                            about 6 to 7 minutes
+  run_connect_timing.sh                    1000 to 16000, about 45 s
   open summary.html
 
   run_all.sh SKIPS this suite; BIG=1 run_all.sh runs it.
@@ -53,6 +53,23 @@ WHAT IT DOES
               sorted by the key: the box is visited quadrant (octant)
               by quadrant, recursively, in a Z pattern
 
+  3D only, connect / exact (Dec 2026): five more series
+    exact          the random points (random order), connect / exact
+                   (with its default desliver pass)
+    exact_d0       the same, connect / exact / desliver, 0
+    jlat           a jittered lattice, plain connect: m x m x m points
+                   filling the cube, m = N^(1/3) rounded (so 2197,
+                   4096, ... 250047 vertices), each coordinate moved by
+                   up to 1e-12 of the spacing, shuffled. Every lattice
+                   cube is a near tie (8 points within round-off of one
+                   sphere): the case desliver is for
+    jlat_exact     the lattice, connect / exact
+    jlat_exact_d0  the lattice, connect / exact / desliver, 0
+  For the exact series the page has a table, size by size: the times
+  next to plain connect, exact / connect, the cost of desliver (exact
+  minus desliver, 0), and the slivers found, flipped 3-2 and 4-4, and
+  left. Points are written with 17 significant digits.
+
   Timing: only connect. The same deck without connect (read, imt, sort)
   is run too and its time subtracted. The fastest of 3 runs up to 32000
   vertices, 1 run above. Times below about 0.05 s are mostly noise.
@@ -86,12 +103,34 @@ THE CHECKS (a timing is never a failure)
   HARD   the growth exponent p (below) is at most 1.3 in 2D and 1.2
          in 3D for every order: connect now inserts the points in a
          BRIO order of its own, so the order they are given in must not
-         matter
+         matter; 1.2 also for exact and exact_d0; 1.4 for the jittered
+         lattice series, where connect itself grows about as N^1.3
   REPORTED  the connect time; the growth exponent p (t = a N^p, a least
          squares fit of log t on log N over the times of 0.05 s or
          more); the slope between successive sizes; the coverage (the
          total area or volume of the cells, 1 = the whole box); the
          cell counts of the orders
+
+RESULTS, CONNECT / EXACT AND DESLIVER (sandbox, Dec 2 2026, BIG, 6 min 18 s)
+
+  3D, seconds at 256000 random points / 250047 lattice points:
+              connect  exact  exact, desliver 0   growth (connect, exact, d0)
+    random     3.11    3.40        3.49           N^1.08  N^1.08  N^1.09
+    jlat      13.57   25.06       24.69           N^1.29  N^1.27  N^1.30
+
+  - connect / exact costs about 10% over plain connect on random
+    points and about 1.8 to 1.9 times plain connect on the jittered
+    lattice (the many near ties are each decided exactly).
+  - desliver costs nothing measurable (within the run-to-run noise;
+    one run each above 32000 vertices): random points have no slivers;
+    on the lattice exact with and without it differ by less than the
+    run-to-run noise (292,690 slivers at 250047 vertices: 227,472
+    removed by 3-2 flips, 21,099 by 4-4, 44,119 left, 15%).
+  - On the lattice connect itself, plain or exact, grows about as
+    N^1.3 and is 4 to 7 times slower than on random points of the same
+    count: a property of connect on near-cospherical points, not of
+    exact or desliver (not looked into yet).
+  - Every mesh is valid and Delaunay within the checker's 1e-5.
 
 RESULTS WITH BRIO ORDER (sandbox, Nov 3 2026; 2D only changed)
 
