@@ -416,6 +416,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-11-29 | | createpts / poisson_disk: control file and octree_dump names up to 132 characters; test_long_names ln07 |
 | 2026-11-24 | | docs: DUMP3, the link to Outside zones was shown as code (an indented paragraph after a code block); now a paragraph with a live link |
 | 2026-11-24 | #353 | dump / fehm and dump / stor: exclude, the ghost generators left out of every file; outside zones from the faces shared with the ghosts |
+| 2026-12-02 | | docs: connect_notes, a figure of how a near-tie sliver forms between two diagonals and how desliver's 3-2 flip removes it |
 | 2026-11-26 | | unset values found by valgrind: connect's material list size, poisson_disk 2D grid lookups and names, dump / avs character attributes, crush_thin_tets, cmo / addatt value token, stack / fill trunc, recon fnd2to3i, connect's failed-vertex list, cv_dual option lines, cmo_get_stdptrs, extract / surfmesh mode |
 | 2026-11-26 | | connect and its interface pass with imt above 32 (the material list sized from the largest imt); dump / avs leaves character attributes out of the header; suites test_connect_options od01, od02, test_avs_io ak16 |
 | 2026-11-26 | | input without finish: finish assumed (GitHub #22); 2D connect's enclosing triangle printed with blanks (#67); refine_tet_add.f epsilonl a real (#242) |
