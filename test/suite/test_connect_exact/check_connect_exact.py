@@ -17,10 +17,18 @@ cannot decide:
   flat_fp    tets whose volume is zero or negative in floating point
              but positive exactly (flat to round-off)
 
-A connect / exact deck PASSES when nothing was added, nothing is
-missing, nonDel = 0, inverted = 0 and flat_fp = 0 (the sphere: flat_fp
-is reported, a known property of its exact Delaunay tetrahedralization,
-not a failure). A plain connect deck PASSES when LaGriT finished and
+  ties       (connect / exact, desliver on) interior faces that are
+             not Delaunay exactly but within the desliver tolerance:
+             delta/L >= -1e-10, computed exactly (delta: the distance
+             between the two circumcenters along the face normal,
+             negative when they are out of order; L: the face's mean
+             edge). For these decks nonDel counts only the faces below
+             -1e-10.
+
+A connect / exact deck (with or without desliver) PASSES when nothing
+was added, nothing is missing, nonDel = 0, inverted = 0 and flat_fp = 0
+(the sphere: flat_fp is reported, a known property of its exact
+Delaunay tetrahedralization, not a failure). A plain connect deck PASSES when LaGriT finished and
 inverted = 0; its other numbers are shown as the baseline the exact
 tests are compared with.
 Writes LOGDIR/<deck>.check, LOGDIR/table.txt and LOGDIR/summary.html.
@@ -151,7 +159,39 @@ def insphere(a, b, c, d, e):
     return 0 if o == 0 else (-s if o > 0 else s)
 
 
-def check(X0, X, T):
+TOL = 1e-10
+MODE = {"tol": "plain connect", "exact": "connect / exact", "exact0": "connect / exact / desliver, 0"}
+
+
+def circumcenter(P):
+    """exact circumcenter of a tet (Fractions; not flat)"""
+    a = P[0]
+    rows = [[P[i][j] - a[j] for j in range(3)] for i in (1, 2, 3)]
+    rhs = [sum(r[j] * r[j] for j in range(3)) / 2 for r in rows]
+    D = det3(rows)
+    return [a[c] + det3([[rhs[i] if j == c else rows[i][j] for j in range(3)]
+                         for i in range(3)]) / D for c in range(3)]
+
+
+def delta_l(xf, ta, a, tb, b, f):
+    """delta/L of the face f between tets ta (apex a) and tb (apex b),
+    exactly up to the final square root: the distance from ta's
+    circumcenter to tb's along the face normal pointing from a to b,
+    over the mean edge of the face"""
+    A, B = circumcenter([xf(i) for i in ta]), circumcenter([xf(i) for i in tb])
+    p, q, r = (xf(i) for i in f)
+    u = [q[k] - p[k] for k in range(3)]
+    v = [r[k] - p[k] for k in range(3)]
+    n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+    if sum(n[k] * (xf(b)[k] - xf(a)[k]) for k in range(3)) < 0:
+        n = [-x for x in n]
+    d = float(sum((B[k] - A[k]) * n[k] for k in range(3))) / float(sum(x * x for x in n)) ** 0.5
+    pf, qf, rf = ([float(c) for c in x] for x in (p, q, r))
+    dist = lambda x, y: sum((x[k] - y[k]) ** 2 for k in range(3)) ** 0.5
+    return d / ((dist(pf, qf) + dist(qf, rf) + dist(rf, pf)) / 3)
+
+
+def check(X0, X, T, tol=None):
     X = list(X0) + list(X[len(X0):])
     XF = {}
 
@@ -177,7 +217,7 @@ def check(X0, X, T):
     for k, t in enumerate(T):
         for j in range(4):
             faces.setdefault(frozenset(t[:j] + t[j + 1:]), []).append((k, t[j]))
-    nondel = 0
+    nondel = ties = 0
     badf = []
     for f, L in faces.items():
         if len(L) != 2:
@@ -189,12 +229,18 @@ def check(X0, X, T):
         if r < -1e-8 * h ** 5:
             continue
         if insphere(*(xf(i) for i in list(T[k]) + [z])) > 0:
+            if tol is not None:
+                (_, a), (k2, _) = L
+                if delta_l(xf, T[k], a, T[k2], z, tuple(f)) >= -tol:
+                    ties += 1
+                    continue
             nondel += 1
             badf.append(tuple(f))
     used = set(i for t in T for i in t)
     missing = sum(1 for i in range(len(X0)) if i not in used)
     PIC[0] = (X, [i for i in range(len(X0)) if i not in used], list(range(len(X0), len(X))), badf)
-    return dict(tets=len(T), verts=len(X), missing=missing, nonDel=nondel, inverted=inverted, flat_fp=flat_fp)
+    return dict(tets=len(T), verts=len(X), missing=missing, nonDel=nondel, ties=ties, inverted=inverted,
+                flat_fp=flat_fp)
 
 
 PIC = [None]
@@ -234,12 +280,13 @@ def main(work, logdir):
         if os.path.isfile(mesh):
             X0, _ = read_avs(os.path.join(work, "pts_%s.inp" % e["set"]))
             X, T = read_avs(mesh)
-            r = check(X0, X, T) if T else dict(tets=0, verts=len(X), missing=len(X0), nonDel=0, inverted=0, flat_fp=0)
+            r = check(X0, X, T, TOL if e["mode"] == "exact" else None) if T else \
+                dict(tets=0, verts=len(X), missing=len(X0), nonDel=0, ties=0, inverted=0, flat_fp=0)
             r["added"] = r["verts"] - e["n"]
-            r["pic"] = picture("%s, %s" % (e["set"], "connect / exact" if e["mode"] == "exact" else "plain connect"))
+            r["pic"] = picture("%s, %s" % (e["set"], MODE[e["mode"]]))
             if r["inverted"]:
                 fails.append("%d tets inverted or flat (exactly)" % r["inverted"])
-            if e["mode"] == "exact":
+            if e["mode"] != "tol":
                 for k, what in (("added", "points added"), ("missing", "points missing"),
                                 ("nonDel", "faces not Delaunay")):
                     if r[k]:
@@ -259,7 +306,7 @@ def main(work, logdir):
             f.writelines("fail %s\n" % x for x in fails)
         rows.append((deck, res, fails, e, r))
         print("  %-4s  %-24s %s%s" % (res, deck, " ".join("%s=%s" % (k, r[k]) for k in
-              ("tets", "added", "missing", "nonDel", "inverted", "flat_fp")) if r else "",
+              ("tets", "added", "missing", "nonDel", "ties", "inverted", "flat_fp")) if r else "",
               ("  " + "; ".join(fails)) if fails else ""))
     with open(os.path.join(logdir, "table.txt"), "w") as f:
         f.writelines("%s %s\n" % (d, s) for d, s, _, _, _ in rows)
@@ -272,12 +319,16 @@ padding:3px 6px;text-align:right;vertical-align:top}td:first-child,th:first-chil
 details summary{cursor:pointer;color:#0969da;font-size:12px}</style></head><body>
 <p style="margin:0 0 8px;font-size:13px"><a href="../../summary.html">&larr; all suites (top-level summary)</a></p>
 <h1 style="font-size:20px">3D connect: tolerance tests and connect / exact</h1>
-<p>Each point set is connected with plain <b>connect</b> (tolerance in-sphere tests, plus points added in small tets)
-and with <b>connect / exact</b> (exact in-sphere tests, no points added). Every mesh is checked against the input
-coordinates with exact rational arithmetic. <i>added</i>: points connect added; <i>missing</i>: input points in no tet
-(dudded); <i>nonDel</i>: interior faces that are not Delaunay; <i>inverted</i>: tets inverted or flat, exactly;
-<i>flat fp</i>: tets valid exactly but of zero or negative volume in floating point. connect / exact must add and
-miss nothing and be exactly Delaunay; plain connect must give valid tets, and its other numbers are the baseline.</p>
+<p>Each point set is connected with plain <b>connect</b> (tolerance in-sphere tests, plus points added in small tets),
+with <b>connect / exact</b> (exact in-sphere tests, no points added, then the default desliver pass: near-tie slivers
+removed by 3-2 and 4-4 flips while every face stays Delaunay within 1e-10) and with <b>connect / exact / desliver, 0</b>
+(the exact Delaunay tetrahedralization, no flips). Every mesh is checked against the input coordinates with exact
+rational arithmetic. <i>added</i>: points connect added; <i>missing</i>: input points in no tet (dudded); <i>nonDel</i>:
+interior faces that are not Delaunay (with desliver: below delta/L = -1e-10, exactly); <i>ties</i>: with desliver, the
+faces not Delaunay exactly but within the tolerance (where the flips re-cut a near tie); <i>inverted</i>: tets inverted
+or flat, exactly; <i>flat fp</i>: tets valid exactly but of zero or negative volume in floating point. Both exact modes
+must add and miss nothing and have nonDel = 0; plain connect must give valid tets, and its other numbers are the
+baseline.</p>
 """]
     sets = []
     for d, s_, f_, e, r in rows:
@@ -290,21 +341,26 @@ miss nothing and be exactly Delaunay; plain connect must give valid tets, and it
         return 0
     o.append(svg_bars("Faces not Delaunay (log scale; 0 drawn as no bar)", sets,
                       [("plain connect", [val(t, "tol", "nonDel") for t in sets]),
-                       ("connect / exact", [val(t, "exact", "nonDel") for t in sets])],
-                      ["#cf222e", "#1a7f37"], width=760, height=260, logy=True))
+                       ("connect / exact", [val(t, "exact", "nonDel") for t in sets]),
+                       ("desliver, 0", [val(t, "exact0", "nonDel") for t in sets])],
+                      ["#cf222e", "#1a7f37", "#0969da"], width=760, height=260, logy=True))
+    o.append(svg_bars("connect / exact: tets flat to round-off, with and without desliver", sets,
+                      [("desliver (default)", [val(t, "exact", "flat_fp") for t in sets]),
+                       ("desliver, 0", [val(t, "exact0", "flat_fp") for t in sets])],
+                      ["#1a7f37", "#0969da"], width=760, height=240))
     o.append(svg_bars("Points added by connect, and input points left out (plain connect)", sets,
                       [("added", [val(t, "tol", "added") for t in sets]),
                        ("left out", [val(t, "tol", "missing") for t in sets])],
                       ["#bf8700", "#1f2328"], width=760, height=240))
     o.append("""<p>The pictures show each mesh's vertices in an oblique view: in red the faces that are not Delaunay (the
 vertex across them is strictly inside the circumsphere), in orange the points connect added, in black the input
-points it left out. connect / exact must show none of them.</p>
+points it left out. The exact modes must show none of them.</p>
 <table><tr><th>deck</th><th>result</th><th>points</th><th>tets</th><th>added</th><th>missing</th><th>nonDel</th>
-<th>inverted</th><th>flat fp</th><th class="l">notes</th><th>picture</th></tr>""")
+<th>ties</th><th>inverted</th><th>flat fp</th><th class="l">notes</th><th>picture</th></tr>""")
     for d, s, fails, e, r in rows:
-        cells = "".join('<td%s>%s</td>' % (' class="bad"' if r and k != "tets" and r[k] and (e["mode"] == "exact" or k == "inverted")
-                        and not (k == "flat_fp" and e["flat_known"]) else "", r[k] if r else "-")
-                        for k in ("tets", "added", "missing", "nonDel", "inverted", "flat_fp"))
+        cells = "".join('<td%s>%s</td>' % (' class="bad"' if r and k != "tets" and r[k] and (e["mode"] != "tol" or k == "inverted")
+                        and k != "ties" and not (k == "flat_fp" and e["flat_known"]) else "", r[k] if r else "-")
+                        for k in ("tets", "added", "missing", "nonDel", "ties", "inverted", "flat_fp"))
         o.append('<tr><td>%s<details><summary>What it does</summary>%s</details></td><td class="%s">%s</td>'
                  '<td>%d</td>%s<td class="l">%s</td><td style="min-width:250px">%s</td></tr>'
                  % (E(d), E(e["about"]), s, s, e["n"], cells,

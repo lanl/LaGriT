@@ -260,8 +260,10 @@ Not errors:
   dudded vertices look like this) and no control volume.
 - A tet flat to round-off. Where points lie on common spheres to
   round-off (two pairs of mirror images always lie on one circle, as
-  the seeds of a conforming Voronoi mesh do), `connect / exact` makes
-  tets whose volume is about 1e-17 of their size; in double precision
+  the seeds of a conforming Voronoi mesh do), `connect / exact /
+  desliver, 0` makes tets whose volume is about 1e-17 of their size
+  (by default `connect / exact` flips most of them away: desliver in
+  connect_notes); in double precision
   that volume can come out zero or negative. A tet that is not positive
   in double precision is tried again in double-double arithmetic (about
   106 bits, the coordinate differences exact). Positive there, it
