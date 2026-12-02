@@ -15,6 +15,23 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   attribute on the surface, and balls on the branches of wide corners
   are flagged so they can be removed. See [COMPUTE](../docs/commands/COMPUTE.md).
 
+- **connect / exact / desliver [, tol]** (on by default with exact;
+  `desliver, 0` turns it off): the slivers of near ties (four or more
+  points on one circle or sphere to round-off, as the seeds of a
+  conforming Voronoi mesh have; volume about 1e-17 of their size) are
+  removed after connecting by 3-2 and 4-4 flips (find3to2 / flip3to2,
+  find4to4 / flip4to4), each made only when the new tets are positive
+  in the exact orientation test and every face they touch is Delaunay
+  within tol (delta/L >= -tol, default 1e-10). Same total volume
+  exactly; control volumes and coefficients the same to about tol. On
+  50,644 conforming Voronoi seeds: 2,536 slivers, 2,365 removed, 171
+  left; the createpts / rtp sphere: tets flat to round-off from 159 to
+  16. Plain connect / desliver: a message, nothing done. See
+  [CONNECT](../docs/commands/CONNECT1.md) and
+  [connect notes](../docs/connect_notes.md). New suite
+  test_connect_desliver; test_connect_exact now runs connect / exact
+  with and without it.
+
 - **createpts / poisson_disk / 3d_box / ... / face_lattice adaptive |
   uniform:** with the edge buffer on, the vertices on the six box faces
   can now follow the h field. `face_lattice adaptive` (the default with
@@ -368,6 +385,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
 | Date | PR | Description |
 | --- | --- | --- |
+| 2026-12-02 | | connect / exact / desliver [, tol] (default 1e-10; desliver, 0 off): near-tie slivers removed by 3-2 and 4-4 flips, Delaunay within tol; suite test_connect_desliver; test_connect_exact with and without |
 | 2026-12-01 | | define: an integer value also read where a real is expected (was 0: a user's box limits), a whole real where an integer is; test_input_lines il14 |
 | 2026-11-24 | #352 | dump / control_volume / paraview, 2D: a polygon's material is its vertex's imt1; new cell field itetclr |
 | 2026-11-25 | | docs: createpts_poisson.md, a control-file line can be up to 1024 characters (it said 80) |

@@ -1,0 +1,68 @@
+test_connect_desliver -- connect / exact: the desliver pass (Dec 2026)
+=======================================================================
+
+QUICK START
+
+  sh run_connect_desliver_tests.sh [path-to-lagrit]   12 decks, about 30 s
+  open summary.html
+
+WHAT IS TESTED
+
+  The exact Delaunay tetrahedralization of points with near ties (four
+  or more points within round-off of one circle or sphere) holds
+  slivers: tets of volume about 1e-17 of their size, made of four
+  points of one near-tie group. They are correct for the rounded
+  coordinates but give zero-area Voronoi faces. connect / exact now
+  removes them after connecting (src/connect_desliver_lg.f): 3-2 flips
+  (find3to2, flip3to2) and 4-4 flips (find4to4, flip4to4), each made
+  only when every new tet is positive in the exact orientation test and
+  every face it touches stays Delaunay within the tolerance (delta/L >=
+  -tol, as cv_dual measures it). desliver, 0 turns it off; desliver,
+  tol sets the tolerance (default 1e-10).
+
+  Each point set is connected with connect / exact and with connect /
+  exact / desliver, 0:
+
+    rnd   2000 random points (no near ties: nothing may change); also
+          plain connect / desliver (a message, nothing done)
+    j12   a 7 x 7 x 7 lattice jittered by up to 1e-12; also
+          desliver, 1e-8
+    oct   the cube and face centers of a 6 x 6 x 6 lattice jittered by
+          up to 1e-13 (many 4-4 flips)
+    c2p   5183 seeds of the conforming Voronoi case C2_tilt_45, three
+          materials (data/c2p.inp)
+    c4p   1548 seeds of C4_sheet_1, three materials (data/c4p.inp)
+
+  The checker (exact rational arithmetic where floating point cannot
+  decide) tests the desliver mesh against the desliver, 0 mesh:
+    - every tet positive exactly; every input point in a tet
+    - every face Delaunay within the tolerance, delta/L computed
+      exactly; the faces that are within it but not exactly Delaunay
+      are counted (ties)
+    - the same total volume, exactly
+    - one tet fewer per 3-2 flip
+    - no more near-flat tets (|volume| <= 1e-10 L**3)
+    - the .stor files (dump / control_volume): control volumes and
+      common coefficients within 10 x tol of the largest; coefficients
+      in only one file (the near ties' re-cut diagonals) below 10 x tol
+      of the largest coefficient
+    - no slivers found (rnd): the same mesh
+  desliver, 0 must be valid and exactly Delaunay with no desliver pass.
+
+RESULTS (Dec 2026)
+
+    set   slivers  3-2  4-4  left  ties  worst delta/L  .stor: largest
+                                                    difference, one-sided
+    j12     362    239   25    98   281     -3.2e-12   5.5e-12, 5.0e-12
+    oct     285    164   73    48   354     -6.9e-13   1.3e-12, none
+    c2p     640    534   66    40   689     -3.0e-11   6.5e-15, 4.4e-15
+    c4p     285    218   28    39   286     -5.3e-12   1.5e-16, 0
+  (.stor numbers relative to the largest coefficient.)
+  The slivers left have no 3-2 or 4-4 flip that passes the tests.
+
+FILES
+  make_connect_desliver.py    writes the point sets, the decks and
+                              work/expect.json
+  check_connect_desliver.py   judges them; summary.html
+  run_connect_desliver_tests.sh
+  data/c2p.inp, data/c4p.inp  the conforming Voronoi seeds (17 digits)

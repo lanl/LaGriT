@@ -3,15 +3,18 @@ test_connect_exact -- 3D connect: tolerance tests and connect / exact (Nov 2026)
 
 QUICK START
 
-  sh run_connect_exact_tests.sh [path-to-lagrit]   26 decks, about 40 s
+  sh run_connect_exact_tests.sh [path-to-lagrit]   39 decks, about 60 s
   open summary.html
 
 WHAT IS TESTED
 
-  Nine point sets, each connected twice: plain connect (the tolerance
-  in-sphere tests, and points added in small tets) and connect / exact
-  (exact in-sphere and orientation tests, src/lg_predicates3d.c; no
-  points added).
+  Thirteen point sets, each connected three times: plain connect (the
+  tolerance in-sphere tests, and points added in small tets), connect /
+  exact (exact in-sphere and orientation tests, src/lg_predicates3d.c;
+  no points added; then its default desliver pass, which removes
+  near-tie slivers by 3-2 and 4-4 flips while every face stays Delaunay
+  within 1e-10) and connect / exact / desliver, 0 (the exact Delaunay
+  tetrahedralization, no flips).
 
     g0    12 x 12 x 12 regular grid (exact ties)
     j12   the grid jittered by up to 1e-12
@@ -39,9 +42,16 @@ WHAT IS TESTED
     inverted  tets inverted or flat, exactly
     flat_fp   tets valid exactly but of zero or negative volume in
               floating point (flat to round-off)
+    ties      (connect / exact with desliver) faces not Delaunay
+              exactly but within the tolerance: delta/L >= -1e-10,
+              computed exactly (delta, the distance between the two
+              circumcenters along the face normal; L, the face's mean
+              edge). For these decks nonDel counts only the faces
+              below -1e-10.
 
 PASS
-  connect / exact: added = missing = nonDel = inverted = flat_fp = 0
+  connect / exact, with or without desliver: added = missing = nonDel
+  = inverted = flat_fp = 0
   (sph: flat_fp > 0 is expected and reported, see below).
   plain connect: LaGriT finished and inverted = 0; the other numbers
   are the baseline. On the jittered grids plain connect leaves
@@ -53,7 +63,8 @@ THE SPHERE
   but sin and cos round them off. The exact Delaunay tetrahedralization
   of those coordinates contains tets that are flat to round-off: valid
   in exact arithmetic, zero or negative volume when computed in double
-  precision (159 here). For such input use plain connect.
+  precision (159 here with desliver, 0; the desliver pass flips most
+  of them away and leaves 16). For such input use plain connect.
 
 FILES
   make_connect_exact.py   writes the point sets, the decks and

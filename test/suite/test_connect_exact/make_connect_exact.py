@@ -5,8 +5,10 @@ Writes the point sets and decks of test_connect_exact (Python 3,
 standard library only) and WORKDIR/expect.json. Every point set is
 written with 17 significant digits, so the checker tests the mesh
 against exactly the coordinates LaGriT read. Each point set is
-connected twice: with plain connect (the tolerance tests) and with
-connect / exact.
+connected three times: with plain connect (the tolerance tests), with
+connect / exact (its default desliver pass: near-tie slivers removed
+by flips, faces Delaunay within 1e-10) and with connect / exact /
+desliver, 0 (the exact Delaunay tetrahedralization, no flips).
 
   g0    12 x 12 x 12 regular grid (exactly cospherical: ties)
   j12   the grid jittered by up to 1e-12
@@ -102,8 +104,9 @@ def main(work):
             f.write("%d 0 0 0 0\n" % len(pts))
             for k, p in enumerate(pts):
                 f.write("%d %.17g %.17g %.17g\n" % (k + 1, *p))
-        for mode, opt in (("tol", ""), ("exact", " / exact")):
-            deck = "ce%02d%s_%s_%s" % (i + 1, "a" if mode == "tol" else "b", name, mode)
+        for mode, opt, lt in (("tol", "", "a"), ("exact", " / exact", "b"),
+                              ("exact0", " / exact / desliver, 0", "c")):
+            deck = "ce%02d%s_%s_%s" % (i + 1, lt, name, mode)
             with open(os.path.join(work, deck + ".lgi"), "w") as f:
                 f.write("* test_connect_exact %s\n" % deck)
                 f.write("read / avs / pts_%s.inp / mo\n" % name)
@@ -111,7 +114,7 @@ def main(work):
                 f.write("connect%s\n" % opt)
                 f.write("dump / avs / out_%s.inp / mo / 1 1 0 0\nfinish\n" % deck)
             exp[deck] = {"set": name, "mode": mode, "n": len(pts), "about": ABOUT[name],
-                         "flat_known": name == "sph" and mode == "exact"}
+                         "flat_known": name == "sph" and mode != "tol"}
     json.dump(exp, open(os.path.join(work, "expect.json"), "w"), indent=1)
     print("wrote %d decks to %s" % (len(exp), work))
 

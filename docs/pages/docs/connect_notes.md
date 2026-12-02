@@ -14,7 +14,7 @@ Changes new in LaGriT V3.4.0 are marked *(new in V3.4.0)*. They are listed in th
 | Mesh object | Inside and orientation tests | Afterwards |
 |---|---|---|
 | 3D (tet) | tolerance tests, below | hull filled *(new in V3.4.0)* |
-| 3D, **connect / exact** *(new in V3.4.0)* | **exact** | no points added; hull filled: exactly the Delaunay tetrahedralization of the convex hull |
+| 3D, **connect / exact** *(new in V3.4.0)* | **exact** | no points added; hull filled: the Delaunay tetrahedralization of the convex hull; then near-tie slivers flipped away (desliver, below), so Delaunay within 1e-10; **desliver, 0**: exactly Delaunay |
 | 2D (triplane), vertices in a coordinate plane (every z the same, or every y, or every x) | **exact** *(new in V3.4.0)* | hull filled and edges flipped: exactly the Delaunay triangulation of the convex hull |
 | 2D, vertices in a tilted plane | tolerance tests, below | **recon / 0** |
 
@@ -123,6 +123,19 @@ The answer does not depend on any tolerance, on the size of the box, or on the d
 With **exact**, 3D connect first uses the quick test it already has (the distance to each tetrahedron's stored circumcentre) with a bound on that test's rounding error; only when the result is within the bound does it call src/lg_predicates3d.c. There, as in 2D, the test is done in double precision with Shewchuk's error bounds; if that cannot decide it is done exactly in integers when the coordinate differences are exact in double (points close together: the usual case; small 64-bit integers for a lattice with spacing 10 or 0.5, at any offset, otherwise 128-bit products), and otherwise in double-double arithmetic followed, if that cannot decide either, by multi-word integers. The bound on the quick test is stored with each tetrahedron when it is made, from the vertex farthest from the computed circumcentre (for a thin tetrahedron the computed centre is inaccurate, and the bound must not come from an underestimate of the radius). A vertex exactly on a circumsphere counts as outside in the first pass; a vertex that then fails (cospherical and coplanar at once) is tried again in later passes with ties counted as inside. A new tetrahedron below the volume epsilon is accepted when its exact orientation agrees with the largest new tetrahedron: near-cospherical vertices have Delaunay tetrahedra that are thin but valid. No points are added in small tetrahedra.
 
 The result is the Delaunay tetrahedralization of the vertices. On grids jittered by 1e-12 to 1e-6 (test/suite/test_connect_exact), plain connect leaves hundreds to thousands of faces not Delaunay, and at 1e-9 adds points and leaves vertices out; **connect / exact** adds and loses none and is exactly Delaunay. Delaunay does not mean well shaped: vertices that are meant to be coplanar and cospherical but are off by round-off (the **createpts / rtp** sphere) give tetrahedra that are flat to round-off, valid in exact arithmetic but of zero or negative volume in floating point. Use plain connect for such input.
+
+### Removing near-tie slivers (connect / exact / desliver; new after V3.4.0)
+
+Where four or more vertices lie on one circle or sphere to within round-off (two pairs of mirror images across a surface always do, so the seeds of a conforming Voronoi mesh have many), the exact Delaunay tetrahedralization of the rounded coordinates is decided by the last bits, and the tets on the two sides of a near-tie group can take different diagonals. Where they meet there is a sliver: a tet of four vertices of the group, its volume about 1e-17 of its size. It is a true Delaunay tet of the rounded points, but its Voronoi faces have zero area and its volume can be zero or negative in floating point.
+
+After connecting (and filling the hull), **connect / exact** finds the slivers: tets whose volume is at most *tol* x L<sup>3</sup> (L the longest edge) and whose four vertices lie on a circle to within *tol* x its radius (the circle of the largest face). A genuinely thin tet, its vertices not on a circle, is the true Delaunay tet and is left. For each sliver (src/connect_desliver_lg.f):
+
+- an edge in exactly three tets (the sliver and two that share an apex on the other side) is flipped 3 to 2 (find3to2, flip3to2, as recon does);
+- otherwise an edge in exactly four tets: the octahedron around it re-cut along one of its other two diagonals (find4to4, flip4to4, as try4to4x does), when that makes no new sliver.
+
+A flip is made only when every new tet is positive in the exact orientation test (src/lg_predicates3d.c), every face of the new tets and every face they share with tets that are not slivers is Delaunay within *tol* (delta/L &ge; -*tol*: delta the distance between the two circumcenters along the face normal, negative when they are out of order, L the face's mean edge; cv_dual's measure), and the faces inside the flip are interior (jtet below mbndry). Passes repeat until no flip is made; the holes are filled (filholes) and itetclr is set again from the first vertex, as connect sets it.
+
+The result is Delaunay within *tol* (default 1e-10), the same total volume exactly, one tet fewer per 3-2 flip. The control volumes and coupling coefficients agree with those of the exact Delaunay mesh to about *tol* of the largest; a coefficient in only one of the two (a re-cut diagonal of a near tie) is of that size too. On the 50,644 seeds of a conforming Voronoi crest at 45 degrees: 2,536 slivers, 2,110 removed by 3-2 flips and 255 by 4-4 flips, 171 left (no flip passed the tests), in 3.0 s for the whole connect. **desliver, 0** turns the pass off; **desliver,** *tol* sets the tolerance (test/suite/test_connect_desliver; test_connect_exact runs every point set both ways).
 
 ### The tolerance tests
 

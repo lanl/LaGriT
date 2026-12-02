@@ -291,6 +291,8 @@ C
  
       integer nwds,ierr1
       integer ierr_imt,inoadd,ichkint,ierrhull
+      integer iexdl,idlgiven,nsl0,n32,n44,nsl1
+      real*8 tdl
       integer imsgin(nwds), msgtype(nwds)
       real*8 xmsgin(nwds)
       character*32 cmsgin(nwds)
@@ -1174,6 +1176,31 @@ C
             endif
          enddo
       enddo
+C
+C     ******************************************************************
+C
+C     connect / exact / desliver [, tol] (the default with exact): the
+C     slivers that are there only because of near ties (four points on
+C     a circle to round-off) are flipped away (connect_desliver_lg.f).
+C     desliver, 0 turns it off. Plain connect: not done.
+C
+      call lg_connect_exact_get(iexdl)
+      call lg_connect_desliver_get(idlgiven,tdl)
+      if (iexdl.ne.0 .and. tdl.gt.0.0d0) then
+         call connect_desliver_lg(tdl,nsl0,n32,n44,nsl1)
+         write(logmess,9310) tdl,nsl0
+ 9310    format(' connect: desliver (tol',1pe8.1,'):',i10,' slivers')
+         call writloga('default',0,logmess,0,ierr)
+         write(logmess,9311) n32,n44,nsl1
+ 9311    format(' connect:   removed by flips 3-2',i10,', 4-4',i10,
+     *          ', left',i10)
+         call writloga('default',0,logmess,0,ierr)
+         call cmo_get_info('nelements',cmo,ntets,leni,icmotype,ier)
+      elseif (iexdl.eq.0 .and. idlgiven.ne.0) then
+         write(logmess,'(a)')
+     *    ' connect: desliver is for connect / exact; not done'
+         call writloga('default',0,logmess,0,ierr)
+      endif
 C
  9999 continue
 

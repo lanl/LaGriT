@@ -2,14 +2,16 @@
 C #####################################################################
 C     PURPOSE -
 C        Read the connect keywords old_order, noadd, check_interface,
-C        exact and nohull
+C        exact, nohull and desliver [, tol]
 C        in any position, remove them from the command (so the
 C        positional arguments are read the same way with or without
 C        them), and record them: old_order for the insertion order
 C        (lg_connect_order_set, lg_brio_order.c), noadd and
 C        check_interface for connect (lg_connect_opts_set), exact for
 C        the 3D in-sphere tests (lg_connect_exact_set), nohull for the
-C        3D hull fill (lg_connect_nohull_set).
+C        3D hull fill (lg_connect_nohull_set), desliver and its
+C        tolerance for the sliver flips after exact
+C        (lg_connect_desliver_set; connect_desliver_lg.f).
 C
 C        Token 2 holds the algorithm name, delaunay (the only one). When
 C        it is left out and token 2 is a point number or pset
@@ -29,7 +31,8 @@ C #####################################################################
       integer imsgin(*),msgtype(*)
       real*8 xmsgin(*)
       character*(*) cmsgin(*)
-      integer i,j,iold,inoadd,ichk,iexact,inohull
+      integer i,j,iold,inoadd,ichk,iexact,inohull,idesl,ndrop
+      real*8 tdesl
       character*32 ckey
 C
       iold=0
@@ -37,25 +40,41 @@ C
       ichk=0
       iexact=0
       inohull=0
+      idesl=0
+      tdesl=-1.0d0
       i=2
       do while (i.le.nwds)
          ckey=' '
          if (msgtype(i).eq.3) ckey=cmsgin(i)
          if (ckey.eq.'old_order' .or. ckey.eq.'noadd' .or.
      *       ckey.eq.'check_interface' .or. ckey.eq.'exact' .or.
-     *       ckey.eq.'nohull') then
+     *       ckey.eq.'nohull' .or. ckey.eq.'desliver') then
+            ndrop=1
+C           desliver [, tol]: a number right after it is its tolerance
+            if (ckey.eq.'desliver') then
+               idesl=1
+               if (i+1.le.nwds) then
+                  if (msgtype(i+1).eq.1) then
+                     tdesl=dble(imsgin(i+1))
+                     ndrop=2
+                  elseif (msgtype(i+1).eq.2) then
+                     tdesl=xmsgin(i+1)
+                     ndrop=2
+                  endif
+               endif
+            endif
             if (ckey.eq.'old_order') iold=1
             if (ckey.eq.'noadd') inoadd=1
             if (ckey.eq.'check_interface') ichk=1
             if (ckey.eq.'exact') iexact=1
             if (ckey.eq.'nohull') inohull=1
-            do j=i,nwds-1
-               imsgin(j)=imsgin(j+1)
-               xmsgin(j)=xmsgin(j+1)
-               cmsgin(j)=cmsgin(j+1)
-               msgtype(j)=msgtype(j+1)
+            do j=i,nwds-ndrop
+               imsgin(j)=imsgin(j+ndrop)
+               xmsgin(j)=xmsgin(j+ndrop)
+               cmsgin(j)=cmsgin(j+ndrop)
+               msgtype(j)=msgtype(j+ndrop)
             enddo
-            nwds=nwds-1
+            nwds=nwds-ndrop
          else
             i=i+1
          endif
@@ -80,5 +99,6 @@ C
       call lg_connect_opts_set(inoadd,ichk)
       call lg_connect_exact_set(iexact)
       call lg_connect_nohull_set(inohull)
+      call lg_connect_desliver_set(idesl,tdesl)
       return
       end

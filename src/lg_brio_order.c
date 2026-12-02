@@ -68,6 +68,27 @@ void lg_connect_exact_get_(int64_t *iexact)
     *iexact = opt_exact;
 }
 
+/* connect / exact / desliver [, tol] (lg_connect_desliver_set):
+   *given 1 when the keyword was in the command, *tol its value (or a
+   negative number when none was given). lg_connect_desliver_get
+   returns the tolerance to use: tol as given; 1e-10 (cv_dual's
+   delaunay_tol) when not given, the default with exact; 0 is off. */
+static int64_t opt_desliver_given = 0;
+static double opt_desliver_tol = -1.0;
+
+void lg_connect_desliver_set_(const int64_t *given, const double *tol)
+{
+    opt_desliver_given = *given ? 1 : 0;
+    opt_desliver_tol = *tol;
+}
+
+void lg_connect_desliver_get_(int64_t *given, double *tol)
+{
+    *given = opt_desliver_given;
+    *tol = (opt_desliver_given && opt_desliver_tol >= 0.0)
+               ? opt_desliver_tol : 1.0e-10;
+}
+
 void lg_connect_opts_get_(int64_t *noadd, int64_t *check)
 {
     *noadd = opt_noadd;
