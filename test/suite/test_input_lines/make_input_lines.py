@@ -44,6 +44,12 @@ mesh objects exist, and with  finish.
                naming it, nothing read, no empty file made, and LaGriT
                goes on (V3.4.0: "WARNING: ... ends without finish" for
                an empty file it had made)
+  il14_define_numbers  define names holding numbers, used where the
+               other kind is read: createpts / brick with its box
+               corners as integer defines (-26, -426, 476) makes the box
+               given (they were read as 0: every vertex at x = 0 and
+               z = 0, a user's report), and with its point counts and
+               flags as whole reals (3., 1.0) makes 3 x 3 x 3 vertices
 """
 import json
 import os
@@ -203,6 +209,25 @@ def main(work):
                                         "  il13_no_such_file.mlgi"],
                                 "count": {"ends without finish": 0,
                                           "ERROR infile: this file does not exist": 2}}
+
+    write(work, "il14_define_numbers.lgi", [
+        "define / XMIN / -26",
+        "define / ZMIN / -426",
+        "define / ZMAX / 476",
+        "cmo / create / mo_i / / / hex",
+        "createpts / brick / xyz / 3,3,3 / XMIN 0 ZMIN / 10 10 ZMAX / 1,1,1",
+        "cmo / printatt / mo_i / xic / minmax",
+        "cmo / printatt / mo_i / zic / minmax",
+        "define / N / 3.",
+        "define / ONE / 1.0",
+        "cmo / create / mo_r / / / hex",
+        "createpts / brick / xyz / N,N,N / 0. 0. 0. / 1. 1. 1. / ONE,ONE,ONE",
+        "cmo / printatt / mo_r / xic / minmax"] + end)
+    E["il14_define_numbers"] = {"mo": ["mo_i", "mo_r"], "no_mo": [],
+                                "has": [" xic               -2.600000000E+01  1.000000000E+01",
+                                        " zic               -4.260000000E+02  4.760000000E+02",
+                                        " xic                0.000000000E+00  1.000000000E+00"],
+                                "count": {"ERROR": 0, "Number of nodes:          27": 2}}
 
     json.dump(E, open(os.path.join(work, "expect.json"), "w"), indent=1)
 
