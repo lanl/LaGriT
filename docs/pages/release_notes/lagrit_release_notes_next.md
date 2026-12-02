@@ -338,6 +338,22 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   tet coplanar even then takes the center of its circle and its facets
   count as ties. Other meshes are unchanged.
 
+- **cv_dual on tets flat to round-off** (dump / control_volume, dump /
+  fehm, dump / stor): on the seeds of a conforming Voronoi mesh (mirror
+  images across two box walls and a 45 degree plane), connect / exact
+  made tets of volume about 1e-17 of their size that are positive in
+  exact arithmetic, but cv_dual's mesh check found 5 of them zero or
+  negative in double precision and stopped ("tets with zero or
+  negative volume"). Such a tet is now tried again in double-double and
+  passes when it is positive there; an interior flat tet whose 4
+  vertices lie on a circle passes as a Delaunay tie (no volume, faces
+  of zero area). On another mesh the Delaunay check reported -0.41 for
+  a face that is exactly Delaunay (+0.41): the side of the face normal
+  was taken from the vertex across the face, which in a tet flat to
+  round-off lies in the face's plane; a tet's face normal now comes
+  from LaGriT's face order. Both meshes now give their .stor and
+  control volumes; connect / exact was right in both.
+
 ### Pull requests
 
 | Date | PR | Description |
@@ -377,3 +393,4 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-11-24 | | dump / control_volume / paraview, 3D: no crash at a vertex with many tets (buffers sized from the mesh); suite case sphere_shell |
 | 2026-11-24 | | dump / control_volume / paraview: a cell's face points in one flat buffer (memory linear in the most tets at a vertex); suite case cylinder_axis |
 | 2026-11-24 | | cv_dual: the circumcenter of a nearly flat tet in double-double (connect / exact with points on common spheres); suite case mirror_seeds |
+| 2026-12-01 | | cv_dual: tets flat to round-off pass the mesh check (sign in double-double), an interior flat tet on a circle passes as a tie, and a tet face normal comes from the face order (Delaunay check); suite cases round_off, flat_tie, sliver_pair |

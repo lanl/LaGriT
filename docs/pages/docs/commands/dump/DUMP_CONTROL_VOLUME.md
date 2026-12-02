@@ -392,7 +392,10 @@ pset / pneg / attribute / ccoef_areabydist_min / 1,0,0 / lt / 0.
 Each of these stops the command and nothing is written:
 
 - cells that are not all triangles or all tets;
-- tets with zero or negative volume, triangles with zero area;
+- tets with zero or negative volume, triangles with zero area (a tet
+  flat to round-off that is positive in double-double arithmetic
+  passes, and so does an interior flat tet whose 4 vertices lie on a
+  circle, a Delaunay tie; see the cv_dual manual, "The mesh checks");
 - a tet face shared by 3 or more tets; an edge in 3 or more triangles
   of one itetclr;
 - two neighboring triangles of one itetclr oriented differently

@@ -211,7 +211,8 @@ contains
       call timer_stop()
       call timer_start('mesh checks')
       call check_validity(m%nnodes, m%nelements, m%nen, m%xic, m%yic, &
-                          m%zic, m%itetoff, m%itet, m%itetclr, jst, vst)
+                          m%zic, m%itetoff, m%itet, m%itetclr, &
+                          m%jtetoff, m%jtet, m%mbndry, jst, vst)
       call timer_stop()
       if (vst%nfatal > 0) then
          errmsg = 'cv_dual: the mesh failed its checks (above)'

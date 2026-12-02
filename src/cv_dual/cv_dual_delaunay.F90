@@ -147,7 +147,8 @@ contains
                if (.not. ok1 .or. fl1) cycle
                w = xyz(o1) - ref
                n = facet_normal(p, w)
-               n = -n
+               ! out of T: a tet's face normal already is
+               if (nen == 3) n = -n
                el = facet_length(p)
                s = dot_product(c1, n)/el
                d%nbound = d%nbound + 1
@@ -174,7 +175,7 @@ contains
             call circ(jt, ref, c2, ok2, fl2)
             if (.not. (ok1 .and. ok2)) cycle
             w = xyz(o2) - ref
-            n = facet_normal(p, w)
+            n = facet_normal(p, w)     ! out of T1, into T2
             el = facet_length(p)
             dl = dot_product(c2 - c1, n)/el
             ! a facet of a flat tet (four points on a circle) is a tie:
@@ -278,15 +279,25 @@ contains
 
       ! unit normal of the facet (p relative to its first vertex)
       ! pointing to the side of the point w
+      ! unit normal of the facet, toward the side of the point ww (a
+      ! vertex of the cell across it). A tet's face, in LaGriT's face
+      ! order (iface_tet), turns so that its normal points out of a
+      ! positive tet, which every tet is (the mesh checks): that is
+      ! used, not ww. In a tet flat to round-off the vertex across
+      ! the face lies in its plane, and the side of it is round-off:
+      ! the sign of delta was (C4_sheet_1, Dec 2026: -0.41 for a facet
+      ! exactly Delaunay at +0.41). ww is still used for a triangle's
+      ! edge (in the triangle's plane).
       function facet_normal(pp, ww) result(nn)
          real(rk), intent(in) :: pp(3, 3), ww(3)
          real(rk) :: nn(3), ee(3)
          if (nen == 4) then
             nn = cross(pp(:, 2), pp(:, 3))
-         else
-            ee = pp(:, 2)/norm2(pp(:, 2))
-            nn = ww - dot_product(ww, ee)*ee
+            nn = nn/norm2(nn)
+            return
          end if
+         ee = pp(:, 2)/norm2(pp(:, 2))
+         nn = ww - dot_product(ww, ee)*ee
          nn = nn/norm2(nn)
          if (dot_product(nn, ww) < 0.0_rk) nn = -nn
       end function facet_normal

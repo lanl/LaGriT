@@ -3,7 +3,7 @@ test_cv_dual_delaunay -- the Delaunay check against exact arithmetic (Nov 2026)
 
 QUICK START
 
-  sh run_delaunay_tests.sh [path-to-cv_dual]   17 runs, about 3 s
+  sh run_delaunay_tests.sh [path-to-cv_dual]   18 runs, about 3 s
   open summary.html
 
 WHAT IS TESTED
@@ -25,6 +25,10 @@ WHAT IS TESTED
               within delaunay_fatal 1e-2), fatal with delaunay_fatal
               1e-10 (near_tie_strict), a tie with delaunay_tol 1e-5
   utm         poi3d_01 moved to UTM-size coordinates
+  sliver_pair two tets of a conforming Voronoi mesh, the second flat
+              to round-off: the face between them is Delaunay
+              (delta/L = +0.414 exactly), with the face normal taken
+              from LaGriT's face order, not from the vertex across
 
   Two more cases run without check_only: flip2d_stor must stop
   without writing the .stor; kuhn_stor must write it.

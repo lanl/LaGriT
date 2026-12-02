@@ -1,6 +1,7 @@
 !-----------------------------------------------------------------------
 ! cv_dual_dd: double-double arithmetic (about 106 bits) for the
-! circumcenter of a tet that is nearly flat.
+! circumcenter of a tet that is nearly flat, and for the sign of the
+! determinant of a tet flat to round-off (the mesh checks).
 !
 ! connect / exact makes the exact Delaunay mesh of the points as they
 ! are stored. Where points lie on common spheres to round-off (mirror
@@ -21,7 +22,7 @@ module cv_dual_dd
    use cv_dual_kinds, only: rk
    implicit none
    private
-   public :: circumcenter_tet_dd
+   public :: circumcenter_tet_dd, tet_sign_dd
 
    type :: dd_t
       real(rk) :: hi = 0.0_rk
@@ -168,5 +169,35 @@ contains
          c(k) = num%hi
       end do
    end subroutine circumcenter_tet_dd
+
+   ! The sign of det(p2-p1, p3-p1, p4-p1) for a tet whose determinant
+   ! in double precision is too small to trust: 1 or -1, or 0 when it
+   ! is within the double-double error bound of zero (the four points
+   ! coplanar as stored, for one exactly, as mirror images are). The
+   ! differences are exact in double-double and each product and sum
+   ! keeps about 106 bits, so the bound is 1e-28 x |a| |b| |d| (a, b, d
+   ! the edges from p1): far above the error of the computation, far
+   ! below the size of any tet that is not flat.
+   pure function tet_sign_dd(p1, p2, p3, p4) result(isg)
+      real(rk), intent(in) :: p1(3), p2(3), p3(3), p4(3)
+      integer :: isg
+      type(dd_t) :: a(3), b(3), d(3), det
+      real(rk) :: bound
+      integer :: k
+      do k = 1, 3
+         a(k) = dsub(p2(k), p1(k))
+         b(k) = dsub(p3(k), p1(k))
+         d(k) = dsub(p4(k), p1(k))
+      end do
+      det = dot_dd(a, cross_dd(b, d))
+      bound = 1.0e-28_rk*norm2(p2 - p1)*norm2(p3 - p1)*norm2(p4 - p1)
+      if (det%hi > bound) then
+         isg = 1
+      else if (det%hi < -bound) then
+         isg = -1
+      else
+         isg = 0
+      end if
+   end function tet_sign_dd
 
 end module cv_dual_dd

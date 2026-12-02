@@ -268,12 +268,13 @@ def main():
         rows.append((name, about, cmd, checks, pic))
 
     what = ('runs cv_dual\'s Delaunay check (<code>check_only on</code>) '
-            'on 16 cases: the 8 meshes of the other suites, which must '
+            'on 18 cases: the 8 meshes of the other suites, which must '
             'pass, and meshes made by make_delaunay_inputs.py with '
             'facets broken on purpose (2-2 flips in 2D, 2-3 flips in '
             '3D), a hex grid cut into tets (co-spherical everywhere), a '
-            'near-tie on each side of the tolerance, and a mesh at '
-            'UTM-like coordinates. The answers are worked out here with '
+            'near-tie on each side of the tolerance, a mesh at '
+            'UTM-like coordinates, and a pair of tets one of which is '
+            'flat to round-off. The answers are worked out here with '
             'exact integer arithmetic (<code>exact_check.py</code>), '
             'independently of cv_dual: the exit status, every count in '
             'cv_dual\'s report, and exactly which facets its violations '

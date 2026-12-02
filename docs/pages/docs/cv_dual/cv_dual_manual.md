@@ -235,7 +235,7 @@ run stops with exit status 1 and writes nothing.
 | cell types | "mixed cell types; all triangles or all tets" | triangles and tets in one mesh |
 | | "cell type quad not allowed; triangles or tets only" | any other cell type |
 | | "cell refers to a vertex that does not exist" | a vertex number above the vertex count |
-| positive area/volume | "ERROR: N tets with zero or negative volume" | an inverted tet (negative volume in LaGriT's vertex order), a flat one, or one naming a vertex twice |
+| positive area/volume | "ERROR: N tets with zero or negative volume" | an inverted tet (negative volume in LaGriT's vertex order), a flat one that is not a tie (below), or one naming a vertex twice |
 | | "ERROR: N triangles with zero area" | three vertices on one line |
 | conformity | "ERROR: N tet faces shared by 3 or more tets" | not a conforming tet mesh |
 | | "ERROR: N edges in 3 or more triangles of one itetclr" | a "book" of triangles in one surface |
@@ -258,6 +258,24 @@ Not errors:
   ([section 11](#11-fracture-networks)).
 - A vertex in no cell gets a WARNING (`vertices in no cell`; LaGriT's
   dudded vertices look like this) and no control volume.
+- A tet flat to round-off. Where points lie on common spheres to
+  round-off (two pairs of mirror images always lie on one circle, as
+  the seeds of a conforming Voronoi mesh do), `connect / exact` makes
+  tets whose volume is about 1e-17 of their size; in double precision
+  that volume can come out zero or negative. A tet that is not positive
+  in double precision is tried again in double-double arithmetic (about
+  106 bits, the coordinate differences exact). Positive there, it
+  passes, and the count is printed: `tets flat to round-off, positive
+  exactly N`.
+- A flat tet that is a tie. If its volume is zero in double-double too
+  (its four vertices coplanar as stored), none of its faces is on the
+  boundary, and its four vertices lie on one circle, it passes:
+  `flat tets, 4 vertices on a circle (ties) N`. Every sphere through
+  the circle is its circumsphere, so the mesh is Delaunay with or
+  without it; it adds no volume and only faces of zero area (it is
+  counted as a degenerate cell and skipped). A flat tet on the
+  boundary, or one whose vertices are not on a circle, is still an
+  error.
 
 The block ends with the counts:
 
@@ -289,7 +307,11 @@ c1 and c2 and
     delta = (c2 - c1) . n
 
 with n the unit normal of the facet pointing from T1 into T2 (for
-triangles, in the triangles' plane). delta is the signed length of
+triangles, in the triangles' plane). For tets, n comes from LaGriT's
+face order, which turns every face of a positive tet outward, not
+from the vertex across the facet: in a tet flat to round-off that
+vertex lies in the facet's plane to round-off, and the side of it
+would be round-off too. delta is the signed length of
 the Voronoi edge dual to the facet. It is positive when the facet is
 locally Delaunay (the fourth vertex is outside the circle or sphere
 of the other cell), zero when the vertices are co-circular or

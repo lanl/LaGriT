@@ -2,7 +2,7 @@
 #
 # run_delaunay_tests.sh [path-to-cv_dual]
 #
-# test_cv_dual_delaunay: cv_dual's Delaunay check on 16 cases (cases.txt),
+# test_cv_dual_delaunay: cv_dual's Delaunay check on 18 cases (cases.txt),
 # judged against exact arithmetic (../exact_check.py). See 00README.
 # POSIX sh, Python 3 (standard library). WORK and LOGS may be set to
 # other folders.

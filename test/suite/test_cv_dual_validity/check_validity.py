@@ -130,7 +130,7 @@ def main():
         picture(os.path.join(logs, pic), name, xyz, cells, bad)
         rows.append((name, about, cmd, checks, pic))
 
-    what = ('runs cv_dual on 18 small meshes made by '
+    what = ('runs cv_dual on 20 small meshes made by '
             'make_validity_inputs.py. Twelve break one of the rules cv_dual '
             'checks before any geometry, each a fatal error: the cell '
             'types (all triangles or all tets), cells of positive size, '
@@ -140,10 +140,11 @@ def main():
             'edge in opposite directions) and no parent/child chains '
             '(itp1 = 41). Each must stop with exit 1, '
             'say what is wrong and name the first cell, and write '
-            'nothing. Six are legal meshes that look unusual (crossing '
-            'fractures, clockwise triangles, an unused vertex, two '
-            'materials, wrapped vertex data, CR LF / tabs / D '
-            'exponents) and must run to the end.')
+            'nothing. Eight are legal meshes that look unusual '
+            '(crossing fractures, clockwise triangles, an unused vertex, '
+            'two materials, wrapped vertex data, CR LF / tabs / D '
+            'exponents, a tet flat to round-off, a flat tet that is a '
+            'Delaunay tie) and must run to the end.')
     nfail = write_case_page(os.path.dirname(os.path.abspath(logs)), logs,
                             'test_cv_dual_validity', what, rows)
     print('failures %d' % nfail)
