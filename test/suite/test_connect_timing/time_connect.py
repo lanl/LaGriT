@@ -35,6 +35,20 @@ Orders (the same points; only the order in the mesh object differs)
            value, 9 for every vertex in a test: see 00README.)
   morton   a Z-order (Morton) curve over the box (written by this
            script): nearby points are near each other in the list
+3D only, five more series (connect / exact is new after V3.4.0):
+  exact          the random points, connect / exact (its default
+                 desliver pass: near-tie slivers flipped away)
+  exact_d0       the random points, connect / exact / desliver, 0
+  jlat           a jittered lattice (jlat below), plain connect
+  jlat_exact     the lattice, connect / exact
+  jlat_exact_d0  the lattice, connect / exact / desliver, 0
+  jlat: an m x m x m lattice filling the unit cube, m = N^(1/3) rounded
+  (so m^3 vertices, close to N), each coordinate moved by up to 1e-12
+  of the spacing, shuffled: every lattice cube is a near tie, and the
+  exact Delaunay mesh holds slivers that desliver flips away. Random
+  points have no near ties: there exact shows the cost of the exact
+  tests and desliver only its scan. The lines connect / exact prints
+  (slivers found, 3-2 and 4-4 flips, left) are kept.
 Timing
   timed deck  read / avs, imt 1, itp 0, [sort, reorder], connect, finish
   base deck   the same without connect
@@ -59,6 +73,17 @@ import time
 QUICK = [1000, 2000, 4000, 8000, 16000]
 BIG = [1000 * 2 ** k for k in range(9)]          # 1000 ... 256000
 ORDERS = ["random", "xyz", "xyz_bins", "morton"]
+# 3D only: connect / exact (with its default desliver pass) and connect /
+# exact / desliver, 0 on the random points, and the three forms of
+# connect on a jittered lattice (near ties: slivers for desliver)
+EXACT = {                    # series: (points, connect command)
+    "exact": ("random", "connect / exact"),
+    "exact_d0": ("random", "connect / exact / desliver, 0"),
+    "jlat": ("jlat", "connect"),
+    "jlat_exact": ("jlat", "connect / exact"),
+    "jlat_exact_d0": ("jlat", "connect / exact / desliver, 0"),
+}
+JITTER = 1e-12                                   # jlat: times the spacing
 BIN_C = 0.25                                     # bins: K = BIN_C N^(1/dim)
 PIC_N = {2: 1000, 3: 3000}                       # meshes drawn on the page
 DUMP_MAX = {2: 32000, 3: 8000}                   # meshes checked in full
@@ -73,6 +98,20 @@ def points(dim, n):
         P = [(x, y, 0.0) for x in (0.0, 1.0) for y in (0.0, 1.0)]
     while len(P) < n:
         P.append((r.random(), r.random(), r.random() if dim == 3 else 0.0))
+    return P
+
+
+def jlat(n):
+    """an m x m x m lattice filling the unit cube (m = n^(1/3) rounded:
+    the vertex count is m^3, close to n), each coordinate moved by up to
+    JITTER times the spacing, then shuffled: every cube of the lattice
+    is a near tie (8 points within round-off of one sphere)"""
+    m = max(2, int(round(n ** (1.0 / 3.0))))
+    h = 1.0 / (m - 1)
+    r = random.Random(SEED)
+    P = [tuple(c * h + r.uniform(-JITTER, JITTER) * h for c in (i, j, k))
+         for i in range(m) for j in range(m) for k in range(m)]
+    r.shuffle(P)
     return P
 
 
@@ -97,7 +136,7 @@ def write_avs(path, P):
     with open(path, "w") as f:
         f.write("%d 0 0 0 0\n" % len(P))
         for i, p in enumerate(P):
-            f.write("%d %.15e %.15e %.15e\n" % ((i + 1,) + p))
+            f.write("%d %.17g %.17g %.17g\n" % ((i + 1,) + p))
 
 
 def nbins(dim, n):
@@ -105,6 +144,7 @@ def nbins(dim, n):
 
 
 def deck(dim, pts, order, connect, check, dump, n=0, picture=False):
+    cmd = EXACT[order][1] if order in EXACT else "connect"
     L = ["cmo / create / mo_pts / / / %s" % ("tet" if dim == 3 else "triplane"),
          "read / avs / %s / mo_pts" % pts,
          "cmo / setatt / mo_pts / imt / 1,0,0 / 1",
@@ -124,7 +164,7 @@ def deck(dim, pts, order, connect, check, dump, n=0, picture=False):
               + ("xbin yic zic" if dim == 2 else "xbin ybin zic"),
               "reorder / mo_pts / ikey"]
     if connect:
-        L.append("connect")
+        L.append(cmd)
     if picture:
         L += ["cmo / set_id / mo_pts / node / vnum",
               "dump / avs / pic.inp / mo_pts",
@@ -150,7 +190,8 @@ def run(lagrit, d, deckname):
 
 
 def parse_check(text):
-    r = {"cells": None, "negative": None, "volume": None, "finished": False}
+    r = {"cells": None, "negative": None, "volume": None, "finished": False,
+         "slivers": None, "flips32": None, "flips44": None, "left": None}
     lines = text.split("\n")
     for k, l in enumerate(lines):
         w = l.split()
@@ -162,6 +203,11 @@ def parse_check(text):
             v = lines[k + 1].split()
             if len(v) >= 3:
                 r["volume"] = float(v[2].replace("D", "E"))
+        if l.strip().startswith("connect: desliver (tol"):
+            r["slivers"] = int(l.split(":")[-1].split()[0])
+        if l.strip().startswith("connect:   removed by flips"):
+            v = l.replace(",", " ").split()
+            r["flips32"], r["flips44"], r["left"] = int(v[5]), int(v[7]), int(v[9])
         if "LaGriT successfully completed" in l:
             r["finished"] = True
     return r
@@ -177,10 +223,14 @@ def main(argv):
             P = points(dim, n)
             Pm = sorted(P, key=lambda p: morton_key(p, dim))
             reps = 3 if n <= 32000 else 1
-            for order in ORDERS:
+            series = ORDERS + (list(EXACT) if dim == 3 else [])
+            Pj = jlat(n) if dim == 3 else None
+            for order in series:
                 d = os.path.join(work, "d%d_n%06d_%s" % (dim, n, order))
                 os.makedirs(d, exist_ok=True)
-                write_avs(os.path.join(d, "pts.inp"), Pm if order == "morton" else P)
+                pts = Pm if order == "morton" else \
+                    Pj if order in EXACT and EXACT[order][0] == "jlat" else P
+                write_avs(os.path.join(d, "pts.inp"), pts)
                 dump = n <= DUMP_MAX[dim]
                 for name, c, chk in (("timed.lgi", True, False),
                                      ("base.lgi", False, False),
@@ -200,17 +250,21 @@ def main(argv):
                 c = parse_check(open(os.path.join(d, "check.lgi.out"),
                                      errors="replace").read())
                 os.remove(os.path.join(d, "pts.inp"))
-                rec = dict(dim=dim, n=n, order=order, reps=reps,
+                rec = dict(dim=dim, n=len(pts), order=order, reps=reps,
                            t_connect="%.4f" % max(min(tt) - min(tb), 0.0),
                            t_timed="%.4f" % min(tt), t_base="%.4f" % min(tb),
                            rc=max(rcs), cells=c["cells"], negative=c["negative"],
                            volume=c["volume"], finished=c["finished"],
+                           slivers=c["slivers"], flips32=c["flips32"],
+                           flips44=c["flips44"], left=c["left"],
                            dir=os.path.basename(d), dumped=dump)
                 out.write("; ".join("%s=%s" % kv for kv in rec.items()) + "\n")
                 out.flush()
-                print("  %dD %7d %-7s connect %8.3f s  cells %s" % (
-                    dim, n, order, max(min(tt) - min(tb), 0.0), c["cells"]),
-                    flush=True)
+                print("  %dD %7d %-13s connect %8.3f s  cells %s%s" % (
+                    dim, len(pts), order, max(min(tt) - min(tb), 0.0), c["cells"],
+                    "  slivers %s, flipped %s + %s, left %s" % (
+                        c["slivers"], c["flips32"], c["flips44"], c["left"])
+                    if c["slivers"] is not None else ""), flush=True)
     out.close()
     pictures(lagrit, work)
     return 0
