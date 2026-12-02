@@ -245,9 +245,17 @@ the same as removing the ghosts first (**`rmmat`**, or **`rmpoint`**
 on a pset) and dumping: the volumes of the vertices on the boundary
 would then be cut off by what is left of the mesh, not by the
 conforming faces. A material not in the mesh is ignored; excluding
-every vertex is refused. The vertex attributes (**`attribute_cv_volume`**,
-the **`ccoef_*`** keywords), the ParaView, matrix and alpha files and
-**`outside_area`** still cover the whole mesh. For a complete FEHM
+every vertex is refused. The ParaView files (**`paraview`**) leave
+the excluded vertices out too (new after V3.4.0): ROOT_cells.vtu has
+the cells of the kept vertices only (whole cells, computed on the
+whole mesh, so the cells next to the ghosts end on the conforming
+faces), ROOT_faces.vtu their faces, ROOT_negative.vtu the negative
+coefficients between two kept vertices, and ROOT_mesh.vtu the input
+cells with at least one kept vertex; the vertex numbers in them are
+the mesh's (before the renumbering of the .stor). The vertex
+attributes (**`attribute_cv_volume`**, the **`ccoef_*`** keywords), the
+matrix and alpha files and **`outside_area`** still cover the whole
+mesh. For a complete FEHM
 file set without the ghosts (the .fehmn, the zones, and the outside
 zones and areas from the faces shared with the ghosts), use
 [dump / fehm ... / exclude](../DUMP2.md#fehm).

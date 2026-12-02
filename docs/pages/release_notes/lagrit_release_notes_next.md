@@ -64,7 +64,9 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   of those materials (the ghost generators of a conforming Voronoi mesh)
   are left out of the .stor, .uge and TOUGH files; the control volumes
   and coefficients are computed on the whole mesh first, so the model's
-  boundary vertices keep their conforming volumes.
+  boundary vertices keep their conforming volumes. The ParaView files
+  (paraview, root) leave them out too: ROOT_cells.vtu holds the model's
+  cells only.
 
 - **dump / fehm / ... / exclude, imt [imt ...]** (and **dump / stor**):
   the complete FEHM file set for a conforming Voronoi mesh without its
@@ -417,6 +419,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-11-29 | | createpts / poisson_disk: control file and octree_dump names up to 132 characters; test_long_names ln07 |
 | 2026-11-24 | | docs: DUMP3, the link to Outside zones was shown as code (an indented paragraph after a code block); now a paragraph with a live link |
 | 2026-11-24 | #353 | dump / fehm and dump / stor: exclude, the ghost generators left out of every file; outside zones from the faces shared with the ghosts |
+| 2026-12-02 | | dump / control_volume / paraview with exclude: the ParaView files leave out the excluded vertices (the ghosts), as the .stor does: ROOT_cells.vtu has the model's cells only |
 | 2026-12-02 | | docs: connect_notes, a figure of how a near-tie sliver forms between two diagonals and how desliver's 3-2 flip removes it |
 | 2026-11-26 | | unset values found by valgrind: connect's material list size, poisson_disk 2D grid lookups and names, dump / avs character attributes, crush_thin_tets, cmo / addatt value token, stack / fill trunc, recon fnd2to3i, connect's failed-vertex list, cv_dual option lines, cmo_get_stdptrs, extract / surfmesh mode |
 | 2026-11-26 | | connect and its interface pass with imt above 32 (the material list sized from the largest imt); dump / avs leaves character attributes out of the header; suites test_connect_options od01, od02, test_avs_io ak16 |

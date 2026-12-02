@@ -734,6 +734,11 @@ the moved points, not a drawing error, and the volumes still match.
   cell with alpha < 1), `material N` (vertices of cells of material
   id N), `box x1 y1 z1 x2 y2 z2` (vertices inside). The mesh file then
   holds the cells that touch those vertices.
+- With `-exclude M ...` (the ghost generators of a conforming Voronoi
+  mesh), the excluded vertices get no cell either, and no negative
+  coefficient to one of them is drawn, as the `.stor` leaves them out
+  (new after V3.4.0). The kept cells are whole: those next to the
+  ghosts end on the conforming faces.
 - `-vtu_format binary` (default) or `ascii` (text, for small cases).
 - `-vtu_layout new` (default: VTK's polyhedron layout since VTK 9.4,
   read by ParaView 6) or `legacy` (the older layout, for ParaView 5
