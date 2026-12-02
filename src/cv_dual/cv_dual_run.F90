@@ -1004,17 +1004,35 @@ contains
 
       ! The ParaView files (cv_dual_tess, cv_dual_vtu): the mesh, the
       ! control volumes, the negative coefficients, the dual faces,
-      ! and ROOT.pvd grouping them with the violations file.
+      ! and ROOT.pvd grouping them with the violations file. With
+      ! exclude, the excluded vertices (the ghosts) get no cell, and
+      ! a negative coefficient to one of them is not drawn: what is
+      ! drawn is what the .stor holds. The cells of the vertices kept
+      ! are whole (computed on the whole mesh, as the .stor).
       subroutine paraview_out()
          type(vtu_grid_t) :: gm, gc, gn, gf
-         logical, allocatable :: sel(:), bedg(:), iedg(:)
+         logical, allocatable :: sel(:), bedg(:), iedg(:), kept(:)
          real(rk), allocatable :: a1(:)
          integer, allocatable :: s0(:)
          character(len=1024) :: files(5)
          integer :: nfile
          logical :: faces3
-         allocate (sel(m%nnodes), bedg(nedges), iedg(nedges))
+         integer(ik) :: i
+         allocate (sel(m%nnodes), bedg(nedges), iedg(nedges), &
+                   kept(m%nnodes))
          call select_vertices(sel)
+         kept = .true.
+         if (opt%nexclude > 0) then
+            do i = 1, m%nnodes
+               kept(i) = .not. any(opt%exclude(1:opt%nexclude) == &
+                                   int(m%imt1(i)))
+            end do
+            write (arg, '(a,i0,a)') 'cv_dual: exclude: the ParaView '// &
+               'files leave out ', count(sel .and. .not. kept), &
+               ' excluded vertices'
+            call log_line(trim(arg))
+            sel = sel .and. kept
+         end if
          write (arg, '(a,i0,a,i0,a)') 'cv_dual: paraview_subset '// &
             trim(opt%subset)//': ', count(sel), ' of ', m%nnodes, &
             ' vertices get a cell'
@@ -1041,7 +1059,7 @@ contains
                              iedge_off, jedge, bedg)
          call interface_edges(m, iedge_off, jedge, iedg)
          call build_negative_grid(m, iedge_off, jedge, area, zero, &
-                                  bedg, iedg, sel, gn)
+                                  bedg, iedg, sel, gn, kept)
 
          nfile = 0
          call vtu_one(gm, '_mesh.vtu', files, nfile)

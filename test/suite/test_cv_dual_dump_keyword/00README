@@ -51,6 +51,10 @@ WHAT IS TESTED
   d10 the same in 3D: a box 1 x 0.8 x 0.6, ghosts across six sides;
       each side adds up to its area; corner cells in 3 zones, the other
       edge cells in 2.
+  d09, d10 also: dump / control_volume / paraview, pv_ex / exclude:
+      pv_ex_cells.vtu has the model's cells only (100, 60), none of the
+      ghost material, their volumes adding up to the square's and the
+      box's; no negative coefficient drawn to a ghost.
   d11 a mesh from the 2D FEHM test set (inputs/lens_seeds.inp: a
       100 x 50 box, a lens, seeds2d.py's generators): the same checks
       as d09; the sides add up to 100 and 50.

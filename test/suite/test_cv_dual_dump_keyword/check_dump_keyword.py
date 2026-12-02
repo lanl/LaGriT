@@ -40,6 +40,13 @@ NORMAL = {'top': (2, 1), 'bottom': (2, -1), 'right_e': (0, 1),
 LINE2 = re.compile(r'\(cv_dual dump / \S+ / .*\)$')
 
 
+
+
+def vtu_array(t, name, conv):
+    """the values of the ASCII DataArray NAME of a .vtu file (None if
+    it has none)"""
+    m = re.search(r'Name="%s"[^>]*>(.*?)</DataArray>' % name, t, re.S)
+    return [conv(w) for w in m.group(1).split()] if m else None
 def avs_attributes(path):
     """Vertex attribute names of an AVS file."""
     with open(path) as f:
@@ -351,6 +358,37 @@ def main():
                     put('ghostcorner', '%s: %d outside vertices, %d in 2 '
                         'zones (expected %s), %d in 3 (expected %s)' % (
                             a[0], len(cnt), n2, a[1], n3, a[2]), ok)
+                elif kind == 'pvex':
+                    # dump / control_volume / paraview with exclude: the
+                    # cells file has a cell for each kept vertex only
+                    # (N), none of the excluded material; their volumes
+                    # add up to the model's (VOL); every negative
+                    # coefficient drawn is between two kept vertices
+                    root, ghost, ncell, want = a[0], int(a[1]), int(a[2]), \
+                        float(a[3])
+                    t = open(os.path.join(d, root + '_cells.vtu')).read()
+                    mat = vtu_array(t, 'material', int)
+                    vert = vtu_array(t, 'vertex', int)
+                    vol = vtu_array(t, 'volume', float)
+                    kept = set(vert)
+                    nbad = sum(1 for x in mat if x == ghost)
+                    got = sum(vol)
+                    nneg = nout = 0
+                    fn = os.path.join(d, root + '_negative.vtu')
+                    if os.path.exists(fn):
+                        tn = open(fn).read()
+                        vi = vtu_array(tn, 'vertex_i', int) or []
+                        vj = vtu_array(tn, 'vertex_j', int) or []
+                        nneg = len(vi)
+                        nout = sum(1 for x, y in zip(vi, vj)
+                                   if x not in kept or y not in kept)
+                    ok = len(vert) == ncell and nbad == 0 and nout == 0 \
+                        and abs(got - want) <= 1e-12 * want
+                    put('pvex', '%s_cells.vtu: %d cells (expected %d), %d '
+                        'of material %d; volume %.15g (expected %s); %d '
+                        'negative coefficients, %d to a vertex without a '
+                        'cell' % (root, len(vert), ncell, nbad, ghost, got,
+                                  a[3], nneg, nout), ok)
                 elif kind == 'att':
                     have = avs_attributes(os.path.join(d, 'after.inp'))
                     put('att', '%s %s' % (arg, 'in after.inp' if arg in

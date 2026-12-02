@@ -31,5 +31,7 @@ rmpoint / compress
 dump / coord / r_ex / mo2
 dump / zone_imt / r_ex / mo2
 cmo / select / mo
+* the ParaView files without the ghosts: the model's cells only
+dump / control_volume / mo / paraview, pv_ex / vtu_format, ascii / exclude, 3
 dump / avs / after.inp / mo
 finish

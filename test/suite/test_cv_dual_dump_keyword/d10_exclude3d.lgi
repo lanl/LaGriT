@@ -20,5 +20,7 @@ pset / pg / union / pg1 pg2 pg3 pg4 pg5 pg6
 cmo / setatt / mo / imt / pset get pg / 2
 dump / avs / mesh.inp / mo
 dump / fehm / f_ex / mo / exclude, 2
+* the ParaView files without the ghosts: the model's cells only
+dump / control_volume / mo / paraview, pv_ex / vtu_format, ascii / exclude, 2
 dump / avs / after.inp / mo
 finish

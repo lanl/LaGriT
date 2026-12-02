@@ -1097,13 +1097,15 @@ contains
 
    ! One segment per negative coefficient with a selected end:
    ! coefficient A/d, class 1 boundary, 2 interior, 3 interface.
+   ! kept (exclude): only coefficients between two kept vertices.
    subroutine build_negative_grid(m, iedge_off, jedge, area, zero, &
-                                  bedge, iedge, sel, g)
+                                  bedge, iedge, sel, g, kept)
       type(mesh_t), intent(in) :: m
       integer(ik), intent(in) :: iedge_off(:), jedge(:)
       real(rk), intent(in) :: area(:)
       logical, intent(in) :: zero(:), bedge(:), iedge(:), sel(:)
       type(vtu_grid_t), intent(out) :: g
+      logical, intent(in), optional :: kept(:)
       integer(ik) :: i, j, k, n
       integer(ik), allocatable :: cls(:), vi(:), vj(:)
       real(rk), allocatable :: c(:)
@@ -1147,6 +1149,7 @@ contains
          integer(ik), intent(in) :: ii, kk
          neg = area(kk) < 0.0_rk .and. .not. zero(kk) .and. &
                (sel(ii) .or. sel(jedge(kk)))
+         if (neg .and. present(kept)) neg = kept(ii) .and. kept(jedge(kk))
       end function neg
    end subroutine build_negative_grid
 
