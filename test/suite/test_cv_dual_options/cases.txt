@@ -16,15 +16,21 @@ order_b        | 0 | -compress off -zero_tol 1e-10 -stor a.stor -zero_area keep 
 # --- zero_area and zero_tol
 keep           | 0 | -avs mesh_3D.inp -stor a.stor -zero_area keep | zero_area keep: the matrix has one connection per mesh edge (582), zero-area ones included. This run is the reference for the zero_area checks below.
 remove         | 0 | -avs mesh_3D.inp -stor a.stor -zero_area remove | zero_area remove, written out. Checked: the pairs left out are exactly those of the keep run with abs(A) <= 1e-12 d^2 (120), and the volumes are those of the keep run.
-tol_zero       | 0 | -avs mesh_3D.inp -stor a.stor -zero_tol 0 | zero_tol 0: only faces whose computed area is exactly 0 are left out; round-off-sized ones stay. Checked: every pair left out is among the 120 zero-area ones, and volumes do not change.
+tol_zero       | 0 | -avs mesh_3D.inp -stor a.stor -zero_tol 0 | zero_tol 0 turns off the test against the edge length (abs(A) <= zero_tol d^2) only. The local test (abs(A) <= 5e-10 of the smaller of its two vertices' largest face) is always on, so faces whose computed area is round-off are still left out. Checked: every pair left out is among the 120 zero-area ones, and volumes do not change.
 tol_big        | 0 | -avs mesh_3D.inp -stor a.stor -zero_tol 0.05 | A large zero_tol (0.05) also leaves out real small faces. Checked: the pairs left out are exactly those with abs(A) <= 0.05 d^2 in the keep run (160), and volumes do not change.
 cube_keep      | 0 | -avs simple_3D.inp -stor a.stor -zero_area keep | The unit cube, every edge kept: 18 connections, the 6 face diagonals with zero area. Drawn on the left of the picture.
 cube_remove    | 0 | -avs simple_3D.inp -stor a.stor | The unit cube with the default: the 6 face diagonals left out, 12 connections remain. Drawn on the right of the picture.
 tri_keep       | 0 | -avs mesh_2D.inp -uge a.uge -zero_area keep | Triangles, every edge kept, written as .uge: 16 connections. Reference for tri_remove.
 tri_remove     | 0 | -avs mesh_2D.inp -uge a.uge | Triangles with the default. In 2D the face is a length, so the test is abs(A) <= 1e-12 d. Checked: the 4 diagonals of the square cells are left out.
+# --- the local zero-area test (Dec 2026, Carl: deal with it by default)
+near_keep      | 0 | -avs near_3D.inp -stor a.stor -zero_area keep | near_3D: mesh_3D with every vertex moved by up to 1e-6 (make_near_inputs.py), so its 120 co-spherical faces compute to 1e-12 to 2e-10 of d^2, about half negative, as the seeds of a conforming Voronoi mesh do (the moves also leave 2 facets a hair from Delaunay: reported in violations.vtu, far inside delaunay_fatal). Every edge kept: the reference for near_default.
+near_default   | 0 | -avs near_3D.inp -stor a.stor -paraview v | near_3D with the defaults. Checked: the pairs left out are exactly mesh_3D's 120 zero-area ones (the test against the edge length alone leaves out 50 and writes 29 with the wrong sign); no coefficient has the wrong sign; the report says negative A(ij) 0; no v_negative.vtu.
+near_tol_zero  | 0 | -avs near_3D.inp -stor a.stor -zero_tol 0 | near_3D with zero_tol 0: the local test alone. Checked: the same 120 pairs left out.
 # --- compress
 compress_on    | 0 | -avs mesh_3D.inp -stor a.stor -compress on | compress on (the default): each distinct A/d value written once and shared through the .stor pointer block.
 compress_off   | 0 | -avs mesh_3D.inp -stor a.stor -compress off | compress off: one value per matrix entry. Checked against compress_on: the same matrix to 1e-14, and compress on writes fewer values (66 against 1040).
+scale_on       | 0 | -avs two_scale.inp -stor a.stor -compress on | two_scale: mesh_3D twice in one file, as it is and shrunk by 1e-14 (make_near_inputs.py), so the A/d values run from about 1e-9 to 1e5. Compressed, values are equal when they differ by at most 1e-14 of the larger of the two, not of the largest in the file (which made every value of the small copy one).
+scale_off      | 0 | -avs two_scale.inp -stor a.stor -compress off | two_scale, not compressed. Checked against scale_on: every entry the same to 1e-14 of its own size, no sign changed, and scale_on writes about twice compress_on's values (each copy its own).
 # --- lanl/voronoi options
 legacy_type    | 0 | -avs mesh_3D.inp -type pflotran -o a.uge | lanl/voronoi's -type and -o still work: a .uge with the same connections as three_outputs.
 legacy_tough   | 0 | -avs simple_3D.inp -type tough | lanl/voronoi's -type with no -o: its default file name MESH_VORONOI.
@@ -78,6 +84,7 @@ text_iter      | 1 | -avs mesh_3D.inp -stor a.stor -cv hybrid -hybrid_iter 2.5 |
 alpha_twice    | 1 | -avs mesh_3D.inp -stor a.stor -alpha_file a.stor | The alpha file may not share a name with an output; refused before anything is written.
 # --- ParaView files (phase 5; their content: test_cv_dual_paraview)
 pv_files       | 0 | -avs mesh_3D.inp -stor a.stor -paraview v | paraview v: v.pvd, v_mesh.vtu and v_cells.vtu beside the .stor; no negative file (mesh_3D has no negative coefficient), no faces file (not asked).
+pv_stale       | 0 | -avs mesh_3D.inp -stor a.stor -paraview v | The runner puts a v_negative.vtu from an earlier run in the folder first. mesh_3D has no negative coefficient, so this run writes none and removes the old one: what is in the folder is this run's answer. Checked: v_negative.vtu is gone and the report says so.
 pv_faces       | 0 | -avs simple_3D.inp -stor a.stor -paraview v -paraview_faces on -vtu_format ascii -vtu_layout legacy | With paraview_faces on, also v_faces.vtu; text and the legacy layout are accepted.
 pv_2d_faces    | 0 | -avs mesh_2D.inp -uge a.uge -paraview v -paraview_faces on | paraview_faces on a triangle mesh: the faces file is for tets only, so it is not written (a line says so); the rest is.
 pv_box         | 0 | -avs mesh_3D.inp -stor a.stor -paraview v -paraview_subset box -1 -1 -1 5e5 5e5 5e5 | A box subset whose corner has negative coordinates: -1 is a number here, not a keyword.

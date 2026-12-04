@@ -106,7 +106,7 @@ be written in one run; the geometry is computed once.
 | `uge` | file | | PFLOTRAN `.uge` |
 | `tough` | file | | TOUGH `MESH` (`tough2`, the older name, also works) |
 | `zero_area` | `remove`, `keep` | `remove` | `remove`: connections whose Voronoi face has zero area are left out of every file. `keep`: the coefficient matrix has one connection per mesh edge |
-| `zero_tol` | number >= 0 | `1e-12` | a connection has zero area when \|A\| <= zero_tol d² (tets) or zero_tol d (triangles), d the edge length |
+| `zero_tol` | number >= 0 | `1e-12` | a connection has zero area when \|A\| <= zero_tol d² (tets) or zero_tol d (triangles), d the edge length; also, always, when \|A\| <= 5e-10 of the smaller of its two vertices' largest face |
 | `compress` | `on`, `off` | `on` | `.stor`: each distinct A/d value is written once and shared through the pointer block |
 | `cv` | `voronoi`, `median`, `blend`, `hybrid` | `voronoi` | where each cell's dual point goes: circumcenter; centroid; one alpha everywhere; per cell, toward the centroid only as far as needed for no negative coefficient |
 | `alpha` | 0 to 1 | | `cv blend` only (required): 1 = Voronoi, 0 = median |
@@ -129,7 +129,19 @@ be written in one run; the geometry is computed once.
 | `timing` | `on`, `off` | `off` | development only: the time of each step and peak memory |
 
 The zero-area filter changes only which connections are written; the
-control volumes are never changed. lanl/voronoi's options `-type
+control volumes are never changed. A connection is also zero-area, whatever zero_tol is, when \|A\| <=
+5e-10 times the smaller of its two vertices' largest face (new after
+V3.4.0). Co-spherical vertices give faces of zero area; vertices
+co-spherical only to the last bits of their coordinates (the seeds
+of a conforming Voronoi mesh, computed in floating point) give tiny
+real faces of either sign, negative where connect resolved the near
+tie the other way. Measured against d², many are above 1e-12 (Pecos
+Slope subsets: half of them, up to 1.2e-10 of the faces around
+them). Measured against the faces around it, such a face is left
+out wherever it is; a real negative face (a mesh not Delaunay) is
+large against them and is still counted; the smallest genuine face
+in the test meshes is 2.3e-9 of its neighbors; and no vertex's total
+changes by more than 5e-10 of its largest. lanl/voronoi's options `-type
 fehm|pflotran|tough`, `-o FILE` and `-compress` (no value) also work.
 
 In LaGriT, the command `dump / control_volume` takes a mesh object

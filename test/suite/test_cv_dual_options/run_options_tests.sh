@@ -52,11 +52,15 @@ G=../test_cv_dual_voronoi_gold/inputs
 # mesh_3D with two vertex materials, the attribute named imt1 and
 # integer_material_type (the imt_short and imt_long cases)
 python3 -I make_imt_inputs.py "$G/mesh_3D.inp" "$WORK" || exit 2
+python3 -I make_near_inputs.py "$G/mesh_3D.inp" "$WORK" || exit 2
 grep -v '^#' cases.txt | grep '|' | while IFS='|' read -r name expect args about; do
     name=$(echo "$name" | tr -d ' ')
     mkdir -p "$WORK/$name"
     cp "$G/mesh_2D.inp" "$G/mesh_3D.inp" "$G/simple_3D.inp" \
-       "$WORK/imt_short.inp" "$WORK/imt_long.inp" "$WORK/$name"/
+       "$WORK/imt_short.inp" "$WORK/imt_long.inp" \
+       "$WORK/near_3D.inp" "$WORK/two_scale.inp" "$WORK/$name"/
+    # pv_stale: a negatives file left by an earlier run
+    [ "$name" = pv_stale ] && echo stale > "$WORK/$name/v_negative.vtu"
     # shellcheck disable=SC2086
     ( cd "$WORK/$name" && "$CV_DUAL" $args > run.out 2>&1
       echo $? > run.rc )

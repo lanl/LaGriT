@@ -39,7 +39,7 @@ from check_voronoi_gold import (read_stor, stor_pairs, read_uge,  # noqa
                                 read_inp, edges_of)
 
 INPUTS = {'mesh_2D.inp', 'mesh_3D.inp', 'simple_3D.inp', 'run.out',
-          'imt_short.inp', 'imt_long.inp',
+          'imt_short.inp', 'imt_long.inp', 'near_3D.inp', 'two_scale.inp',
           'run.rc'}
 
 # files each successful case must write (and no others)
@@ -52,6 +52,14 @@ EXPECT = {
     'tol_big': ['a.stor'], 'cube_keep': ['a.stor'],
     'cube_remove': ['a.stor'], 'tri_keep': ['a.uge'],
     'tri_remove': ['a.uge'], 'compress_on': ['a.stor'],
+    # near_3D's moves leave 2 facets a hair from Delaunay (reported,
+    # far inside delaunay_fatal): violations.vtu beside the .stor
+    'near_keep': ['a.stor', 'violations.vtu'],
+    'near_default': ['a.stor', 'v.pvd', 'v_mesh.vtu', 'v_cells.vtu',
+                     'violations.vtu'],
+    'near_tol_zero': ['a.stor', 'violations.vtu'], 'scale_on': ['a.stor'],
+    'scale_off': ['a.stor'],
+    'pv_stale': ['a.stor', 'v.pvd', 'v_mesh.vtu', 'v_cells.vtu'],
     'compress_off': ['a.stor'], 'legacy_type': ['a.uge'],
     'legacy_tough': ['MESH_VORONOI'], 'legacy_compr': ['a.stor'],
     'imt_short': ['a_MESH'], 'imt_long': ['a_MESH'],
@@ -246,6 +254,14 @@ def check_exclude(ran):
     put('excl_2', 'tough', '%d elements, materials %s' %
         (nel, ' '.join(sorted(mats))),
         'PASS' if nel == len(keep) and mats == {'1'} else 'FAIL')
+    # the report: the negatives the files carry, apart from the whole
+    # mesh's
+    o2 = open(os.path.join(ran['excl_2'], 'run.out')).read()
+    ok = ('cv_dual: exclude: negative A(ij) written 0, not written ' in o2
+          and 'cv_dual: exclude: negative volumes written 0, not written '
+          in o2)
+    put('excl_2', 'negatives', 'written and not written counted apart',
+        'PASS' if ok else 'FAIL')
     if 'excl_absent' in ran:
         same = all(open(os.path.join(ran['excl_absent'], f)).read()
                    .split('\n')[2:] ==
@@ -378,6 +394,33 @@ def main():
         put(case, 'volumes_unchanged', '%.1e' % dv,
             'PASS' if dv <= TOL else 'FAIL')
 
+    # the local zero-area test: near_3D (mesh_3D moved by up to 1e-6,
+    # the same cells) loses exactly mesh_3D's zero-area pairs, by the
+    # default and by the local test alone (zero_tol 0); nothing written
+    # has the wrong sign (a stored value is -A/d: above 0 is A < 0)
+    want = zero_set(ck, xyz3, 3, 1e-12)
+    nk = stor_pairs(stor('near_keep'))
+    put('near_keep', 'all_edges', '%d edges' % len(upper(nk)),
+        'PASS' if upper(nk) == upper(ck) else 'FAIL')
+    for case in ('near_default', 'near_tol_zero'):
+        c = stor_pairs(stor(case))
+        gone = upper(nk) - upper(c)
+        put(case, 'zero_set', '%d of %d edges left out (mesh_3D\'s '
+            'zero-area pairs: %d)' % (len(gone), len(upper(nk)), len(want)),
+            'PASS' if gone == want and not (upper(c) - upper(nk))
+            else 'FAIL')
+        neg = sum(1 for v in c.values() if v > 0)
+        put(case, 'no_wrong_sign', '%d coefficients with A < 0' % neg,
+            'PASS' if neg == 0 else 'FAIL')
+    out = open(os.path.join(ran['near_default'], 'run.out')).read()
+    ok = any(ln.split()[:3] == ['negative', 'A(ij)', '0']
+             for ln in out.split('\n')) and \
+        'local 5.0E-10' in out and \
+        'no negative coefficients; v_negative.vtu not written' in out
+    put('near_default', 'report', 'negative A(ij) 0, the local '
+        'tolerance named, no v_negative.vtu said', 'PASS' if ok
+        else 'FAIL')
+
     # triangles: .uge connections
     xyz2 = mesh['mesh_2D'][0]
     _, uk = read_uge(os.path.join(ran['tri_keep'], 'a.uge'))
@@ -411,6 +454,27 @@ def main():
     put('compress_off', 'values_written', 'on %d, off %d of %d entries'
         % (on['nw'], off['nw'], off['ncoef']),
         'PASS' if on['nw'] < off['nw'] == off['ncoef'] else 'FAIL')
+    # compress against each value's own size: two_scale's A/d run from
+    # about 1e-9 to 1e5; every entry as without compression to 1e-14
+    # of its own size, no sign changed, each copy its own values
+    son, sof = stor('scale_on'), stor('scale_off')
+    a, b = stor_pairs(son), stor_pairs(sof)
+    worst, flips = 0.0, 0
+    for k in b:
+        m = max(abs(a.get(k, 0.0)), abs(b[k]))
+        if m > 0:
+            worst = max(worst, abs(a.get(k, 0.0) - b[k]) / m)
+        if a.get(k, 0.0) * b[k] < 0:
+            flips += 1
+    put('scale_off', 'same_each', 'worst entry %.1e of its own size, '
+        '%d signs changed, pairs %s' % (worst, flips,
+                                        'equal' if set(a) == set(b)
+                                        else 'DIFFER'),
+        'PASS' if worst <= TOL and not flips and set(a) == set(b)
+        else 'FAIL')
+    put('scale_on', 'values_written', '%d (compress_on: %d)'
+        % (son['nw'], on['nw']),
+        'PASS' if son['nw'] >= 2 * on['nw'] - 1 else 'FAIL')
     lc = stor('legacy_compr')
     put('legacy_compr', 'compressed', '%d of %d' % (lc['nw'], lc['ncoef']),
         'PASS' if lc['nw'] < lc['ncoef'] else 'FAIL')
@@ -454,6 +518,16 @@ def main():
     put('tol_zero_ties', 'round_off', '%d facets, largest abs(delta/L) '
         '%.1e' % (len(dl), max(map(abs, dl)) if dl else 0),
         'PASS' if dl and max(map(abs, dl)) < 1e-15 else 'FAIL')
+    # a negatives file from an earlier run is removed when this run
+    # has none
+    st = open(os.path.join(ran['pv_stale'], 'run.out')).read()
+    gone = not os.path.exists(os.path.join(ran['pv_stale'],
+                                           'v_negative.vtu'))
+    put('pv_stale', 'removed', 'the earlier v_negative.vtu removed, '
+        'and said' if gone and 'removed the earlier v_negative.vtu' in st
+        else 'still there or not said',
+        'PASS' if gone and 'removed the earlier v_negative.vtu' in st
+        else 'FAIL')
     same = (open(os.path.join(ran['over_mesh'], 'mesh_3D.inp')).read() ==
             open(os.path.join(gold, 'mesh_3D.inp')).read())
     put('over_mesh', 'mesh_unchanged', 'same as before' if same else

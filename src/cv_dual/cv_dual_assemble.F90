@@ -29,6 +29,9 @@ module cv_dual_assemble
    use cv_dual_topology, only: edge_index
    use cv_dual_log, only: errmsg
    implicit none
+   ! zero_area_mask's second test: a face at most this fraction of
+   ! the smaller of its two ends' largest face is zero-area
+   real(rk), parameter, public :: local_zero_tol = 5.0e-10_rk
    private
    public :: assemble, assembly_stats_t, zero_area_mask
    public :: cell_policy_t, cell_pieces, pieces_t, neumaier
@@ -246,10 +249,28 @@ contains
       end do
    end subroutine cell_pieces
 
-   ! zero(k) = .true. when edge k's dual face has zero area:
-   ! |A| <= tol d^2 for tets (an area), |A| <= tol d for triangles
-   ! (a length), d the edge length. Measured against each edge's own
-   ! length, so the test means the same at every mesh size.
+   ! zero(k) = .true. when edge k's dual face has zero area, by
+   ! either of two tests:
+   ! - |A| <= tol d^2 for tets (an area), |A| <= tol d for triangles
+   !   (a length), d the edge length: against the edge's own length.
+   ! - |A| <= local_zero_tol x the smaller of the two ends' largest
+   !   |A|: against the faces around it. Co-spherical vertices give
+   !   faces of zero area; vertices co-spherical only to the last bits
+   !   of their coordinates (the seeds of a conforming Voronoi mesh,
+   !   computed in floating point) give tiny real faces, of either
+   !   sign (negative where connect resolved the near tie the other
+   !   way, inside the Delaunay check's tie tolerance). Pecos Slope
+   !   subsets, Dec 2026: 2680 to 20396 wrong-sign connections per
+   !   mesh, all at most 1.2e-10 of the local largest, which the test
+   !   against d^2 at 1e-12 caught only half of. The smallest genuine
+   !   face in the test meshes is 2.3e-9 of its local largest
+   !   (utm_tet.inp); 5e-10 sits between, about 4x from each. The
+   !   smaller end's scale, so a huge neighbor (a cell on the hull of
+   !   the ghosts, areas to 1e12) cannot raise the threshold for a
+   !   model vertex; a genuine negative face (not Delaunay) is large
+   !   against its vertex and is still reported. A face left out here
+   !   changes no vertex's total by more than local_zero_tol of its
+   !   largest.
    subroutine zero_area_mask(nen, nnodes, xic, yic, zic, iedge_off, &
                              jedge, area, tol, zero)
       integer(ik), intent(in) :: nen, nnodes
@@ -259,15 +280,27 @@ contains
       logical, intent(out) :: zero(:)
       integer(ik) :: i, j, k
       real(rk) :: d
+      real(rk), allocatable :: amax(:)
+      allocate (amax(nnodes))
+      amax = 0.0_rk
+      do i = 1, nnodes
+         do k = iedge_off(i), iedge_off(i + 1) - 1
+            j = jedge(k)
+            amax(i) = max(amax(i), abs(area(k)))
+            amax(j) = max(amax(j), abs(area(k)))
+         end do
+      end do
       do i = 1, nnodes
          do k = iedge_off(i), iedge_off(i + 1) - 1
             j = jedge(k)
             d = norm2([xic(j) - xic(i), yic(j) - yic(i), &
                        zic(j) - zic(i)])
             if (nen == 4) d = d*d
-            zero(k) = abs(area(k)) <= tol*d
+            zero(k) = abs(area(k)) <= tol*d .or. &
+                      abs(area(k)) <= local_zero_tol*min(amax(i), amax(j))
          end do
       end do
+      deallocate (amax)
    end subroutine zero_area_mask
 
 end module cv_dual_assemble

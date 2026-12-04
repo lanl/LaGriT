@@ -151,8 +151,8 @@ lanl/voronoi's options `-type fehm|pflotran|tough`, `-o FILE` and
 | `uge` | file | | PFLOTRAN `.uge` |
 | `tough` | file | | TOUGH `MESH` (`tough2`, the older name, also works) |
 | `zero_area` | `remove`, `keep` | `remove` | `remove`: zero-area connections are left out of every file; `keep`: one connection per mesh edge |
-| `zero_tol` | number >= 0 | `1e-12` | zero area: \|A\| <= zero_tol d² (tets), zero_tol d (triangles) |
-| `compress` | `on`, `off` | `on` | `.stor`: each distinct value written once |
+| `zero_tol` | number >= 0 | `1e-12` | zero area: \|A\| <= zero_tol d² (tets), zero_tol d (triangles); also, always, \|A\| <= 5e-10 of the smaller of its two vertices' largest face (below) |
+| `compress` | `on`, `off` | `on` | `.stor`: each distinct value written once (equal: within 1e-14 of the larger of the two) |
 | `cv` | `voronoi`, `median`, `blend`, `hybrid` | `voronoi` | where each cell's dual point goes ([section 9](#control-volume-policies-cv)) |
 | `alpha` | number from 0 to 1 | | `cv blend` only, and required there: 1 = Voronoi, 0 = median |
 | `hybrid_tol` | number >= 0 | `0` | `cv hybrid` only: how negative a coefficient may stay, relative to the sum of its pieces |
@@ -630,9 +630,27 @@ included. An edge has zero area when
     |A(ij)| <= zero_tol d(ij)^2      (tets)
     |A(ij)| <= zero_tol d(ij)        (triangles)
 
-with zero_tol 1e-12 by default. True zeros measured on the test
-meshes are at most 1.3e-16 (relative), the smallest real faces 5.7e-10.
-The control volumes are never changed by this choice.
+with zero_tol 1e-12 by default, or (new after V3.4.0, always on)
+
+    |A(ij)| <= 5e-10 min(Amax(i), Amax(j))
+
+with Amax(i) the largest |A| at vertex i. True zeros measured on the
+test meshes are at most 1.3e-16 of d², the smallest genuine faces
+5.7e-10 of d² (utm_tet.inp; 2.3e-9 of its neighbors). The second test
+is for vertices co-spherical only to the last bits of their
+coordinates, as the seeds of a conforming Voronoi mesh are: their
+faces are tiny but real, of either sign (negative where connect
+resolved the near tie the other way, inside the Delaunay check's
+tie tolerance), and against d² many are above 1e-12 (the Pecos Slope
+subsets, Dec 2026: half of 2680 to 20396 wrong-sign connections per
+mesh, all at most 1.2e-10 of their neighbors). Measured against the
+faces around it, such a face is left out wherever it is; a cell far
+larger next door (the hull of a conforming mesh's ghosts) cannot raise
+the threshold, since the smaller of the two vertices' Amax is used; a
+real negative face is large against its neighbors and still counted;
+no vertex's total changes by more than 5e-10 of its largest. With
+`-zero_tol 0` only the second test is left. The control volumes are
+never changed by this choice.
 
 ## 10. Output files
 

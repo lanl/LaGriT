@@ -115,12 +115,27 @@ writes it). The control volumes are the same either way.
 **`zero_tol`**, value
 
 an edge has zero area when \|A\| <= value d² (tets) or value d
-(triangles), d the edge length. Default 1e-12.
+(triangles), d the edge length. Default 1e-12. A connection is also zero-area, whatever zero_tol is, when \|A\| <=
+5e-10 times the smaller of its two vertices' largest face (new after
+V3.4.0). Co-spherical vertices give faces of zero area; vertices
+co-spherical only to the last bits of their coordinates (the seeds
+of a conforming Voronoi mesh, computed in floating point) give tiny
+real faces of either sign, negative where connect resolved the near
+tie the other way. Measured against d², many are above 1e-12 (Pecos
+Slope subsets: half of them, up to 1.2e-10 of the faces around
+them). Measured against the faces around it, such a face is left
+out wherever it is; a real negative face (a mesh not Delaunay) is
+large against them and is still counted; the smallest genuine face
+in the test meshes is 2.3e-9 of its neighbors; and no vertex's total
+changes by more than 5e-10 of its largest.
 
 **`compress`**, **`on`** | **`off`**
 
 `.stor` only. **`on`** (default): values equal within 1e-14 of the
-largest are written once and shared through the pointer block.
+larger of the two are written once and shared through the pointer
+block (until this change, within 1e-14 of the largest in the
+file, which a few huge values, such as the hull of a conforming
+mesh's ghosts, made coarse enough to merge distinct small values).
 **`off`**: one value per matrix entry.
 
 **`cv`**, **`voronoi`** | **`median`** | **`blend`** | **`hybrid`**
@@ -175,7 +190,9 @@ writes the control volumes for ParaView: `root.pvd` (open this), the
 mesh (`root_mesh.vtu`), one cell per control volume
 (`root_cells.vtu`: a polygon for triangles, one per vertex per
 fracture in a network; a polyhedron for tets), and the negative
-coefficients as segments (`root_negative.vtu`, when there are any).
+coefficients as segments (`root_negative.vtu`, when there are any;
+when there are none, a `root_negative.vtu` an earlier run left is
+removed, so the folder holds this run's answer).
 The cells are drawn from the dual points the coefficients came from
 (moved ones with **`cv, hybrid`**). Each cell's `material` is its
 vertex's **imt1**, the material the .stor and zone files use; a polygon
@@ -250,7 +267,10 @@ the excluded vertices out too (new after V3.4.0): ROOT_cells.vtu has
 the cells of the kept vertices only (whole cells, computed on the
 whole mesh, so the cells next to the ghosts end on the conforming
 faces), ROOT_faces.vtu their faces, ROOT_negative.vtu the negative
-coefficients between two kept vertices, and ROOT_mesh.vtu the input
+coefficients between two kept vertices (the summary's counts are of
+the whole mesh; two lines after it give the negative coefficients and
+volumes written and not written: on a conforming Voronoi mesh the
+not-written ones are on the hull of the ghosts), and ROOT_mesh.vtu the input
 cells with at least one kept vertex; the vertex numbers in them are
 the mesh's (before the renumbering of the .stor). The vertex
 attributes (**`attribute_cv_volume`**, the **`ccoef_*`** keywords), the

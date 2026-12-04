@@ -104,6 +104,28 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
 ### Fixes
 
+- **Negative coefficients from nearly co-spherical vertices** (dump /
+  control_volume, dump / fehm, dump / stor, cv_dual): the seeds of a
+  conforming Voronoi mesh are co-spherical only to the last bits of
+  their coordinates, and their faces come out tiny but real, about half
+  negative (2680 to 20396 wrong-sign connections in each Pecos Slope
+  subset's .stor, all at most 1.2e-10 of the faces around them, half of
+  them above zero_tol d²). A connection is now also zero-area when
+  \|A\| <= 5e-10 of the smaller of its two vertices' largest face, always:
+  those .stor files have no negative coefficient, and no vertex's total
+  changes by more than 5e-10 of its largest. A real negative face is
+  large against its neighbors and still counted.
+- **compress (.stor)**: values are equal within 1e-14 of the larger of
+  the two, not of the largest in the file. A mesh with huge faces (the
+  hull of a conforming mesh's ghosts, to 1e12) made every value within
+  1e-2 of the next one equal, and turned the signs of tiny ones.
+- **The negatives report with exclude**: the summary counts the whole
+  mesh; two lines now give the negative coefficients and volumes
+  written and not written (on a conforming Voronoi mesh the not-written
+  ones are on the hull of the ghosts). With no negative coefficient,
+  ROOT_negative.vtu is not written, and one an earlier run left is
+  removed.
+
 - **extract / surfmesh of a 2D mesh in the x-z or y-z plane** (GitHub
   #4) set z to 0 on the boundary lines; all three coordinates are now
   copied. New suite test_extract_surfmesh.
