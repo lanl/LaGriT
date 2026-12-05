@@ -3,7 +3,7 @@ test_cv_dual_options -- cv_dual's keyword options (Nov 2026)
 
 QUICK START
 
-  sh run_options_tests.sh [path-to-cv_dual]    77 runs, about 1 s
+  sh run_options_tests.sh [path-to-cv_dual]    84 runs, about 1 s
   open summary.html
 
 WHAT IS TESTED
@@ -14,8 +14,19 @@ WHAT IS TESTED
                               tough)
     zero_area remove|keep     default remove
     zero_tol X                default 1e-12 (|A| <= X d^2 for tets,
-                              X d for triangles)
-    compress on|off           default on
+                              X d for triangles); also, always, |A| <=
+                              5e-10 of the smaller of the two vertices'
+                              largest face (Dec 2026): near_keep,
+                              near_default and near_tol_zero on near_3D
+                              (mesh_3D with every vertex moved by up to
+                              1e-6, make_near_inputs.py) lose exactly
+                              mesh_3D's 120 zero-area pairs, none of the
+                              wrong sign (the d^2 test alone: 50, and 29
+                              written negative)
+    compress on|off           default on; equal values: within 1e-14 of
+                              the larger of the two (scale_on, scale_off
+                              on two_scale, mesh_3D twice, once shrunk
+                              by 1e-14: every entry as uncompressed)
     cv voronoi|median|blend|hybrid   default voronoi (test_cv_dual_policy
                               checks what each computes)
     alpha X                   cv blend only, 0 to 1
@@ -23,7 +34,10 @@ WHAT IS TESTED
     alpha_file FILE           default none
     paraview ROOT, paraview_faces on|off, paraview_subset S,
     vtu_format binary|ascii, vtu_layout new|legacy
-                              (test_cv_dual_paraview checks the files)
+                              (test_cv_dual_paraview checks the files;
+                              pv_stale here: a ROOT_negative.vtu an
+                              earlier run left is removed when this run
+                              has no negative coefficient)
     matrix FILE, matrix_bins N
                               (test_cv_dual_matrix checks the files)
     delaunay_tol X            default 1e-10

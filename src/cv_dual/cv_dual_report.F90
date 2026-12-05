@@ -13,7 +13,7 @@
 !-----------------------------------------------------------------------
 module cv_dual_report
    use cv_dual_kinds, only: ik, rk
-   use cv_dual_assemble, only: assembly_stats_t, neumaier
+   use cv_dual_assemble, only: assembly_stats_t, neumaier, local_zero_tol
    use cv_dual_log, only: log_line
    use cv_dual_delaunay, only: delaunay_t, nhist, hist_edges, &
                                sliver_ratio
@@ -109,8 +109,8 @@ contains
             end if
          end do
       end do
-      write (s, '(a,i14,a,1pe8.1,a)') '  zero-area edges    ', nzero, &
-         '  (zero_tol', zero_tol, ')'
+      write (s, '(a,i14,a,1pe8.1,a,1pe8.1,a)') '  zero-area edges    ', &
+         nzero, '  (zero_tol', zero_tol, ', local', local_zero_tol, ')'
       call log_line(s)
       if (zero_keep) then
          call log_line('  zero_area keep: written, one connection '// &

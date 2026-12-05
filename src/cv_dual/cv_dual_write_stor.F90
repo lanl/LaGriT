@@ -9,8 +9,9 @@
 ! unless zero_area keep) are left out; volumes are not changed.
 ! With compression, equal values are written once and shared through
 ! the pointer block; values are equal when they differ by at most
-! 1e-14 times the largest |value| (the rule of LaGriT's
-! compressmatrixvalues; LaGriT's anothermatbld3d uses 1e-8).
+! 1e-14 times the larger of the two |values| (LaGriT's
+! compressmatrixvalues uses 1e-14 times the largest |value| in the
+! file, which a few huge values make coarse; anothermatbld3d 1e-8).
 !
 ! The two header lines are free text to FEHM (storsx_read.f reads 72
 ! characters of each and ignores them). Line 1 names the policy
@@ -51,7 +52,6 @@ contains
       real(rk), allocatable :: coef(:), uval(:)
       integer(ik) :: neq, nedges, ncoef, nwritten, ncon_max
       integer(ik) :: i, k, p, n, ig
-      real(rk) :: vmax
       integer :: lu, ios
       character(len=24) :: date
       character(len=4) :: model
@@ -97,13 +97,17 @@ contains
       if (compress) then
          allocate (isrt(ncoef))
          call sort_index(coef, isrt)
-         vmax = maxval(abs(coef))
          allocate (uval(ncoef))
          ig = 1
          uval(1) = coef(isrt(1))
          iptr(isrt(1)) = 1
          do k = 2, ncoef
-            if (abs(coef(isrt(k)) - uval(ig)) > compress_eps*vmax) then
+            ! equal within compress_eps of the values themselves, not
+            ! of the file's largest: a mesh with ghosts has hull faces
+            ! to 1e12, which made every value within 1e-2 of the next
+            ! one, and tiny values of either sign, one (Dec 2026)
+            if (abs(coef(isrt(k)) - uval(ig)) > compress_eps* &
+                max(abs(coef(isrt(k))), abs(uval(ig)))) then
                ig = ig + 1
                uval(ig) = coef(isrt(k))
             end if

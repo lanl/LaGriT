@@ -493,6 +493,29 @@ contains
             end do
          end do
          offx(nx + 1) = ne + 1
+         ! the negatives the files carry, apart from the whole mesh's
+         ! (the summary above counts every edge, ghosts' too: on a
+         ! conforming Voronoi mesh nearly all of those are on the hull
+         ! of the ghosts and never written)
+         nk = 0
+         np = 0
+         do i = 1, m%nnodes
+            do e = iedge_off(i), iedge_off(i + 1) - 1
+               if (area(e) >= 0.0_rk .or. zero(e)) cycle
+               if (keep(i) .and. keep(jedge(e))) then
+                  nk = nk + 1
+               else
+                  np = np + 1
+               end if
+            end do
+         end do
+         write (ln, '(a,i0,a,i0)') 'cv_dual: exclude: negative A(ij) '// &
+            'written ', nk, ', not written ', np
+         call log_line(trim(ln))
+         write (ln, '(a,i0,a,i0)') 'cv_dual: exclude: negative volumes '// &
+            'written ', count(vol < 0.0_rk .and. keep), &
+            ', not written ', count(vol < 0.0_rk .and. .not. keep)
+         call log_line(trim(ln))
          ! the faces between kept vertices and ghosts (see the
          ! module's header; kept for LaGriT when want_ghost_faces).
          ! Each edge is stored once, at its lower vertex: the kept
@@ -1069,6 +1092,10 @@ contains
          if (gn%nc > 0) then
             call vtu_one(gn, '_negative.vtu', files, nfile)
             if (ierr /= 0) return
+         else
+            ! none: say so, and remove one an earlier run left, so
+            ! what is in the folder is this run's answer
+            call remove_stale(trim(opt%paraview)//'_negative.vtu')
          end if
          if (faces3) then
             call vtu_one(gf, '_faces.vtu', files, nfile)
@@ -1085,6 +1112,22 @@ contains
       end subroutine paraview_out
 
       ! Write one ParaView file ROOT//suffix and list it for the .pvd.
+      subroutine remove_stale(fname)
+         character(len=*), intent(in) :: fname
+         logical :: there
+         integer :: lu, ios
+         inquire (file=fname, exist=there)
+         if (there) then
+            open (newunit=lu, file=fname, status='old', iostat=ios)
+            if (ios == 0) close (lu, status='delete', iostat=ios)
+            call log_line('cv_dual: no negative coefficients; removed '// &
+                          'the earlier '//fname)
+         else
+            call log_line('cv_dual: no negative coefficients; '// &
+                          fname//' not written')
+         end if
+      end subroutine remove_stale
+
       subroutine vtu_one(g, suffix, files, nfile)
          type(vtu_grid_t), intent(in) :: g
          character(len=*), intent(in) :: suffix
