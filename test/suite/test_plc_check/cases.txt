@@ -1,0 +1,13 @@
+# test_plc_check cases: name | what it does
+pc01_cube         | A cube, 18 triangles a side: 6 patches, 12 feature lines, 8 corners with 3 lines each, every angle 90 degrees, volume 1, no problem.
+pc02_fault        | Three materials: a fault that lifts an interface by 0.25 and a block 0.25 under the top. Lines where the pair of materials changes and where 3 triangles meet; corners where 3 or 4 feature edges meet; three exact volumes.
+pc03_smooth       | A cylinder of 24 sides: 3 patches, and 2 feature lines that close on themselves, with no corner. A sphere: 1 patch, no line.
+pc04_angles       | A turn is a feature line only if it is more than sharp_angle. A prism of 12 sides turns by exactly 30 degrees: no line on its sides at the default, 12 of them with sharp_angle, 29.9. A prism of 10 sides (36 degrees) has them at the default and not with sharp_angle, 40; its rims still have corners, because they bend by more than 30 degrees.
+pc05_holes        | The fault with one outside triangle left out (material 2 is not closed), and with one interface triangle left out (materials 1 and 2 are not): the 3 open edges, where they are, and which materials.
+pc06_materials    | The two materials of one interface triangle swapped: everything still closes, and the 3 edges around it do not agree. Two triangles with a wrong material, one on each side: open edges, and patches of their own. Every triangle's materials swapped: negative volumes, inside out.
+pc07_geometry     | A cube with one thing wrong at a time: a triangle of zero area; the same triangle twice; a top with its own vertices, so that 24 vertices are at the same place as another and the seam is open; vertices on no triangle.
+pc08_utm          | pc02 at UTM coordinates (5e5, 3.6e6): the same counts, angles and volumes.
+pc09_no_materials | No itetclr0 and itetclr1: a cube; a cube with some triangles turned over, whose edges are counted; a cube without its top, whose rim is open.
+pc10_options      | The keywords in any order give the same lines and corners; without patch the surface is not changed; patch can use an attribute that is there (itetclr); the current mesh object stays current.
+pc11_errors       | Seventeen commands that must fail, each with its own message; LaGriT goes on, and the correct command after them works.
+pc12_rare         | A roof whose ridge goes straight on through a vertex, with a flat disc that shares only half of it: 4 triangles meet on one half and 2 on the other, so the vertex is a corner although the line does not bend. And the same triangle twice with nothing else on its edges.

@@ -1,0 +1,215 @@
+"""make_plc_check.py WORK: the decks and surfaces of test_plc_check.
+
+Python 3 standard library only. cases.txt says what each deck is for.
+"""
+
+import math
+import os
+import random
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import plclib as L  # noqa: E402
+from plclib import C  # noqa: E402
+
+ALL = """read / avs / {n}.inp / plc
+compute / plc_check / plc / lines, ln / corners, co / patch, ipatch{more}
+dump / avs / {n}_lines.inp / ln
+dump / avs / {n}_corners.inp / co
+dump / avs / {n}_out.inp / plc
+cmo / delete / plc
+"""
+
+
+def cube(n):
+    s = [i / n for i in range(n + 1)]
+    return C.voxel_surface(s, s, s, lambda x, y, z: 1)
+
+
+def fault(o=(0.0, 0.0, 0.0)):
+    """Blocks: a fault at x = 2 lifts the interface from z = 1 to 1.25,
+    and a block of material 3 lies 0.25 under the top."""
+    def mat(x, y, z):
+        x, y, z = x - o[0], y - o[1], z - o[2]
+        if 2.5 < x < 3.5 and 1 < y < 2 and 1.75 < z < 2.75:
+            return 3
+        return 1 if z < (1 if x < 2 else 1.25) else 2
+    return C.voxel_surface([o[0] + i / 2 for i in range(9)],
+                           [o[1] + i / 2 for i in range(7)],
+                           [o[2] + z for z in (0, 0.5, 1, 1.25, 1.75, 2.25,
+                                               2.75, 3)], mat)
+
+
+def main(work):
+    def deck(name, text):
+        with open(os.path.join(work, name + '.lgi'), 'w') as f:
+            f.write(text + 'finish\n')
+
+    def put(name, S):
+        C.write_surface(os.path.join(work, name + '.inp'), *S)
+
+    def lab(S, a=0, b=1):
+        """one closed material, outward normals"""
+        return S + ([a] * len(S[1]), [b] * len(S[1]))
+
+    # whole surfaces, each analyzed by the checker
+    put('pc01', cube(3))
+    deck('pc01_cube', ALL.format(n='pc01', more=''))
+    put('pc02', fault())
+    deck('pc02_fault', ALL.format(n='pc02', more=''))
+    put('pc03_cylinder', lab(L.prism(24, m=2)))
+    put('pc03_sphere', lab(C.icosphere(1.0, 2)))
+    deck('pc03_smooth', ALL.format(n='pc03_cylinder', more='') +
+         ALL.format(n='pc03_sphere', more=''))
+    # 12 sides turn by 30 degrees, 10 sides by 36
+    put('pc04_12', lab(L.prism(12)))
+    put('pc04_12b', lab(L.prism(12)))
+    put('pc04_10', lab(L.prism(10)))
+    put('pc04_10b', lab(L.prism(10)))
+    deck('pc04_angles', ALL.format(n='pc04_12', more='') +
+         ALL.format(n='pc04_12b', more=' / sharp_angle, 29.9') +
+         ALL.format(n='pc04_10', more='') +
+         ALL.format(n='pc04_10b', more=' / sharp_angle, 40'))
+
+    # pc05: one triangle of the outside left out; one of an interface
+    P, T, a, b = fault()
+
+    def without(k):
+        return P, T[:k] + T[k + 1:], a[:k] + a[k + 1:], b[:k] + b[k + 1:]
+    k = next(i for i in range(len(T)) if (a[i], b[i]) == (0, 2))
+    put('pc05_outside', without(k))
+    k = next(i for i in range(len(T)) if (a[i], b[i]) == (1, 2))
+    put('pc05_inside', without(k))
+    deck('pc05_holes', ALL.format(n='pc05_outside', more='') +
+         ALL.format(n='pc05_inside', more=''))
+
+    # pc06: the two materials of one interface triangle swapped (it
+    # still closes); two triangles with a wrong material, one on each
+    # side; all swapped
+    k, j = [[i for i in range(len(T)) if (a[i], b[i]) == (1, 2)][n]
+            for n in (7, 40)]
+    x, y = list(a), list(b)
+    x[k], y[k] = y[k], x[k]
+    put('pc06_swapped', (P, T, x, y))
+    x = list(a)
+    y = list(b)
+    x[k] = 3
+    y[j] = 3
+    put('pc06_wrong', (P, T, x, y))
+    put('pc06_inside_out', (P, T, b, a))
+    deck('pc06_materials', ALL.format(n='pc06_swapped', more='') +
+         ALL.format(n='pc06_wrong', more='') +
+         ALL.format(n='pc06_inside_out', more=''))
+
+    # pc07: bad geometry, one kind at a time
+    V, F, c, d = cube(3)
+    # a vertex in the middle of an edge, joined to it by a triangle of
+    # zero area
+    i = next(k for k in range(len(F)) if k > 20)
+    u, v, w = F[i]
+    m = tuple((s + t) / 2 for s, t in zip(V[u], V[v]))
+    n = len(V)
+    put('pc07_flat', (V + [m], F[:i] + F[i + 1:] +
+                      [(u, n, w), (n, v, w), (u, v, n)],
+                      c[:i] + c[i + 1:] + [c[i]] * 3,
+                      d[:i] + d[i + 1:] + [d[i]] * 3))
+    put('pc07_twice', (V, F + [F[5]], c + [c[5]], d + [d[5]]))
+    # the top of the cube with its own vertices: a seam all around
+    top = {k for k, p in enumerate(V) if p[2] == 1}
+    new = {k: n + j for j, k in enumerate(sorted(top))}
+    put('pc07_seam', (V + [V[k] for k in sorted(top)],
+                      [tuple(new[k] for k in t) if set(t) <= top else t
+                       for t in F], c, d))
+    put('pc07_unused', (V + [(0.5, 0.5, 0.5), (2.0, 0.0, 0.0)], F, c, d))
+    deck('pc07_geometry', ''.join(
+        ALL.format(n='pc07_' + s, more='')
+        for s in ('flat', 'twice', 'seam', 'unused')))
+
+    put('pc08', fault((5e5, 3.6e6, 1024.0)))
+    deck('pc08_utm', ALL.format(n='pc08', more=''))
+
+    # pc09: no materials: a cube; a cube with some triangles turned over;
+    # a cube without its top
+    rnd = random.Random(9)
+    put('pc09_cube', (V, F))
+    put('pc09_turned', (V, [(t[0], t[2], t[1]) if rnd.random() < 0.1 else t
+                            for t in F]))
+    put('pc09_open', (V, [t for t in F if not set(t) <= top]))
+    deck('pc09_no_materials', ''.join(
+        ALL.format(n='pc09_' + s, more='')
+        for s in ('cube', 'turned', 'open')))
+
+    # pc10: the options alone and in any order; what changes and what
+    # does not
+    put('pc10', fault())
+    deck('pc10_options', """read / avs / pc10.inp / plc
+dump / avs / pc10_before.inp / plc
+cmo / create / other
+compute / plc_check / plc
+compute / plc_check / plc / corners, co / sharp_angle, 30. / lines, ln
+cmo / status / brief
+dump / avs / pc10_after.inp / plc
+dump / avs / pc10_lines1.inp / ln
+dump / avs / pc10_corners1.inp / co
+compute / plc_check / plc / sharp_angle, 30 / patch, ip / lines, ln &
+ / corners, co
+dump / avs / pc10_lines2.inp / ln
+dump / avs / pc10_corners2.inp / co
+compute / plc_check / plc / patch, ip
+compute / plc_check / plc / patch, itetclr
+dump / avs / pc10_out.inp / plc
+cmo / select / other
+compute / plc_check / plc / patch, ip
+cmo / status / brief
+""")
+
+    # pc12: two rare surfaces. A roof whose ridge goes on straight
+    # through the vertex v = 1, and a flat disc around v that shares only
+    # one half of the ridge: 4 triangles there and 2 on the other half,
+    # so v is a corner. And two triangles, the same one twice.
+    V = [(-1.0, 0.0, 0.0), (0.0, 0.0, 0.0), (1.0, 0.0, 0.0),
+         (0.0, 1.0, -1.0), (0.0, -1.0, -1.0)]
+    F = [(0, 1, 3), (1, 2, 3), (0, 4, 1), (1, 4, 2)]
+    rim = [0]
+    for s in (252, 324, 36, 108):
+        rim.append(len(V))
+        V.append((math.cos(math.radians(s)), math.sin(math.radians(s)), 0.0))
+    F += [(1, rim[i], rim[(i + 1) % 5]) for i in range(5)]
+    put('pc12_ridge', (V, F))
+    put('pc12_twice', ([(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)],
+                       [(0, 1, 2), (0, 1, 2)]))
+    deck('pc12_rare', ALL.format(n='pc12_ridge', more='') +
+         ALL.format(n='pc12_twice', more=''))
+
+    # pc11: commands that must fail, and LaGriT goes on
+    deck('pc11_errors', """read / avs / pc10.inp / plc
+cmo / create / empty / / / tri
+cmo / create / hex / / / hex
+createpts / brick / xyz / 2 2 2 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / create / quad / / / quad
+createpts / brick / xyz / 3 3 1 / 0. 0. 0. / 1. 1. 0. / 1 1 1
+compute / plc_check
+compute / plc_check / 7
+compute / plc_check / nosuch
+compute / plc_check / empty
+compute / plc_check / hex
+compute / plc_check / quad
+compute / plc_check / plc / edges, ln
+compute / plc_check / plc / 30.
+compute / plc_check / plc / lines
+compute / plc_check / plc / lines, 3
+compute / plc_check / plc / lines, plc
+compute / plc_check / plc / lines, x / corners, x
+compute / plc_check / plc / sharp_angle
+compute / plc_check / plc / sharp_angle, 0
+compute / plc_check / plc / sharp_angle, 180.
+compute / plc_check / plc / patch, itet
+compute / plc_check / plc / patch, xic
+compute / plc_check / plc / lines, ln
+""")
+
+
+if __name__ == '__main__':
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    main(sys.argv[1])
