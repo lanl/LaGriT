@@ -1,0 +1,59 @@
+test_refine -- refine and refine2d (Dec 2026)
+=======================================================================
+
+QUICK START
+
+  sh run_refine_tests.sh [path-to-lagrit]     242 small runs, about 8 s
+  open summary.html
+
+WHAT IT TESTS
+
+  refine on meshes of 8 to 27 vertices, one LaGriT run for each case.
+  Two things are kept apart: (a) the criterion: which cells, faces and
+  edges are picked; (b) the refine type: what is done with them.
+
+  constant_, junction_, maxsize_, delta_, aspect_, lambda_
+              each criterion with each refine type on tri, tet, quad and
+              hex meshes (the table at the top of summary.html)
+  pset_       point sets, exclusive and inclusive: a block of cells, and
+              one side of the mesh
+  itp_, interface_
+              the types of the new vertices; two materials after settets
+  field_      log, asinh, an integer field, a constant one, no value
+  small_, large_, utm_
+              other units of length, UTM coordinates
+  random_     random parts of meshes with moved vertices
+  rivara, cel, roughness, interface, edge_list, eltset, spawn, addpts, amr
+  refine2d
+  refused_, none_meets_, empty_set
+              commands that must do nothing, and the line that says so
+
+WHAT IS CHECKED (check_refine.py)
+
+  The rules of docs/pages/docs/commands/REFINE.md are written again in
+  Python (refinelib.py), not taken from the Fortran. For each case:
+  - the new vertices are exactly the ones the rules ask for;
+  - the mesh is as sound as before: the same volume for each material, no
+    cell flat or turned over, every side on one or two cells, the same
+    outer boundary, no second vertex at a place;
+  - the field at each new vertex is the mean over the old vertices;
+  - where the case is about it: itp1, the vertices on an interface, the
+    longest edge left, the message.
+
+  On LaGriT before the fixes of Dec 2026 (master 7e47eb21), 87 of the 242
+  cases fail.
+
+NOT TESTED
+
+  Meshes of prisms or pyramids and hybrid ones; derefine; roughness on
+  tets; the constraint numbers icr1.
+
+FILES
+
+  refinelib.py     the meshes, the rules, the mesh checks
+  refine_cases.py  the table of cases; writes the decks (work/NAME/)
+  check_refine.py  the checks, a picture of each case (logs/NAME.svg),
+                   summary.html
+
+  To run one case by hand:
+    cd work/NAME && lagrit < in.lgi

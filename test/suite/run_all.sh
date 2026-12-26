@@ -76,7 +76,7 @@ ROWS=""            # one "dir|result|seconds|start" line per suite
 # Every suite: its directory, its runner, its usual run time in seconds
 # (a Mac, Release build; shown while it runs, so a stuck suite is easy
 # to spot) and its tags:
-#   what it tests   poisson createpts triangulate connect recon
+#   what it tests   poisson createpts triangulate connect recon refine
 #                   interpolate quality io sets parser upstream errors,
 #                   and 2d / 3d
 #   slow            usually 20 s or more (QUICK=1 leaves these out)
@@ -118,6 +118,7 @@ test_connect_desliver:run_connect_desliver_tests.sh:30:connect,stor,3d,slow
 test_predicates:run_predicates_tests.sh:10:connect,2d,3d
 test_connect_hull:run_connect_hull_tests.sh:20:connect,3d,slow
 test_recon:run_recon_tests.sh:10:recon,2d,3d
+test_refine:run_refine_tests.sh:8:refine,errors,2d,3d
 test_cv_dual_kernels:run_kernel_tests.sh:1:cv_dual,2d,3d
 test_cv_dual_voronoi_gold:run_voronoi_gold_tests.sh:1:cv_dual,stor,2d,3d
 test_cv_dual_options:run_options_tests.sh:2:cv_dual,errors,2d,3d
