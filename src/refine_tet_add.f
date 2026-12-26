@@ -2555,9 +2555,11 @@ C
                ie1=ifadd(2,it)
                ie2=ifadd(3,it)
             elseif(iedge1.eq.1.and.iedge2.eq.3) then
+C              ie1 is on the edge from i3 to i1, ie2 on the one from i1
+C              to i2, as in the two other cases (i1 is opposite iedge)
                iedge=2
-               ie1=ifadd(1,it)
-               ie2=ifadd(3,it)
+               ie1=ifadd(3,it)
+               ie2=ifadd(1,it)
             elseif(iedge1.eq.1.and.iedge2.eq.2) then
                iedge=3
                ie1=ifadd(1,it)
