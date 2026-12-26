@@ -15,6 +15,11 @@ message. Then, per deck:
   hf12          the WARNING, and the mesh is made
   hf13          the lattices: n^3 and n^2 vertices over the bounding
                 box, h the rule; hf_2d deleted
+  hf04, hf14,   h_attribute: h is the smallest over all points of the
+  hf15          source (hflib.h_graded, by searching). hf14: also the
+                same h from the split source, no step along the line
+                larger than h_growth; hf15: also the same h at UTM
+                coordinates, and a constant attribute = h_value
 
 Writes LOGDIR/<deck>.check, LOGDIR/table.txt, LOGDIR/summary.html and
 the pictures LOGDIR/*.svg.
@@ -101,15 +106,58 @@ def ck_hf04(work, fails, notes):
         fails.append("edge_lengths_mean of the source: %s, expected %s"
                      % (got_mean, mean))
     P3 = [(x, 0.0, 0.0) for x in xs]
-
-    def H(x):
-        j = min(range(len(P3)), key=lambda k: math.dist(x, P3[k]))
-        return p["fac"] * mean[j]
-    src = [(H, lambda x: min(hflib.d_seg(x, P3[i], P3[i + 1])
-                             for i in range(len(P3) - 1)),
-            p["band"], p["sgrowth"])]
-    want = [hflib.hrule(src, p["floor"], p["ceil"], v) for v in V]
+    want = [graded(p, v, P3, [("line", [i, i + 1])
+                              for i in range(len(xs) - 1)],
+                   [p["fac"] * m for m in mean], p["sgrowth"], p["band"])
+            for v in V]
     compare(fails, V, a["h"], want, p["ceil"], "h_attribute")
+    notes["plot"] = ([v[0] for v in V], a["h"], want)
+
+
+def graded(p, x, P, C, H, growth, band):
+    """The h_attribute rule with p's floor and ceiling."""
+    return max(p["floor"], hflib.h_graded(x, P, C, H, growth, band,
+                                          p["ceil"]))
+
+
+def ck_hf14(work, fails, notes):
+    p = mk.P["hf14"]
+    V, _, a = hflib.read_avs(os.path.join(work, "hf14_q.inp"))
+    S = mk.graded_sources()
+    want = {}
+    for k, label in (("sq", "square"), ("ln", "line")):
+        P, C, H = S[k]
+        want[k] = [graded(p, v, P, C, H, p["growth"], 0.0) for v in V]
+        compare(fails, V, a["h_" + k], want[k], p["ceil"], label)
+        w = compare(fails, V, a["h_" + k + "s"], a["h_" + k], p["ceil"],
+                    label + " split into %d cells" % len(S[k + "s"][1]))
+        notes["count"] = (notes.get("count", "") + "%s: split and not "
+                          "split differ by %.1e. " % (label, w))
+        # no two query vertices whose h differs by more than h_growth
+        # times their distance
+        g = max(abs(a["h_" + k][i] - a["h_" + k][j]) / math.dist(V[i], V[j])
+                for i in range(len(V)) for j in range(i))
+        if g > p["growth"] * (1 + 1e-9):
+            fails.append("%s: h grows by %.4g per unit of distance, "
+                         "h_growth is %g" % (label, g, p["growth"]))
+        notes["count"] += "Steepest growth %.4f (h_growth %g). " % (
+            g, p["growth"])
+    on = [i for i, v in enumerate(V) if v[1] == 0 and v[2] == 0]
+    notes["steep"] = ([V[i][0] for i in on], [a["h_sq"][i] for i in on],
+                      [want["sq"][i] for i in on], p["lo"], p["hi"])
+
+
+def ck_hf15(work, fails, notes):
+    p = mk.P["hf15"]
+    V, _, a = hflib.read_avs(os.path.join(work, "hf15_q_out.inp"))
+    _, _, u = hflib.read_avs(os.path.join(work, "hf15_qu_out.inp"))
+    Q = mk.kinds_queries()
+    for k, (P, C, H) in mk.kinds_sources().items():
+        want = [graded(p, q, P, C, H, p["growth"], p["band"]) for q in Q]
+        compare(fails, V, a["h_" + k], want, p["ceil"], k)
+        compare(fails, V, u["h_" + k], want, p["ceil"], k + " at UTM")
+        compare(fails, V, a["ca_" + k], a["cv_" + k], p["ceil"],
+                k + ": a constant attribute against h_value")
 
 
 def ck_hf05(work, fails, notes):
@@ -264,7 +312,7 @@ def ck_hf13(work, fails, notes, text):
 CHECKS = {"hf01": ck_hf01, "hf02": ck_hf02, "hf03": ck_hf03,
           "hf04": ck_hf04, "hf05": ck_hf05, "hf06": ck_hf06,
           "hf07": ck_hf07, "hf08": ck_hf08, "hf09": ck_hf09,
-          "hf10": ck_hf10}
+          "hf10": ck_hf10, "hf14": ck_hf14, "hf15": ck_hf15}
 TEXT_CHECKS = {"hf11": ck_hf11, "hf12": ck_hf12, "hf13": ck_hf13}
 
 
@@ -303,6 +351,37 @@ def pic_plot(path, xs, got, want, title):
     s.text(x0 - 6, y0 + h, "0", size=10, anchor="end")
     s.text(x0 + w, 14, "grey: the rule   dots: LaGriT", size=10,
            anchor="end")
+    s.save(path)
+
+
+def pic_steep(path, xs, got, want, lo, hi):
+    """h along the square of hf14, under the attribute it comes from."""
+    s = Svg(460, 330)
+    x0, y0, w, h = 50, 40, 300, 170
+    X = lambda x: x0 + w * x  # noqa
+    Y = lambda v: y0 + h - h * v / 1.05  # noqa
+    s.line(x0, y0 + h, x0 + w, y0 + h, color="#888")
+    s.line(x0, y0, x0, y0 + h, color="#888")
+    s.polyline([(X(0), Y(lo)), (X(1), Y(hi))], color="#d29922", width=1.5)
+    s.polyline([(X(x), Y(v)) for x, v in zip(xs, want)], color="#999",
+               width=4)
+    for x, v in zip(xs, got):
+        s.circle(X(x), Y(v), 2.5, fill="#1f6feb")
+    s.text(x0, 14, "h along the source: a square, 0.05 on its left side, "
+           "1 on its right", size=12)
+    s.text(x0, 30, "orange: the attribute   grey: the rule   dots: LaGriT",
+           size=10)
+    s.text(X(1) + 6, Y(hi) + 4, "attribute", size=10)
+    s.text(X(1) + 6, Y(got[-1]) + 4, "h: %.2f" % got[-1], size=10)
+    s.text(x0 - 6, Y(1) + 4, "1", size=10, anchor="end")
+    s.text(x0 - 6, y0 + h, "0", size=10, anchor="end")
+    # the source itself below: the two triangles, seen at an angle
+    A = [(X(0), 310), (X(0.85), 310), (X(1), 240), (X(0.15), 240)]
+    for t in ((0, 1, 2), (0, 2, 3)):
+        s.polygon([A[i] for i in t], fill="#eef3fb", stroke="#333", width=1)
+    s.text(X(0), 325, "0.05", size=10, anchor="middle")
+    s.text(X(0.85), 325, "1", size=10, anchor="middle")
+    s.text(X(1) + 6, 275, "the source: 2 triangles", size=10)
     s.save(path)
 
 
@@ -355,6 +434,10 @@ def pictures(deck, notes, logdir):
         f = deck + ".svg"
         pic_plot(os.path.join(logdir, f), *notes["plot"],
                  title="h along the line of query vertices")
+        out.append(f)
+    if "steep" in notes:
+        f = deck + ".svg"
+        pic_steep(os.path.join(logdir, f), *notes["steep"])
         out.append(f)
     if "poly" in notes:
         f = deck + ".svg"
@@ -439,7 +522,9 @@ img{max-width:360px;border:1px solid #d0d7de;margin:2px}</style></head><body>
 <p style="margin:0 0 8px;font-size:13px"><a href="../../summary.html">&larr; all suites (top-level summary)</a></p>
 <h1 style="font-size:20px">hfield: a spacing h from a few sources, for createpts / poisson_disk</h1>
 <p>Each source i gives h_i = H + h_growth &times; max(0, d &minus; h_band), with d the distance to the source
-(0 inside a surface for <code>inside, surface</code>); h = min(h_ceiling, max(h_floor, the smallest h_i)).</p>
+(0 inside a surface for <code>inside, surface</code>); h = min(h_ceiling, max(h_floor, the smallest h_i)).
+With h_attribute, H changes over the source (linear on lines, barycentric on triangles) and h_i is the smallest
+over all its points.</p>
 <p><b>What it does:</b> each deck builds an hfield and evaluates it on query vertices (hfield / eval); the checker
 computes the same rule with its own distances (brute force over every cell; inside by radius, box or ray crossing)
 and compares. Two decks compare createpts / poisson_disk with a control file and with hfield, the same seed:

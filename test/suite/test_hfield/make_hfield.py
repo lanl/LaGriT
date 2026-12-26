@@ -12,8 +12,9 @@ give, from the numbers in P below and the shapes in hflib.py.
   hf03_near_surface  near a surface: two triangles, and the same square
                      as one quad; the distance to the facets
   hf04_attribute     h_attribute: H from the source's edge_lengths_mean
-                     (cmo / addatt) at its nearest vertex, times
-                     h_factor, with h_band and a per-source h_growth
+                     (cmo / addatt), linear along its lines, times
+                     h_factor, with h_band and a per-source h_growth;
+                     h is the smallest over all points of the source
   hf05_two_sources   two points with different h_value: the smaller
                      h wins everywhere
   hf06_inside_cube   inside, surface: a cube as quads (extract /
@@ -38,6 +39,16 @@ give, from the numbers in P below and the shapes in hflib.py.
   hf13_dump          hfield / dump: an n x n x n lattice over the
                      sources' bounding box, and n x n when they are
                      flat in z
+  hf14_graded_steep  h_attribute that rises much faster than h_growth: a
+                     square with 0.05 on one side and 1 on the other,
+                     and a line with 0.05 at one end and 1 at the other.
+                     h may not jump, nor grow faster than h_growth, and
+                     the same source split into 128 triangles (8 lines)
+                     must give the same h
+  hf15_graded_kinds  h_attribute on triangles with lines, on quads and
+                     on vertices alone, with h_band; the same again at
+                     UTM coordinates; and a constant attribute, which
+                     must give what h_value gives
 """
 import os
 import shutil
@@ -60,6 +71,9 @@ P = {
     "hf08": dict(floor=0.02, ceil=0.4, growth=0.3, H=0.05,
                  poly=[(0, 0), (1, 0), (1, 0.4), (0.4, 0.4), (0.4, 1),
                        (0, 1)]),
+    "hf14": dict(floor=0.01, ceil=1.0, growth=0.2, lo=0.05, hi=1.0),
+    "hf15": dict(floor=0.01, ceil=0.6, growth=0.25, band=0.08, H=0.1,
+                 utm=(532000.0, 3676000.0, 800.0)),
     "hf13": dict(floor=0.05, ceil=0.5, growth=0.3, H=0.05, n=5),
 }
 
@@ -167,6 +181,49 @@ def cube_tris(inward):
     if inward:
         T = [(a, c, b) for a, b, c in T]
     return V, [("tri", [a + 1, b + 1, c + 1]) for a, b, c in T]
+
+
+def graded_sources():
+    """hf14's sources, each (vertices, cells (type, [0-based]), H):
+    the square (2 triangles) and the line (1 cell), and both split 3
+    times."""
+    p = P["hf14"]
+    a, b = p["lo"], p["hi"]
+    sq = ([(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (1.0, 1.0, 0.0),
+           (0.0, 1.0, 0.0)], [("tri", [0, 1, 2]), ("tri", [0, 2, 3])],
+          [a, b, b, a])
+    ln = ([(0.0, 0.0, 0.0), (1.0, 0.0, 0.0)], [("line", [0, 1])], [a, b])
+    out = {"sq": sq, "ln": ln}
+    for k in ("sq", "ln"):
+        s = out[k]
+        for _ in range(3):
+            s = hflib.split(*s)
+        out[k + "s"] = s
+    return out
+
+
+def kinds_sources():
+    """hf15's sources: a bent strip of triangles with two lines, a bent
+    strip of quads, and the strip's vertices alone. H is steeper than
+    h_growth in places and gentler in others."""
+    V = [(0.25 * i, 0.5 * j, 0.1 * i * (1 - j) + 0.05 * (i % 2))
+         for j in (0, 1) for i in range(5)]
+    r = lcg(len(V) + 2, 7)
+    H = [0.05 + 0.3 * x for x in r]
+    tri = []
+    for i in range(4):
+        tri += [("tri", [i, i + 1, i + 6]), ("tri", [i, i + 6, i + 5])]
+    W = V + [(0.2, 0.9, 0.3), (0.9, 0.8, 0.5)]
+    lin = [("line", [5, 10]), ("line", [10, 11])]
+    quad = [("quad", [i, i + 1, i + 6, i + 5]) for i in range(4)]
+    return {"mix": (W, tri + lin, H), "quad": (V, quad, H[:10]),
+            "pts": (V, [], H[:10])}
+
+
+def kinds_queries():
+    r = lcg(360, 99)
+    return [(1.6 * r[3 * i] - 0.3, 1.6 * r[3 * i + 1] - 0.3,
+             1.2 * r[3 * i + 2] - 0.4) for i in range(120)]
 
 
 def main(work):
@@ -423,6 +480,55 @@ def main(work):
         "0.02 / connect / hfield, hf_low / poisson_seed, 7",
         "dump / avs / hf12_b.inp / mo_b",
         "finish"])
+
+    p = P["hf14"]
+    lines = ["cmo / create / mo_q",
+             "createpts / xyz / 21,3,3 / 0. 0. 0. / 1. 0.5 0.3 / 1,1,1"]
+    for k, (V, C, H) in graded_sources().items():
+        hflib.write_avs(os.path.join(work, "hf14_%s.inp" % k), V,
+                        [(t, [i + 1 for i in ids]) for t, ids in C],
+                        ("ha", H))
+        lines += ["read / avs / hf14_%s.inp / mo_%s" % (k, k),
+                  mk % ("hf_" + k, p["floor"], p["ceil"], p["growth"]),
+                  "hfield / add / hf_%s / near, mo_%s / h_attribute, ha"
+                  % (k, k),
+                  "hfield / eval / hf_%s / mo_q / h_%s" % (k, k)]
+    w("hf14_graded_steep", lines + [
+        "hfield / list / hf_sq",
+        "dump / avs / hf14_q.inp / mo_q", "finish"])
+
+    p = P["hf15"]
+    lines = []
+    for u, org in (("", (0.0, 0.0, 0.0)), ("u", p["utm"])):
+        def at(V):
+            return [tuple(a + b for a, b in zip(v, org)) for v in V]
+        hflib.write_avs(os.path.join(work, "hf15_q%s.inp" % u),
+                        at(kinds_queries()), [])
+        lines += ["read / avs / hf15_q%s.inp / mo_q%s" % (u, u)]
+        for k, (V, C, H) in kinds_sources().items():
+            hflib.write_avs(os.path.join(work, "hf15_%s%s.inp" % (k, u)),
+                            at(V), [(t, [i + 1 for i in ids])
+                                    for t, ids in C], ("ha", H))
+            n = k + u
+            lines += ["read / avs / hf15_%s.inp / mo_%s" % (n, n),
+                      mk % ("hf_" + n, p["floor"], p["ceil"], p["growth"]),
+                      "hfield / add / hf_%s / near, mo_%s / h_attribute, ha"
+                      " / h_band, %g" % (n, n, p["band"]),
+                      "hfield / eval / hf_%s / mo_q%s / h_%s" % (n, u, k)]
+    for k in ("mix", "quad", "pts"):
+        lines += ["cmo / addatt / mo_%s / hc / VDOUBLE / scalar / nnodes" % k,
+                  "cmo / setatt / mo_%s / hc / 1 0 0 / %g" % (k, p["H"])]
+        for c, src in (("a", "h_attribute, hc"), ("v", "h_value, %g"
+                                                  % p["H"])):
+            lines += [mk % ("hf_%s_%s" % (k, c), p["floor"], p["ceil"],
+                            p["growth"]),
+                      "hfield / add / hf_%s_%s / near, mo_%s / %s / h_band, "
+                      "%g" % (k, c, k, src, p["band"]),
+                      "hfield / eval / hf_%s_%s / mo_q / c%s_%s"
+                      % (k, c, c, k)]
+    w("hf15_graded_kinds", lines + [
+        "dump / avs / hf15_q_out.inp / mo_q",
+        "dump / avs / hf15_qu_out.inp / mo_qu", "finish"])
 
     p = P["hf13"]
     w("hf13_dump", [

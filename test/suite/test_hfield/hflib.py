@@ -21,6 +21,93 @@ def hrule(sources, floor, ceiling, x):
     return min(ceiling, max(floor, h))
 
 
+def golden(f, lo, hi, n=48):
+    """The smallest value of a convex function on [lo, hi], by golden
+    section search."""
+    r = (math.sqrt(5.0) - 1.0) / 2.0
+    best = min(f(lo), f(hi))
+    x, y = hi - r * (hi - lo), lo + r * (hi - lo)
+    fx, fy = f(x), f(y)
+    for _ in range(n):
+        if fx < fy:
+            hi, y, fy = y, x, fx
+            x = hi - r * (hi - lo)
+            fx = f(x)
+        else:
+            lo, x, fx = x, y, fy
+            y = lo + r * (hi - lo)
+            fy = f(y)
+    return min(best, fx, fy)
+
+
+def h_graded(p, P, cells, H, growth, band, top):
+    """The h_attribute rule at p: the smallest, over all points q of the
+    source, of H(q) + growth * max(0, |p - q| - band); top if that is
+    not less. H at the vertices P: linear along lines, barycentric over
+    triangles; quads are 4 triangles at their center (mean of the 4
+    vertices); no cells: the vertices alone. Found by searching over
+    each cell (golden section), not by LaGriT's formula."""
+    T = []
+    P, H = list(P), list(H)
+    for t, ids in cells:
+        if t == "quad":
+            P.append(tuple(sum(P[i][k] for i in ids) / 4 for k in range(3)))
+            H.append(sum(H[i] for i in ids) / 4)
+            T += [(ids[k], ids[(k + 1) % 4], len(P) - 1) for k in range(4)]
+        else:
+            T.append(tuple(ids))
+    if not cells:
+        T = [(i,) for i in range(len(P))]
+    best = top
+    for ids in T:
+        A = [[P[i][k] - p[k] for k in range(3)] for i in ids]
+        h = [H[i] for i in ids]
+        # no lower than its smallest H at the distance of its box
+        d = math.sqrt(sum(max(0.0, min(a[k] for a in A),
+                              -max(a[k] for a in A)) ** 2
+                          for k in range(3)))
+        if min(h) + growth * max(0.0, d - band) >= best:
+            continue
+
+        def val(w):
+            q = [sum(c * a[k] for c, a in zip(w, A)) for k in range(3)]
+            return sum(c * x for c, x in zip(w, h)) + growth * max(
+                0.0, math.sqrt(sum(c * c for c in q)) - band)
+        if len(ids) == 1:
+            v = val((1.0,))
+        elif len(ids) == 2:
+            v = golden(lambda s: val((1.0 - s, s)), 0.0, 1.0)
+        else:
+            v = golden(lambda s: golden(lambda t: val((1.0 - s - t, s, t)),
+                                        0.0, 1.0 - s), 0.0, 1.0)
+        best = min(best, v)
+    return best
+
+
+def split(P, cells, H):
+    """Every line in 2 and every triangle in 4 at the middle of its edges,
+    H there the mean of the two ends: the same source, finer."""
+    P, H, mid, out = list(P), list(H), {}, []
+
+    def m(i, j):
+        k = (min(i, j), max(i, j))
+        if k not in mid:
+            P.append(tuple((a + b) / 2 for a, b in zip(P[i], P[j])))
+            H.append((H[i] + H[j]) / 2)
+            mid[k] = len(P) - 1
+        return mid[k]
+    for t, ids in cells:
+        if t == "line":
+            a, b = ids
+            out += [(t, [a, m(a, b)]), (t, [m(a, b), b])]
+        else:
+            a, b, c = ids
+            d, e, f = m(a, b), m(b, c), m(c, a)
+            out += [(t, [a, d, f]), (t, [b, e, d]), (t, [c, f, e]),
+                    (t, [d, e, f])]
+    return P, out, H
+
+
 def d_seg(p, a, b):
     ab = [b[i] - a[i] for i in range(3)]
     ap = [p[i] - a[i] for i in range(3)]
@@ -85,14 +172,19 @@ def icosphere(r, center, levels):
     return V, F
 
 
-def write_avs(path, V, cells):
-    """cells: list of (type, [1-based vertex numbers])."""
+def write_avs(path, V, cells, att=None):
+    """cells: list of (type, [1-based vertex numbers]). att: (name,
+    values), one real attribute of the vertices."""
     with open(path, "w", newline="\n") as f:
-        f.write("%d %d 0 0 0\n" % (len(V), len(cells)))
+        f.write("%d %d %d 0 0\n" % (len(V), len(cells), att is not None))
         for i, v in enumerate(V):
-            f.write("%d %.15g %.15g %.15g\n" % (i + 1, v[0], v[1], v[2]))
+            f.write("%d %.17g %.17g %.17g\n" % (i + 1, v[0], v[1], v[2]))
         for i, (t, ids) in enumerate(cells):
             f.write("%d 1 %s %s\n" % (i + 1, t, " ".join(map(str, ids))))
+        if att is not None:
+            f.write("1 1\n%s, real\n" % att[0])
+            for i, h in enumerate(att[1]):
+                f.write("%d %.17g\n" % (i + 1, h))
 
 
 def read_avs(p):
