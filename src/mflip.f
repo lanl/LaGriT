@@ -41,7 +41,7 @@ C
 
 C arguments (memopt1,len,cname)
       integer memopt1,len
-      character*8 cname
+      character*(*) cname
 
 C variables
       character*8 cnamf
@@ -56,15 +56,15 @@ C tam - added iremov increment, create, and release july 2012
       ione=1
       len4=len*4
       if(memopt1.eq.1) then
-         if(cname(1:6).eq.'iremov') then
+         if(cname.eq.'iremov') then
             call mmnewlen('iremov',cnamf,ipiopen ,len ,ics)
-         elseif(cname(1:5).eq.'iopen') then
+         elseif(cname.eq.'iopen') then
             call mmnewlen('iopen ',cnamf,ipiopen ,len ,ics)
-         elseif(cname(1:6).eq.'ivacnt') then
+         elseif(cname.eq.'ivacnt') then
             call mmnewlen('ivacnt',cnamf,ipivacnt,len ,ics)
-         elseif(cname(1:4).eq.'tmp2') then
+         elseif(cname.eq.'tmp2') then
             call mmnewlen('itmp2 ',cnamf,ipitmp2 ,len ,ics)
-         elseif(cname(1:6).eq.'irclst') then
+         elseif(cname.eq.'irclst') then
             call mmnewlen('irclst',cnamf,ipirclst,len ,ics)
          endif
       elseif(memopt1.eq.99) then
