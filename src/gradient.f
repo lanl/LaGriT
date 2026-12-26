@@ -1204,10 +1204,13 @@ C
                      area=triarea(xic(i1),yic(i1),zic(i1),
      *                            xic(i2),yic(i2),zic(i2),
      *                            xic(i3),yic(i3),zic(i3))
+C                    all three edges of the triangle
                      if(area.gt.xrefine(1)) then
-                        nadd=nadd+1
-                        itadd(nadd) = it
-                        ifadd(nadd) = 1
+                        do i=1,nelmnef(itettyp(it))
+                           nadd=nadd+1
+                           itadd(nadd) = it
+                           ifadd(nadd) = i
+                        enddo
                      endif
                   elseif(itettyp(it).eq.ifelmtet) then
                      do i=1,nelmnef(itettyp(it))
