@@ -49,8 +49,9 @@ h   = min(h_ceiling, max(h_floor, the smallest h_i))
 ```
 
 - **H_i** is the spacing at the source: **h_value**, or **h_factor**
-  times the source's vertex attribute **h_attribute** at its vertex
-  nearest the point, or, with neither, **h_floor**.
+  times the source's vertex attribute **h_attribute** (then H changes
+  over the source, see [below](#h_attribute-h-that-changes-over-the-source)),
+  or, with neither, **h_floor**.
 - **near:** d is the distance to the source: to its triangles and
   lines, or its quads, when it has cells (the exact distance of
   [compute / distance_field / ... / facet](COMPUTE.md)), and to its
@@ -67,6 +68,37 @@ h   = min(h_ceiling, max(h_floor, the smallest h_i))
 
 Every h_i grows by at most its h_growth per unit of distance, so h does
 too: the field cannot jump, whatever the sources.
+
+### h_attribute: H that changes over the source
+
+The attribute gives H at the vertices of the source. Between them H is
+linear along lines and barycentric over triangles (a quad is cut into 4
+triangles at its center, with the mean of its 4 vertices there). A
+source with no cells has only its vertices.
+
+Every point p of the source then sets a limit on h everywhere: at a
+distance d from p, h is at most H(p) + h_growth * max(0, d - h_band).
+h_i is the smallest of these limits:
+
+```
+h_i(x) = min over all points p of the source of
+         H(p) + h_growth_i * max(0, |x - p| - h_band_i)
+```
+
+- With the same H everywhere this is the rule above, as for h_value.
+- Where the attribute changes slower than h_growth along the source, h
+  on the source is the attribute.
+- Where it changes faster, h on the source is **lower than the
+  attribute**: it climbs from the small values at h_growth. To follow a
+  steep attribute, give that source a larger h_growth.
+- h does not depend on how the source is cut into triangles.
+
+![h along a source whose attribute rises from 50 to 400 over 1000 (steep) and from 50 to 200 (gentle), h_growth 0.3](figures/hfield_attribute.svg)
+
+Above, a line source 1000 long, h_growth 0.3. Left, the attribute rises
+from 50 to 400, a slope of 0.35: at the far end the limit from the near
+end, 50 + 0.3 * 1000 = 350, is below the attribute's 400, so h is 350.
+Right, it rises from 50 to 200, a slope of 0.15: h is the attribute.
 
 An example along a line: two point sources, mo_a (one vertex at x = 0)
 and mo_b (one vertex at x = 4):
@@ -94,7 +126,7 @@ hfield / add / hf_ex / near, mo_b / h_value, 0.02
 | **h_ceiling** | the largest h, and h far from every source | required |
 | **h_growth** | dh/dx away from a source; on create, the default for every source; on add, for that source only | 0.2 |
 | **h_value** | H, a number | h_floor |
-| **h_attribute** | H from a VDOUBLE vertex attribute of the source (for example [edge_lengths_mean](cmo/cmo_addatt.md)) | |
+| **h_attribute** | H from a VDOUBLE vertex attribute of the source (for example [edge_lengths_mean](cmo/cmo_addatt.md)), linear between its vertices | |
 | **h_factor** | multiplies h_attribute | 1.0 |
 | **h_band** | the distance out to which h stays H | 0 |
 
@@ -274,7 +306,8 @@ createpts / poisson_disk / 3d_box / mo_pts / 0.05 / connect / hfield, hf_dfn
 ```
 
 The first line gives each DFN vertex the mean length of its edges; the
-first source makes h near the fractures 0.74 times that length, the
+first source makes h near the fractures 0.74 times that length (less
+where the lengths change faster than 0.2 per unit of distance), the
 same out to 0.15 from them, then growing by 0.2 per unit of distance up
 to 1.0. The well gets 0.02, and the whole lens 0.1.
 
@@ -310,5 +343,5 @@ hfield / dump / hf_dfn / hf_dfn.inp / 41
 
 A field the rule cannot express still needs a control file.
 
-Test: test/suite/test_hfield (the rule checked at query vertices, and
-the same mesh from a control file and from an hfield).
+Test: test/suite/test_hfield (the rule checked at query vertices, a
+steep h_attribute among them, and the same mesh from a control file and from an hfield).

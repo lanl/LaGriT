@@ -26,6 +26,16 @@ C
 C        h_i = H_i + h_growth_i * max(0, d_i - h_band_i)
 C        h   = min(h_ceiling, max(h_floor, smallest h_i))
 C
+C     With h_attribute H changes over the source: linear along its
+C     lines, barycentric over its triangles.  Then h_i is the
+C     smallest value over all points p of the source (hf_graded):
+C
+C        h_i(x) = min over p of
+C                 H(p) + h_growth_i * max(0, |x-p| - h_band_i)
+C
+C     so h never grows faster than h_growth, and does not depend on
+C     how the source is cut into triangles.
+C
 C     Storage (mmgetblk, partition hfield_lg), per hfield NAME:
 C
 C        hfr_NAME  real*8:   1 number of sources, 2 h_floor,
@@ -667,6 +677,15 @@ C SUBROUTINE BEGIN ####################################################
          call hf_srcline(hr,hc,k,cmess)
          call hf_say(cmess)
       enddo
+      do k=1,nsrc
+         if(nint(hr(4+8*(k-1)+3)).eq.2)then
+            call hf_say('   (h_attribute: H changes over the '//
+     &         'source; h_i is the smallest over')
+            call hf_say('   all its points)')
+            goto 10
+         endif
+      enddo
+   10 continue
       if(nsrc.eq.0) call hf_say('   (no sources: h is h_ceiling '//
      &   'everywhere)')
       return
@@ -723,10 +742,10 @@ C
       pointer (ipr,hr),(ipc,hc)
       real*8 hr(*)
       character*32 hc(*)
-      pointer (iphm,hmin),(ipd,dist),(ipa,aval),(ipho,hout)
+      pointer (iphm,hmin),(ipd,dist),(ipho,hout)
       pointer (ipx,xic),(ipy,yic),(ipz,zic)
-      real*8 hmin(*),dist(*),aval(*),hout(*),xic(*),yic(*),zic(*)
-      integer nsrc,nn,ne,ilen,ity,ier,k,i,ibase,kind,ihow,lc,ls,la,
+      real*8 hmin(*),dist(*),hout(*),xic(*),yic(*),zic(*)
+      integer nsrc,nn,ne,ilen,ity,ier,k,i,ibase,kind,ihow,lc,ls,
      &   lenh,index
       real*8 hfl,hce,hh,hfac,hband,hgr,hi,dd,hlo,hhi
       character*32 csrc,csatt,ccur,ctype,crank,clen,cinter,cpers,cio,
@@ -809,6 +828,19 @@ C
          endif
          call cmo_get_info('nelements',csrc,ne,ilen,ity,ier)
 C
+C        h_attribute: the smallest value over the source's points.
+C
+         if(ihow.eq.2)then
+            call cmo_get_info('xic',cmo,ipx,ilen,ity,ier)
+            call cmo_get_info('yic',cmo,ipy,ilen,ity,ier)
+            call cmo_get_info('zic',cmo,ipz,ilen,ity,ier)
+            call mmfindbk('hf_hmin','hfield_lg_w',iphm,ilen,ier)
+            call hf_graded(csrc,csatt,hfac,hband,hgr,nn,xic,yic,zic,
+     &         hmin,ierror)
+            if(ierror.ne.0) goto 900
+            goto 70
+         endif
+C
 C        A polygon of vertices (inside, no cells): hf_inside measures
 C        the distance as well.
 C
@@ -838,24 +870,6 @@ C
             goto 900
          endif
 C
-         if(ihow.eq.2)then
-            la=len_trim(csatt)
-            call hf_delatt(cmo,'hf_tmp_hatt')
-            cbuf='cmo/addatt/'//cmo(1:lc)//
-     &         '/hf_tmp_hatt/VDOUBLE/scalar/nnodes ; finish'
-            call dotask(cbuf,ier)
-            cbuf='interpolate/voronoi/'//cmo(1:lc)//
-     &         '/hf_tmp_hatt/1,0,0/'//csrc(1:ls)//'/'//
-     &         csatt(1:la)//' ; finish'
-            call dotask(cbuf,ier)
-            call cmo_get_info('hf_tmp_hatt',cmo,ipa,ilen,ity,ier)
-            if(ier.ne.0)then
-               call hf_err('eval: '//csatt(1:la)//' of '//
-     &            csrc(1:ls)//' could not be copied')
-               ierror=1
-               goto 900
-            endif
-         endif
          call cmo_get_info('hf_tmp_dist',cmo,ipd,ilen,ity,ier)
 C
          if(kind.eq.2)then
@@ -871,10 +885,8 @@ C
          do i=1,nn
             if(ihow.eq.0)then
                hi=hr(2)
-            elseif(ihow.eq.1)then
-               hi=hh
             else
-               hi=hfac*aval(i)
+               hi=hh
             endif
             dd=max(0.0d0,dist(i)-hband)
             hi=hi+hgr*dd
@@ -885,7 +897,7 @@ C
          else
             call hf_delatt(cmo,'hf_tmp_dist')
          endif
-         if(ihow.eq.2) call hf_delatt(cmo,'hf_tmp_hatt')
+   70    continue
       enddo
 C
       call cmo_get_attparam(catt,cmo,index,ctype,crank,clen,
@@ -938,6 +950,456 @@ C     user's command, not the last one run inside).
          call dotask(cbuf,ier)
       endif
       call hf_quiet(0)
+      return
+      end
+C
+C SUBROUTINE BEGIN ####################################################
+      subroutine hf_graded(csrc,catt,hfac,hband,hgr,nq,xq,yq,zq,hq,
+     &   ierror)
+C
+C #####################################################################
+C
+C     PURPOSE -
+C
+C     The h_attribute term of an hfield at NQ query vertices.  Every
+C     point p of the source limits h everywhere: at the distance
+C     |x-p| from p, h is at most
+C
+C        H(p) + hgr * max(0, |x-p| - hband)
+C
+C     and HQ is lowered to the smallest of these limits.  H is
+C     hfac times the attribute CATT, given at the source's vertices:
+C     linear along its lines, barycentric over its triangles.  Quads
+C     are cut into 4 triangles at their center with hextotet / 4 (as
+C     compute / distance_field / facet does), which gives the center
+C     the mean of the 4 vertices' attribute.  A source with no cells
+C     has only its vertices.
+C
+C     HOW -
+C
+C     1. The list of triangles.  A line (a,b) is the triangle (a,b,b),
+C        a vertex (a,a,a).
+C     2. The k-D tree of kdtree.f over them, and HNODE: the smallest
+C        H below each node.
+C     3. For each query vertex a walk down the tree, the nearer child
+C        first.  A node is skipped when even its smallest H at the
+C        distance of its box is no lower than the best so far.  The
+C        triangle that won for the query vertex before is tried
+C        first: neighbors mostly have the same one.
+C        hf_facetmin gives the exact smallest limit of one triangle.
+C
+C     INPUT  - csrc,catt      source mesh object, its attribute
+C              hfac           h_factor
+C              hband,hgr      h_band, h_growth of this source
+C              nq,xq,yq,zq    the query vertices
+C     IN/OUT - hq             the smallest h so far at each of them
+C     OUTPUT - ierror         0 = ok
+C
+C #####################################################################
+C
+      implicit none
+      include 'local_element.h'
+      character*(*) csrc,catt
+      integer nq,ierror
+      real*8 hfac,hband,hgr,xq(*),yq(*),zq(*),hq(*)
+C
+      pointer (ipxs,xs),(ipys,ys),(ipzs,zs),(ipat,atts)
+      pointer (ipitet,itet),(ipitoff,itetoff),(ipityp,itettyp)
+      pointer (iphf,hf),(ipitri,itri),(iplink,linkt),(ipsbox,sbox),
+     &   (iphn,hnode)
+      real*8 xs(*),ys(*),zs(*),atts(*),hf(*),sbox(2,3,*),hnode(*)
+      integer itet(*),itetoff(*),itettyp(*),itri(3,*),linkt(*)
+C
+      integer nn,ne,nt,ilen,ity,ier,i,k,it,ioff,node,ic,last,itop,
+     &   istack(200),n1,n2
+      real*8 best,h,b1,b2,rstack(200),hf_boxmin
+      logical ltmp
+      character*32 isub,cmo
+      character*256 cbuf
+C
+      isub='hf_graded'
+      ierror=0
+      cmo=csrc
+      ltmp=.false.
+      call cmo_get_info(catt,csrc,ipat,ilen,ity,ier)
+      if(ier.ne.0)then
+         call hf_err('eval: '//csrc(1:len_trim(csrc))//
+     &      ' no longer has the attribute '//catt(1:len_trim(catt)))
+         ierror=1
+         return
+      endif
+C
+C     Quads: the source is a copy cut into triangles.
+C
+      call cmo_get_info('nelements',csrc,ne,ilen,ity,ier)
+      if(ne.gt.0)then
+         call cmo_get_info('itettyp',csrc,ipityp,ilen,ity,ier)
+         ltmp=itettyp(1).eq.ifelmqud
+      endif
+      if(ltmp)then
+         cmo='hfield_graded_tmp'
+         call cmo_exist(cmo,ier)
+         if(ier.eq.0) call dotask('cmo/delete/hfield_graded_tmp ; '//
+     &      'finish',ier)
+         cbuf='hextotet/4/hfield_graded_tmp/'//
+     &      csrc(1:len_trim(csrc))//' ; finish'
+         call dotask(cbuf,ier)
+         call cmo_exist(cmo,ier)
+         if(ier.ne.0)then
+            call hf_err('eval: hextotet / 4 of '//
+     &         csrc(1:len_trim(csrc))//' failed')
+            ierror=1
+            return
+         endif
+      endif
+C
+C     1. The triangles.
+C
+      call cmo_get_info('nnodes',cmo,nn,ilen,ity,ier)
+      call cmo_get_info('nelements',cmo,ne,ilen,ity,ier)
+      call cmo_get_info('xic',cmo,ipxs,ilen,ity,ier)
+      call cmo_get_info('yic',cmo,ipys,ilen,ity,ier)
+      call cmo_get_info('zic',cmo,ipzs,ilen,ity,ier)
+      call cmo_get_info(catt,cmo,ipat,ilen,ity,ier)
+      nt=nn
+      if(ne.gt.0) nt=ne
+      call mmgetblk('hf',isub,iphf,nn,2,ier)
+      call mmgetblk('itri',isub,ipitri,3*nt,1,ier)
+      call mmgetblk('linkt',isub,iplink,2*nt,1,ier)
+      call mmgetblk('sbox',isub,ipsbox,12*nt,2,ier)
+      call mmgetblk('hnode',isub,iphn,2*nt,2,ier)
+      if(ier.ne.0)then
+         call hf_err('eval: no memory')
+         ierror=1
+         goto 9000
+      endif
+      do i=1,nn
+         hf(i)=hfac*atts(i)
+      enddo
+      if(ne.le.0)then
+         do i=1,nn
+            itri(1,i)=i
+            itri(2,i)=i
+            itri(3,i)=i
+         enddo
+      else
+         call cmo_get_info('itet',cmo,ipitet,ilen,ity,ier)
+         call cmo_get_info('itetoff',cmo,ipitoff,ilen,ity,ier)
+         call cmo_get_info('itettyp',cmo,ipityp,ilen,ity,ier)
+         do it=1,ne
+            ioff=itetoff(it)
+            itri(1,it)=itet(ioff+1)
+            itri(2,it)=itet(ioff+2)
+            itri(3,it)=itet(ioff+2)
+            if(itettyp(it).eq.ifelmtri) itri(3,it)=itet(ioff+3)
+         enddo
+      endif
+C
+C     2. The tree.  A node's children come after it in LINKT, so one
+C     pass from the last node to the first fills HNODE.
+C
+      call kdtree(xs,ys,zs,itri,nt,linkt,sbox,ier)
+      if(ier.ne.0)then
+         call hf_err('eval: no k-D tree for '//
+     &      csrc(1:len_trim(csrc)))
+         ierror=1
+         goto 9000
+      endif
+      do node=2*nt-1,1,-1
+         k=linkt(node)
+         if(k.lt.0)then
+            hnode(node)=min(hf(itri(1,-k)),hf(itri(2,-k)),
+     &         hf(itri(3,-k)))
+         else
+            hnode(node)=min(hnode(k),hnode(k+1))
+         endif
+      enddo
+C
+C     3. The query vertices.  ISTACK, RSTACK: the nodes still to look
+C     at, and the lowest value each could give.
+C
+      last=0
+      do i=1,nq
+         best=hq(i)
+         if(last.gt.0)then
+            call hf_facetmin(xq(i),yq(i),zq(i),xs,ys,zs,hf,
+     &         itri(1,last),hgr,hband,h)
+            best=min(best,h)
+         endif
+         itop=1
+         istack(1)=1
+         rstack(1)=hf_boxmin(xq(i),yq(i),zq(i),sbox(1,1,1),hnode(1),
+     &      hgr,hband)
+         do while (itop.gt.0)
+            node=istack(itop)
+            b1=rstack(itop)
+            itop=itop-1
+            if(b1.lt.best)then
+               ic=linkt(node)
+               if(ic.lt.0)then
+                  call hf_facetmin(xq(i),yq(i),zq(i),xs,ys,zs,hf,
+     &               itri(1,-ic),hgr,hband,h)
+                  if(h.lt.best)then
+                     best=h
+                     last=-ic
+                  endif
+               else
+C                 Both children; the one that can be lower on top.
+                  n1=ic
+                  n2=ic+1
+                  b1=hf_boxmin(xq(i),yq(i),zq(i),sbox(1,1,n1),
+     &               hnode(n1),hgr,hband)
+                  b2=hf_boxmin(xq(i),yq(i),zq(i),sbox(1,1,n2),
+     &               hnode(n2),hgr,hband)
+                  if(b1.lt.b2)then
+                     n1=ic+1
+                     n2=ic
+                     h=b1
+                     b1=b2
+                     b2=h
+                  endif
+                  if(b1.lt.best)then
+                     itop=itop+1
+                     istack(itop)=n1
+                     rstack(itop)=b1
+                  endif
+                  if(b2.lt.best)then
+                     itop=itop+1
+                     istack(itop)=n2
+                     rstack(itop)=b2
+                  endif
+               endif
+            endif
+         enddo
+         hq(i)=best
+      enddo
+C
+ 9000 continue
+      call mmrelprt(isub,ier)
+      if(ltmp) call dotask('cmo/delete/hfield_graded_tmp ; finish',
+     &   ier)
+      return
+      end
+C
+C SUBROUTINE BEGIN ####################################################
+      real*8 function hf_boxmin(px,py,pz,box,hlow,g,band)
+C
+C     PURPOSE -
+C
+C     The lowest value anything in a tree node's BOX could give at the
+C     point P: the smallest H below the node (HLOW), as if it were at
+C     the nearest point of the box.  G: h_growth, BAND: h_band.
+C
+C     The box is taken larger by the round-off of its coordinates, so
+C     that a triangle that wins by a hair is not skipped.
+C
+      implicit none
+      real*8 px,py,pz,box(2,3),hlow,g,band
+      real*8 dx,dy,dz,e
+      dx=max(0.0d0,box(1,1)-px,px-box(2,1))
+      dy=max(0.0d0,box(1,2)-py,py-box(2,2))
+      dz=max(0.0d0,box(1,3)-pz,pz-box(2,3))
+      e=1.0d-14*(abs(px)+abs(py)+abs(pz))
+      hf_boxmin=hlow+g*max(0.0d0,sqrt(dx*dx+dy*dy+dz*dz)*
+     &   (1.0d0-1.0d-14)-e-band)
+      return
+      end
+C
+C SUBROUTINE BEGIN ####################################################
+      subroutine hf_facetmin(px,py,pz,x,y,z,h,iv,g,band,hmin)
+C
+C #####################################################################
+C
+C     PURPOSE -
+C
+C     The smallest value over all points q of one triangle of
+C
+C        F(q) = H(q) + g * max(0, |P-q| - band)
+C
+C     with H barycentric (linear) from the triangle's vertices.
+C     Exact: a formula, no sampling.
+C
+C     HOW -
+C
+C     F is convex, so its smallest value is where it stops going
+C     down.  In the triangle's plane, start at the foot of P (P
+C     projected on the plane, at the distance d).  Moving a length s
+C     down the slope S of H lowers H by S*s, and lengthens the
+C     distance to sqrt(d*d+s*s).
+C
+C     - S < g: the two balance at s = d*S/sqrt(g*g-S*S).  Within
+C       BAND distance costs nothing, so s is at least
+C       sqrt(band*band-d*d).  If that point is in the triangle it is
+C       the answer.
+C     - Otherwise (the point is outside, or S >= g) the smallest
+C       value is on an edge: hf_segmin for the three edges.
+C
+C     Coordinates are taken relative to P, so nothing is lost at UTM
+C     coordinates.  Lines (a,b,b), vertices (a,a,a) and triangles
+C     with no area have edges only.
+C
+C     INPUT  - px,py,pz    the point P
+C              x,y,z,h     coordinates and H of the source's vertices
+C              iv          the triangle's three vertices
+C              g,band      h_growth (> 0), h_band (>= 0)
+C     OUTPUT - hmin        the smallest value
+C
+C #####################################################################
+C
+      implicit none
+      real*8 px,py,pz,x(*),y(*),z(*),h(*),g,band,hmin
+      integer iv(3)
+      real*8 a(3),b(3),c(3),u(3),v(3),n(3),gr(3),ha,hb,hc,nn,
+     &   d2,dn,ss,s,t,wv,ww,gv,gw,r
+      integer k
+C
+      a(1)=x(iv(1))-px
+      a(2)=y(iv(1))-py
+      a(3)=z(iv(1))-pz
+      b(1)=x(iv(2))-px
+      b(2)=y(iv(2))-py
+      b(3)=z(iv(2))-pz
+      c(1)=x(iv(3))-px
+      c(2)=y(iv(3))-py
+      c(3)=z(iv(3))-pz
+      ha=h(iv(1))
+      hb=h(iv(2))
+      hc=h(iv(3))
+      if(iv(2).eq.iv(3))then
+         call hf_segmin(a,b,ha,hb,g,band,hmin)
+         return
+      endif
+C
+C     u, v: two edges from a; n: their cross product, the normal.
+C
+      do k=1,3
+         u(k)=b(k)-a(k)
+         v(k)=c(k)-a(k)
+      enddo
+      n(1)=u(2)*v(3)-u(3)*v(2)
+      n(2)=u(3)*v(1)-u(1)*v(3)
+      n(3)=u(1)*v(2)-u(2)*v(1)
+      nn=n(1)*n(1)+n(2)*n(2)+n(3)*n(3)
+      if(nn.le.1.0d-20*(u(1)**2+u(2)**2+u(3)**2)*
+     &   (v(1)**2+v(2)**2+v(3)**2)) goto 100
+C
+C     gr: the slope of H in the plane, a vector.  ss: its length
+C     squared.
+C
+      gr(1)=((hb-ha)*(v(2)*n(3)-v(3)*n(2))+
+     &   (hc-ha)*(n(2)*u(3)-n(3)*u(2)))/nn
+      gr(2)=((hb-ha)*(v(3)*n(1)-v(1)*n(3))+
+     &   (hc-ha)*(n(3)*u(1)-n(1)*u(3)))/nn
+      gr(3)=((hb-ha)*(v(1)*n(2)-v(2)*n(1))+
+     &   (hc-ha)*(n(1)*u(2)-n(2)*u(1)))/nn
+      ss=gr(1)*gr(1)+gr(2)*gr(2)+gr(3)*gr(3)
+      if(ss.ge.g*g) goto 100
+C
+C     The foot of P: its distance (d2, squared) and its barycentric
+C     weights wv, ww at b and c.  gv, gw: the same for the slope.
+C
+      dn=a(1)*n(1)+a(2)*n(2)+a(3)*n(3)
+      d2=dn*dn/nn
+      call hf_bary(-a(1),-a(2),-a(3),u,v,n,nn,wv,ww)
+      s=0.0d0
+      if(ss.gt.0.0d0)then
+         call hf_bary(gr(1),gr(2),gr(3),u,v,n,nn,gv,gw)
+         r=sqrt(ss)
+         s=max(sqrt(d2)*r/sqrt(g*g-ss),
+     &      sqrt(max(0.0d0,band*band-d2)))
+         t=s/r
+         wv=wv-t*gv
+         ww=ww-t*gw
+      endif
+      if(wv.ge.0.0d0 .and. ww.ge.0.0d0 .and. wv+ww.le.1.0d0)then
+         hmin=ha+wv*(hb-ha)+ww*(hc-ha)+
+     &      g*max(0.0d0,sqrt(d2+s*s)-band)
+         return
+      endif
+C
+C     The edges.
+C
+  100 continue
+      call hf_segmin(a,b,ha,hb,g,band,hmin)
+      call hf_segmin(b,c,hb,hc,g,band,r)
+      hmin=min(hmin,r)
+      call hf_segmin(c,a,hc,ha,g,band,r)
+      hmin=min(hmin,r)
+      return
+      end
+C
+C SUBROUTINE BEGIN ####################################################
+      subroutine hf_bary(wx,wy,wz,u,v,n,nn,wv,ww)
+C
+C     PURPOSE -
+C
+C     The vector W in the plane of the edges U and V as W = wv*U +
+C     ww*V (a part of W out of the plane is ignored).  N = U x V, NN
+C     its length squared.
+C
+      implicit none
+      real*8 wx,wy,wz,u(3),v(3),n(3),nn,wv,ww
+      wv=((wy*v(3)-wz*v(2))*n(1)+(wz*v(1)-wx*v(3))*n(2)+
+     &   (wx*v(2)-wy*v(1))*n(3))/nn
+      ww=((u(2)*wz-u(3)*wy)*n(1)+(u(3)*wx-u(1)*wz)*n(2)+
+     &   (u(1)*wy-u(2)*wx)*n(3))/nn
+      return
+      end
+C
+C SUBROUTINE BEGIN ####################################################
+      subroutine hf_segmin(a,b,ha,hb,g,band,hmin)
+C
+C     PURPOSE -
+C
+C     hf_facetmin's smallest value over one line segment a-b, with H
+C     linear from ha to hb.  a and b are relative to the point P.
+C
+C     HOW -  The same balance along the line: from the foot of P (at
+C     t0 along the segment, the distance d from P) a length s toward
+C     the lower end.  F is convex along the line, so if that point is
+C     past an end of the segment, the end is the answer; so is the
+C     lower end when H falls faster than g.
+C
+      implicit none
+      real*8 a(3),b(3),ha,hb,g,band,hmin
+      real*8 e(3),q(3),el2,el,t0,d2,s,sl,t,w
+      integer k
+C
+      el2=0.0d0
+      t0=0.0d0
+      do k=1,3
+         e(k)=b(k)-a(k)
+         el2=el2+e(k)*e(k)
+         t0=t0-a(k)*e(k)
+      enddo
+      t=0.0d0
+      if(el2.gt.0.0d0)then
+         el=sqrt(el2)
+         t0=t0/el
+         d2=0.0d0
+         do k=1,3
+            d2=d2+(a(k)+t0*(e(k)/el))**2
+         enddo
+C        sl: how fast H falls toward the lower end.
+         sl=abs(hb-ha)/el
+         if(sl.ge.g)then
+            s=2.0d0*el+abs(t0)
+         elseif(sl.gt.0.0d0)then
+            s=max(sqrt(d2)*sl/sqrt(g*g-sl*sl),
+     &         sqrt(max(0.0d0,band*band-d2)))
+         else
+            s=0.0d0
+         endif
+         if(hb.gt.ha) s=-s
+         t=min(1.0d0,max(0.0d0,(t0+s)/el))
+      endif
+C     The value at the weight t on b.
+      w=0.0d0
+      do k=1,3
+         q(k)=a(k)+t*e(k)
+         w=w+q(k)*q(k)
+      enddo
+      hmin=ha+t*(hb-ha)+g*max(0.0d0,sqrt(w)-band)
       return
       end
 C

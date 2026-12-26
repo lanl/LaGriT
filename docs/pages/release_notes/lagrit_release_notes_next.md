@@ -92,7 +92,11 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   the same k-D tree test; or a closed polygon in 2D), each with h_value or
   h_attribute (for example edge_lengths_mean) x h_factor, h_band and
   h_growth; h = min(h_ceiling, max(h_floor, the smallest h_i)), so h
-  can never grow faster than h_growth. Actions create, add, list, eval
+  can never grow faster than h_growth. h_attribute is linear between
+  the source's vertices, and h is the smallest over all points p of the
+  source of H(p) + h_growth x the distance to p: an attribute steeper
+  than h_growth is held to h_growth (h took the nearest vertex's value
+  before, and jumped where that vertex changed). Actions create, add, list, eval
   (h at the vertices of any mesh object), dump (a lattice for ParaView)
   and delete. createpts / poisson_disk takes `hfield, hf_name` where
   the control file goes, in 2D and 3D, with every h_lookup and

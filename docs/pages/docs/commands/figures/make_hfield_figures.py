@@ -1,7 +1,8 @@
 """make_hfield_figures.py: the figures of HFIELD.md, as hand-written SVG
 computed with the hfield rule. Python 3 standard library.
 
-  python3 -I make_hfield_figures.py     writes hfield_rule.svg and
+  python3 -I make_hfield_figures.py     writes hfield_rule.svg,
+                                        hfield_attribute.svg and
                                         hfield_inside.svg here
 
 hfield_rule.svg: h along the x axis for two point sources (the first
@@ -10,6 +11,10 @@ h_growth 0.3), source B at x = 4 (h_value 0.02, the create default
 h_growth 0.2), h_floor 0.06, h_ceiling 0.4. The two h_i dashed, h
 solid. hfield / eval on 141 vertices of that line gives the same
 values (checked when the figure was made).
+
+hfield_attribute.svg: h on a line source of length 1000 whose
+h_attribute rises from 50 to 400 (steep) and from 50 to 200 (gentle),
+h_growth 0.3: min over the points p of the source of H(p) + 0.3 |x - p|.
 
 hfield_inside.svg: h in the plane for an inside, surface source (a
 closed polygon, h_value 0.05) and a point (h_value 0.1, h_band 0.3,
@@ -321,8 +326,65 @@ def fsf_figure(inp):
     s.save('hfield_flat_slope_flat.svg')
 
 
+# ------------------------------------ h_attribute: H along the source
+ATT = dict(L=1000.0, growth=0.3, lo=50.0)
+
+
+def att_h(x, hi):
+    """h at x on the source: the smallest over its points p of the
+    attribute there + growth x the distance."""
+    L, g, lo = ATT['L'], ATT['growth'], ATT['lo']
+    return min(lo + (hi - lo) * i / 1000 + g * abs(x - L * i / 1000)
+               for i in range(1001))
+
+
+def attribute_figure():
+    s = Svg(760, 330)
+    L, g, lo, hmax = ATT['L'], ATT['growth'], ATT['lo'], 440.0
+    for x0, hi, title in ((70, 400.0, 'steep: 0.35 per unit of length'),
+                          (450, 200.0, 'gentle: 0.15 per unit of length')):
+        pw, y0, ph = 230, 50, 210
+        X = lambda x: x0 + pw * x / L  # noqa
+        Y = lambda v: y0 + ph - ph * v / hmax  # noqa
+        s.text(x0, 22, title, 13, 'start', '#222', 'bold')
+        s.line(x0, Y(0), x0 + pw, Y(0), '#444')
+        s.line(x0, y0, x0, Y(0), '#444')
+        for k in (0, 500, 1000):
+            s.line(X(k), Y(0), X(k), Y(0) + 4, '#444')
+            s.text(X(k), Y(0) + 17, str(k), 11, 'middle')
+        for v in (100, 200, 300, 400):
+            s.line(x0 - 4, Y(v), x0, Y(v), '#444')
+            s.text(x0 - 7, Y(v) + 4, str(v), 11, 'end')
+        s.text(x0 + pw / 2, Y(0) + 36, 'x along the source', 12, 'middle')
+        s.text(x0 - 40, y0 - 10, 'h', 13, 'start', '#222', 'bold')
+        # the limit the near end sets, the attribute, and h
+        s.path([(X(0), Y(lo)), (X(L), Y(lo + g * L))], '#3a7be8', 1.5,
+               '6,4')
+        s.path([(X(0), Y(lo)), (X(L), Y(hi))], '#e8833a', 2.0)
+        xs = [L * i / 100 for i in range(101)]
+        s.path([(X(x), Y(att_h(x, hi))) for x in xs], '#222', 3.0)
+        end = att_h(L, hi)
+        s.text(X(L) + 6, Y(end) + (4 if hi > end else -4), 'h %.0f' % end,
+               11, 'start', '#222', 'bold')
+        s.text(X(L) + 6, Y(hi) + (4 if hi > end else 11),
+               'attribute %.0f' % hi, 11, 'start', '#b85d1a')
+        if hi < lo + g * L:
+            s.text(X(L) + 6, Y(lo + g * L) + 4, '50 + 0.3 x', 11, 'start',
+                   '#3a7be8')
+    y = 318
+    for x, col, dash, w, t in (
+            (70, '#222', None, 3.0, 'h'), (150, '#e8833a', None, 2.0,
+                                           'the attribute H'),
+            (320, '#3a7be8', '6,4', 1.5,
+             'the limit set by the end with H 50')):
+        s.line(x, y - 4, x + 30, y - 4, col, w, dash)
+        s.text(x + 36, y, t, 11)
+    s.save('hfield_attribute.svg')
+
+
 if __name__ == '__main__':
     rule_figure()
+    attribute_figure()
     inside_figure()
     if len(sys.argv) > 1:
         fsf_figure(sys.argv[1])
