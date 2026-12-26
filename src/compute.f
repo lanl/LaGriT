@@ -87,6 +87,16 @@ C
         endif
         return
 
+      elseif(cmsgin(2) .eq. 'plc_check')then
+
+        call plc_check
+     &   (imsgin,xmsgin,cmsgin,msgtype,nwds,ierror)
+        if (ierror .eq. 0) then
+          write(logmess,'(a)')'COMPUTE plc_check: Done.'
+          call writloga('default',0,logmess,0,ierrw)
+        endif
+        return
+
       elseif(cmsgin(2) .eq. 'cv_check')then
 
         call cv_check

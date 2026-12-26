@@ -1,6 +1,6 @@
 ---
 title: COMPUTE 
-tags: compute, signed_distance_field, distance_field, medial_axis, cv_check
+tags: compute, signed_distance_field, distance_field, medial_axis, cv_check, plc_check
 ---
 
 # COMPUTE
@@ -24,6 +24,8 @@ being added to the mesh objects. The action of the command will be controled by 
 <b>compute/medial_axis</b>/mo_axis/mo_surface/[in|out|both]/[alpha_sharp]/[rmax]
 
 <b>compute/cv_check</b>/mo_mesh/mo_plc/[<b>exclude</b>, imt_id_ghost [imt_id_ghost ...]]/[<b>bad_faces</b>, mo_bad [, threshold]]
+
+<b>compute/plc_check</b>/mo_plc/[<b>lines</b>, mo_lines]/[<b>corners</b>, mo_corners]/[<b>patch</b>, patch_name]/[<b>sharp_angle</b>, angle]
 </pre>
 
 
@@ -219,7 +221,7 @@ surface and gives the thickness at every surface vertex.
   the side the normal points to) and `itetclr1` (the other side), 0 for
   outside, as `extract / surfmesh` makes them. Without them everything
   else is still reported; all its triangles must then be turned the
-  same way.
+  same way. `compute / plc_check` (below) says whether a surface is fit.
 - `exclude`, imt_id_ghost: the materials of the ghost vertices around
   the model, if it has any, as in
   [dump / control_volume](dump/DUMP_CONTROL_VOLUME.md): `exclude, 4`.
@@ -288,6 +290,74 @@ current.
 first, a mesh that is not Delaunay is an ERROR, and it writes
 violations.vtu. With 9,200 cells and 38,000 surface triangles, a run
 that connects the seeds and checks them takes about 3 s.
+
+**`plc_check`** is the keyword for checking a surface before meshing
+  from it, and for finding its smooth patches, feature lines and corners.
+  The surface is one of triangles with a material on each side (a PLC, a
+  piecewise linear complex), as `cv_check` takes. The keywords after
+  `mo_plc` can come in any order; with none of them `plc_check` only
+  prints its report.
+
+- `mo_plc`: triangles that share their vertices (convert quads with
+  `grid2grid / quadtotri2`), with the cell attributes `itetclr0` (the
+  material on the side the normal points to) and `itetclr1` (the other
+  side), 0 for outside, as `extract / surfmesh` makes them. Without them
+  the materials are not checked. `mo_plc` is changed only by `patch`.
+- `lines`, mo_lines: the feature lines as a new mesh object of line cells
+  (replaced if it exists).
+- `corners`, mo_corners: the corners as a new mesh object of points.
+- `patch`, patch_name: the number of each triangle's patch, as a cell
+  attribute of `mo_plc`. It is made if it is not there. A whole-number
+  cell attribute that is there is written over, for example `itetclr`.
+- `sharp_angle`, angle: degrees, default 30. The surface has a feature
+  line where it turns by more than this.
+
+**What is checked.**
+
+1. *Geometry*: triangles of zero area; the same triangle twice; separate
+   vertices at the same place (closer than 1e-6 of the mean edge length:
+   the triangles do not share them, so the surface is open there);
+   vertices on no triangle.
+2. *Closed*: around every material, an even number of its triangles meets
+   at every edge. An edge where this fails is an open edge. Without
+   materials, an edge on an odd number of triangles is.
+3. *Materials*: going around an edge from one triangle to the next, both
+   must have the same material between them. This finds triangles whose
+   two materials are swapped, which leave everything closed. A material
+   with a negative volume is inside out. Without materials: two triangles
+   that share an edge must be turned the same way.
+
+The first three places of each problem are printed, and one PROBLEM line
+for each kind; a surface with none has `no problem found`. A problem is
+not an ERROR: LaGriT goes on. Triangles that cut through each other are
+not looked for.
+
+**What is found.**
+
+- A *feature edge* is an edge where the surface turns by more than
+  `sharp_angle`, or where the pair of materials changes, or that is not
+  on exactly two triangles.
+- A *patch* is a piece of the surface between feature edges: triangles
+  joined across all the other edges.
+- A *corner* is a vertex where one, or three or more feature edges meet;
+  or where two meet that lie between different patches; or where a
+  feature line bends by more than 30 degrees.
+- A *feature line* runs from corner to corner, or closes on itself (the
+  rim of a cylinder).
+
+`cv_check` uses the same feature edges and patches (at 30 degrees) for
+its local feature size.
+
+| mesh object | attribute | what it holds |
+|---|---|---|
+| `mo_lines` (cells) | `nfacets` | how many triangles meet there: 1 at an open end of the surface, 3 or more where materials meet |
+| | `id_line` | the number of the feature line |
+| | `min_angle` | the smallest angle between two neighboring triangles there, in degrees; 360 for a single triangle |
+| `mo_corners` (points) | `nlines` | how many feature edges meet there |
+
+With no feature line, `mo_lines` and `mo_corners` are empty, and
+`dump / avs` writes no file for them. The current mesh object stays
+current. A surface of 38,000 triangles takes about 0.2 s.
 
 Other places to look for modules that compute some standard mesh
   attributes include, [**QUALITY**](QUALITY.md), which
@@ -428,6 +498,92 @@ The figures and the example's input files are made by
 figures/make_cv_check_figure.py. The test suite test/suite/test_cv_check
 compares every face, ratio and volume with known answers and with a
 brute-force computation written independently.
+
+Three materials: a fault lifts the interface between materials 1 and 2
+by 0.25, and there is a block of material 3. The same surface is then
+checked with two mistakes in it: a triangle of the interface is missing,
+and the two materials of another are swapped.
+
+```
+ read / avs / surface.inp / mo_plc
+ compute / plc_check / mo_plc / lines, mo_lines / corners, mo_corners &
+   / patch, id_patch
+ dump / avs / lines.inp / mo_lines
+ dump / avs / corners.inp / mo_corners
+ dump / avs / patches.inp / mo_plc
+ read / avs / broken.inp / mo_broken
+ compute / plc_check / mo_broken
+ finish
+```
+
+LaGriT prints, for the good surface:
+
+```
+plc_check: the surface mo_plc
+  triangles: 740, vertices: 360, mean edge length 5.468E-01
+  geometry
+    triangles of zero area: 0
+    triangles that are there twice: 0
+    vertices at the same place as another: 0
+    vertices on no triangle: 0
+  edges
+    on two triangles: 1065, on one: 0, on three or more: 30
+    open edges: 0
+  materials
+    edges where the materials do not agree: 0
+    material   volume            open edges
+           1   1.35000000E+01           0
+           2   2.15000000E+01           0
+           3   1.00000000E+00           0
+  features, turns of more than  30.00 degrees
+    patches: 19, feature lines: 38 (150 edges), corners: 24
+    smallest angle between triangles at a feature line:  90.00 degrees
+      at  0.000000E+00  2.500000E-01  0.000000E+00, vertices 1 and 2
+  no problem found
+  mo_lines: 150 line cells, the feature edges
+  mo_corners: 24 points, the corners
+  mo_plc id_patch: 19 patches
+```
+
+and for the one with two mistakes:
+
+```
+plc_check: the surface mo_broken
+  triangles: 739, vertices: 360, mean edge length 5.468E-01
+  geometry
+    triangles of zero area: 0
+    triangles that are there twice: 0
+    vertices at the same place as another: 0
+    vertices on no triangle: 0
+  edges
+    on two triangles: 1062, on one: 3, on three or more: 30
+    open edges: 3
+      at  2.500000E-01  1.250000E+00  1.000000E+00, vertices 33 and 42
+      at  5.000000E-01  1.250000E+00  1.000000E+00, vertices 33 and 44
+      at  2.500000E-01  1.500000E+00  1.000000E+00, vertices 42 and 44
+  materials
+    edges where the materials do not agree: 3
+      at  3.250000E+00  1.500000E+00  1.250000E+00, vertices 232 and 280
+      at  3.250000E+00  1.250000E+00  1.250000E+00, vertices 232 and 277
+      at  3.500000E+00  1.250000E+00  1.250000E+00, vertices 277 and 280
+    material   volume            open edges
+           1   not closed               3
+           2   not closed               3
+           3   1.00000000E+00           0
+  features, turns of more than  30.00 degrees
+    patches: 19, feature lines: 42 (153 edges), corners: 27
+    smallest angle between triangles at a feature line:  90.00 degrees
+      at  0.000000E+00  2.500000E-01  0.000000E+00, vertices 1 and 2
+  PROBLEM: open edges
+  PROBLEM: materials that do not agree
+```
+
+![Left: the 19 patches, the feature lines and the 24 corners. Right: the interface with a triangle missing and a triangle with its materials swapped, the edges around them in red](figures/plc_check_example.svg)
+
+The figure and the input files are made by
+figures/make_plc_check_figure.py. The test suite test/suite/test_plc_check
+analyzes good and broken surfaces again with separate code and compares
+everything.
 
 See also the tutorial [Tet Mesh Graded by a Surface's Edge Lengths](../../tutorial/dfn_tet_grading/index.md), which uses `distance_field` in a poisson_disk h field.     
                                                                                                            

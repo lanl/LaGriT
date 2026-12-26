@@ -1,0 +1,813 @@
+!-----------------------------------------------------------------------
+! plc_check: the LaGriT command
+!
+!   compute / plc_check / mo_plc
+!           [/ lines, mo_lines] [/ corners, mo_corners]
+!           [/ patch, patch_name] [/ sharp_angle, angle]
+!
+! Checks a triangle surface with materials on its two sides (a PLC)
+! before anyone meshes from it, and finds its smooth patches, feature
+! lines and corners. The keywords can come in any order.
+!
+! mo_plc     triangles that share their vertices, with the cell
+!            attributes itetclr0 (the material on the side the normal
+!            points to) and itetclr1 (the other side), 0 outside, as
+!            extract / surfmesh makes them. Without them the materials
+!            are not checked.
+!
+! What is checked
+!   1. Closed: around every material, an even number of its triangles
+!      meets at every edge.
+!   2. Materials: going around an edge, two neighboring triangles have
+!      the same material between them; and no material is turned inside
+!      out (a negative volume). Without materials: two triangles that
+!      share an edge are turned the same way.
+!   3. Geometry: triangles of zero area, the same triangle twice,
+!      separate vertices at the same place, vertices on no triangle.
+!   Triangles that cut through each other are not looked for.
+!
+! What is found
+!   feature edge  an edge that is not on exactly two triangles, or
+!                 where the pair of materials changes, or where the
+!                 surface turns by more than angle (default 30 degrees)
+!   patch         triangles joined across the other edges
+!   corner        a vertex on feature edges that does not simply go on
+!                 along one line: one, or three or more feature edges
+!                 meet there, or two that lie between other patches, or
+!                 that bend by more than corner_bend (30 degrees)
+!   feature line  feature edges joined from corner to corner
+!
+! mo_lines    the feature edges as line cells, with the attributes
+!               nfacets    how many triangles meet there
+!               id_line    the number of its feature line
+!               min_angle  the smallest angle between two neighboring
+!                          triangles there, degrees (360: one triangle)
+! mo_corners  the corners as points, with the attribute
+!               nlines     how many feature edges meet there
+! patch       the cell attribute patch_name of mo_plc: the number of
+!             each triangle's patch. Without it mo_plc is not changed.
+!
+! Edges, patches and volumes: plc_surface_lg.f90, as for cv_check.
+!-----------------------------------------------------------------------
+subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
+   use plc_surface_lg, only: surface_t, surface_read, surface_edges, &
+                             surface_features, surface_volumes, root, &
+                             number_roots
+   use cv_check_lg, only: tree_t, tree_make, tree_near, tree_free
+   use dump_control_volume_lg, only: to_writloga
+   implicit none
+   integer :: nwds, ierror
+   integer :: imsgin(nwds), msgtype(nwds)
+   real*8 :: xmsgin(nwds)
+   character(len=*) :: cmsgin(nwds)
+
+   ! a feature line that bends by more than this has a corner there
+   real*8, parameter :: corner_bend = 30.0d0
+   ! two vertices closer than this x the mean edge length are at the
+   ! same place
+   real*8, parameter :: same_place = 1.0d-6
+   ! a triangle has no area if its height is under this x its longest
+   ! side
+   real*8, parameter :: flat = 1.0d-10
+   ! how many places of each kind of problem are printed
+   integer, parameter :: nshow = 3
+
+   type(surface_t) :: s
+   character(len=32) :: plc, lines, corners, patch, current
+   character(len=132) :: ln, why
+   real*8 :: angle, pi
+   ! per triangle: it has no area
+   logical, allocatable :: noarea(:)
+   ! per feature edge: the smallest angle there, the number of its
+   ! line; per corner: its vertex, how many feature edges meet there
+   real*8, allocatable :: amin(:)
+   integer, allocatable :: line(:), cvert(:), cnum(:)
+   integer :: nline, ncorner, nprob, i, ierr
+   logical :: quads
+   ! the kinds of problem found, nprob of them (each check adds its own)
+   character(len=48) :: problems(10)
+
+   ierror = 1
+   pi = acos(-1.0d0)
+
+   call read_command(ierr)
+   if (ierr /= 0) return
+   call surface_read(plc, s, why, quads)
+   if (why /= ' ') then
+      call fail(trim(why))
+      if (quads) call to_writloga('  quads: grid2grid / quadtotri2 first')
+      return
+   end if
+   call surface_edges(s)
+   call surface_features(s, angle)
+
+   ! the report, one part after another
+   nprob = 0
+   call to_writloga(' ')
+   call to_writloga('plc_check: the surface '//trim(plc))
+   write (ln, '(a,i0,a,i0,a,es10.3)') '  triangles: ', s%nf, &
+      ', vertices: ', s%nn, ', mean edge length', s%hmean
+   call to_writloga(ln)
+   call check_geometry()
+   call check_closed()
+   call check_materials()
+   call find_lines()
+   call report_features()
+   if (nprob == 0) call to_writloga('  no problem found')
+   do i = 1, nprob
+      call to_writloga('  PROBLEM: '//trim(problems(i)))
+   end do
+
+   if (lines /= ' ') call make_lines()
+   if (corners /= ' ') call make_corners()
+   if (patch /= ' ') call make_patch()
+   ierror = 0
+
+contains
+
+   subroutine fail(text)
+      character(len=*), intent(in) :: text
+      call to_writloga('ERROR compute / plc_check: '//text)
+   end subroutine fail
+
+   ! The command's words into plc, lines, corners, patch, angle (names
+   ! blank if not given).
+   subroutine read_command(ier)
+      integer, intent(out) :: ier
+      integer :: k, e
+      character(len=32) :: key, name
+      ier = 1
+      lines = ' '
+      corners = ' '
+      patch = ' '
+      angle = 30.0d0
+      if (nwds < 3) then
+         call fail('mo_plc is needed:')
+         call to_writloga('  compute / plc_check / mo_plc '// &
+                          '[/ lines, mo_lines]')
+         call to_writloga('          [/ corners, mo_corners] '// &
+                          '[/ patch, patch_name]')
+         call to_writloga('          [/ sharp_angle, angle]')
+         return
+      end if
+      if (msgtype(3) /= 3) then
+         call fail('mo_plc must be a mesh object name')
+         return
+      end if
+      call cmo_get_name(current, e)
+      plc = cmsgin(3)
+      k = 4
+      do while (k <= nwds)
+         if (msgtype(k) /= 3) then
+            call fail('a number where a keyword should be')
+            return
+         end if
+         key = cmsgin(k)
+         select case (key)
+         case ('lines', 'corners', 'patch')
+            ! a name follows
+            name = ' '
+            if (k < nwds) then
+               if (msgtype(k + 1) == 3) name = cmsgin(k + 1)
+            end if
+            if (name == ' ') then
+               call fail(trim(key)//' needs a name')
+               return
+            end if
+            if (key == 'lines') lines = name
+            if (key == 'corners') corners = name
+            if (key == 'patch') patch = name
+         case ('sharp_angle')
+            angle = 0.0d0
+            if (k < nwds) then
+               if (msgtype(k + 1) == 1) angle = dble(imsgin(k + 1))
+               if (msgtype(k + 1) == 2) angle = xmsgin(k + 1)
+            end if
+            if (angle <= 0.0d0 .or. angle >= 180.0d0) then
+               call fail('sharp_angle needs degrees, over 0 and under 180')
+               return
+            end if
+         case default
+            call fail('not an option: '//trim(key))
+            return
+         end select
+         k = k + 2
+      end do
+      call cmo_exist(plc, e)
+      if (e /= 0) then
+         call fail('no mesh object '//trim(plc))
+         return
+      end if
+      if (lines == plc .or. corners == plc) then
+         call fail('lines or corners would replace '//trim(plc))
+         return
+      end if
+      if (lines /= ' ' .and. lines == corners) then
+         call fail('lines and corners need two names')
+         return
+      end if
+      if (patch /= ' ') then
+         call patch_name_ok(e)
+         if (e /= 0) return
+      end if
+      ier = 0
+   end subroutine read_command
+
+   ! patch may be a new attribute of mo_plc, or one of whole numbers
+   ! per cell that is there already, but not one the mesh object needs.
+   subroutine patch_name_ok(ier)
+      integer, intent(out) :: ier
+      integer :: ind, e
+      character(len=32) :: ctype, crank, clen, cinter, cpers, cio
+      ier = 1
+      select case (patch)
+      case ('itettyp', 'itetoff', 'jtetoff', 'itet', 'jtet', &
+            'itetclr0', 'itetclr1')
+         call fail('patch would write over '//trim(patch))
+         return
+      end select
+      call cmo_get_attparam(patch, plc, ind, ctype, crank, clen, &
+                            cinter, cpers, cio, e)
+      if (e == 0) then
+         if (ctype /= 'VINT' .or. crank /= 'scalar' .or. &
+             clen /= 'nelements') then
+            call fail(trim(patch)//' is there already, and is not '// &
+                      'whole numbers per cell')
+            return
+         end if
+      end if
+      ier = 0
+   end subroutine patch_name_ok
+
+   ! ---- the parts of the report
+
+   ! One more kind of problem, for the end of the report.
+   subroutine problem(text)
+      character(len=*), intent(in) :: text
+      nprob = nprob + 1
+      problems(nprob) = text
+   end subroutine problem
+
+   ! "  text: n"
+   subroutine count_line(text, n)
+      character(len=*), intent(in) :: text
+      integer, intent(in) :: n
+      write (ln, '(4x,a,a,i0)') text, ': ', n
+      call to_writloga(ln)
+   end subroutine count_line
+
+   ! "      at x y z, text a b": one place
+   subroutine place(p, text, a, b)
+      real*8, intent(in) :: p(3)
+      character(len=*), intent(in) :: text
+      integer, intent(in) :: a, b
+      if (b > 0) then
+         write (ln, '(6x,a,3es14.6,a,i0,a,i0)') 'at', p, ', '//text// &
+            ' ', a, ' and ', b
+      else
+         write (ln, '(6x,a,3es14.6,a,i0)') 'at', p, ', '//text//' ', a
+      end if
+      call to_writloga(ln)
+   end subroutine place
+
+   ! the middle of edge k
+   function middle(k) result(p)
+      integer, intent(in) :: k
+      real*8 :: p(3)
+      p = 0.5d0*(point(s%ev(1, k)) + point(s%ev(2, k)))
+   end function middle
+
+   ! vertex v
+   function point(v) result(p)
+      integer, intent(in) :: v
+      real*8 :: p(3)
+      p = [s%x(v), s%y(v), s%z(v)]
+   end function point
+
+   ! 3. Triangles of zero area (noarea), the same triangle twice,
+   ! vertices at the same place, vertices on no triangle.
+   subroutine check_geometry()
+      integer :: j, k, q, r, n, t, w, nz, nd, ns, nu, bad(nshow)
+      integer :: other(nshow)
+      real*8 :: a(3), b(3), c(3), side, d
+      logical, allocatable :: used(:)
+      integer, allocatable :: vtx(:, :), id(:), skip(:)
+      type(tree_t) :: t1
+      call to_writloga('  geometry')
+
+      ! the height over the longest side against that side
+      allocate (noarea(s%nf))
+      nz = 0
+      do j = 1, s%nf
+         a = point(s%tri(2, j)) - point(s%tri(1, j))
+         b = point(s%tri(3, j)) - point(s%tri(1, j))
+         c = b - a
+         side = max(sum(a*a), sum(b*b), sum(c*c))
+         noarea(j) = norm2(cross(a, b)) <= flat*side
+         if (.not. noarea(j)) cycle
+         nz = nz + 1
+         if (nz <= nshow) bad(nz) = j
+      end do
+      call count_line('triangles of zero area', nz)
+      do j = 1, min(nz, nshow)
+         call place(point(s%tri(1, bad(j))), 'triangle', bad(j), 0)
+      end do
+      if (nz > 0) call problem('triangles of zero area')
+
+      ! the same three vertices again: found at the edge of the two
+      ! smaller ones, where the third is the same
+      nd = 0
+      do k = 1, s%ne
+         do q = s%eoff(k) + 2, s%eoff(k + 1)
+            w = third(k, s%etri(q))
+            if (w <= s%ev(2, k)) cycle
+            do r = s%eoff(k) + 1, q - 1
+               t = s%etri(r)
+               if (third(k, t) /= w .or. t == s%etri(q)) cycle
+               nd = nd + 1
+               if (nd <= nshow) then
+                  bad(nd) = t
+                  other(nd) = s%etri(q)
+               end if
+               exit
+            end do
+         end do
+      end do
+      call count_line('triangles that are there twice', nd)
+      do j = 1, min(nd, nshow)
+         call place(point(s%tri(1, bad(j))), 'triangles', bad(j), &
+                    other(j))
+      end do
+      if (nd > 0) call problem('triangles that are there twice')
+
+      ! vertices on a triangle, and those on none
+      allocate (used(s%nn))
+      used = .false.
+      do j = 1, s%nf
+         used(s%tri(:, j)) = .true.
+      end do
+
+      ! the nearest other vertex of every used vertex, if it is at the
+      ! same place (a k-D tree of the vertices, its own left out)
+      allocate (vtx(3, s%nn), id(s%nn), skip(s%nn))
+      n = 0
+      do j = 1, s%nn
+         if (.not. used(j)) cycle
+         n = n + 1
+         vtx(:, n) = j
+         id(n) = n
+      end do
+      call tree_make(s%x, s%y, s%z, vtx(:, 1:n), id(1:n), t1, ierr)
+      skip = 0
+      ns = 0
+      do j = 1, n
+         skip(j) = j
+         call tree_near(t1, point(vtx(1, j)), skip, j, &
+                        same_place*s%hmean, d, t)
+         if (t == 0) cycle
+         ns = ns + 1
+         if (ns > nshow) cycle
+         bad(ns) = vtx(1, j)
+         other(ns) = vtx(1, t)
+      end do
+      call tree_free(t1)
+      call count_line('vertices at the same place as another', ns)
+      do j = 1, min(ns, nshow)
+         call place(point(bad(j)), 'vertices', bad(j), other(j))
+      end do
+      if (ns > 0) call problem('separate vertices at the same place')
+
+      nu = count(.not. used)
+      call count_line('vertices on no triangle', nu)
+      if (nu > 0) call problem('vertices on no triangle')
+   end subroutine check_geometry
+
+   ! the vertex of triangle t that is not on edge k
+   integer function third(k, t)
+      integer, intent(in) :: k, t
+      third = sum(s%tri(:, t)) - s%ev(1, k) - s%ev(2, k)
+   end function third
+
+   function cross(u, v) result(w)
+      real*8, intent(in) :: u(3), v(3)
+      real*8 :: w(3)
+      w = [u(2)*v(3) - u(3)*v(2), u(3)*v(1) - u(1)*v(3), &
+           u(1)*v(2) - u(2)*v(1)]
+   end function cross
+
+   ! 1. How many triangles meet at the edges, and where the triangles
+   ! around a material (without materials: the surface) do not close.
+   subroutine check_closed()
+      integer :: k, m, n1, n2, n3, no
+      n1 = 0
+      n2 = 0
+      n3 = 0
+      do k = 1, s%ne
+         m = s%eoff(k + 1) - s%eoff(k)
+         if (m == 1) n1 = n1 + 1
+         if (m == 2) n2 = n2 + 1
+         if (m > 2) n3 = n3 + 1
+      end do
+      call to_writloga('  edges')
+      write (ln, '(4x,a,i0,a,i0,a,i0)') 'on two triangles: ', n2, &
+         ', on one: ', n1, ', on three or more: ', n3
+      call to_writloga(ln)
+      no = count(s%eopen)
+      call count_line('open edges', no)
+      m = 0
+      do k = 1, s%ne
+         if (m == nshow) exit
+         if (.not. s%eopen(k)) cycle
+         m = m + 1
+         call place(middle(k), 'vertices', s%ev(1, k), s%ev(2, k))
+      end do
+      if (no > 0) call problem('open edges')
+   end subroutine check_closed
+
+   ! 2. The materials around every closed edge, and the volumes; without
+   ! materials, whether the triangles are turned the same way.
+   subroutine check_materials()
+      integer :: k, m, n, q, mx, bad(nshow)
+      real*8 :: small
+      logical :: ok
+      logical, allocatable :: there(:)
+      real*8, allocatable :: vol(:)
+      n = 0
+      if (.not. s%labels) then
+         call to_writloga('  materials: '//trim(plc)//' has no '// &
+                          'itetclr0 and itetclr1: not checked')
+         do k = 1, s%ne
+            q = s%eoff(k)
+            if (s%eoff(k + 1) - q /= 2) cycle
+            if (s%edir(q + 1) /= s%edir(q + 2)) cycle
+            n = n + 1
+            if (n <= nshow) bad(n) = k
+         end do
+         call count_line('edges whose two triangles are turned '// &
+                         'against each other', n)
+         do m = 1, min(n, nshow)
+            call place(middle(bad(m)), 'vertices', s%ev(1, bad(m)), &
+                       s%ev(2, bad(m)))
+         end do
+         if (n > 0) call problem('triangles turned both ways')
+         return
+      end if
+
+      call to_writloga('  materials')
+      do k = 1, s%ne
+         if (s%eopen(k) .or. s%eoff(k + 1) - s%eoff(k) < 2) cycle
+         call around(k, small, ok)
+         if (ok) cycle
+         n = n + 1
+         if (n <= nshow) bad(n) = k
+      end do
+      call count_line('edges where the materials do not agree', n)
+      do m = 1, min(n, nshow)
+         call place(middle(bad(m)), 'vertices', s%ev(1, bad(m)), &
+                    s%ev(2, bad(m)))
+      end do
+      if (n > 0) call problem('materials that do not agree')
+
+      mx = ubound(s%nopen, 1)
+      allocate (vol(0:mx), there(0:mx))
+      call surface_volumes(s, vol)
+      there = .false.
+      do k = 1, s%nf
+         if (s%c0(k) > 0) there(s%c0(k)) = .true.
+         if (s%c1(k) > 0) there(s%c1(k)) = .true.
+      end do
+      call to_writloga('    material   volume            open edges')
+      n = 0
+      do m = 1, mx
+         if (.not. there(m)) cycle
+         if (s%nopen(m) > 0) then
+            write (ln, '(i12,3x,a,i12)') m, 'not closed    ', s%nopen(m)
+         else if (vol(m) < 0.0d0) then
+            write (ln, '(i12,2x,es15.8,i12,a)') m, vol(m), 0, &
+               '   inside out'
+            n = n + 1
+         else
+            write (ln, '(i12,2x,es15.8,i12)') m, vol(m), 0
+         end if
+         call to_writloga(ln)
+      end do
+      if (n > 0) call problem('materials turned inside out')
+   end subroutine check_materials
+
+   ! Around edge k, from its first vertex to its second: the triangles
+   ! sorted by their angle. small: the smallest angle between two
+   ! neighbors, degrees (360 for one triangle). ok: neighbors agree on
+   ! the material between them (true where that cannot be said: a
+   ! triangle of zero area, or two on top of each other).
+   subroutine around(k, small, ok)
+      integer, intent(in) :: k
+      real*8, intent(out) :: small
+      logical, intent(out) :: ok
+      real*8 :: d(3), x(3), y(3), r(3), t(3), o(3), gap, an
+      real*8, allocatable :: ang(:)
+      integer, allocatable :: ahead(:), behind(:)
+      integer :: n, j, q, i1, m1, m2
+      logical :: known
+      n = s%eoff(k + 1) - s%eoff(k)
+      allocate (ang(n), ahead(n), behind(n))
+      ! axes across the edge: x, y and the edge's direction d are
+      ! right-handed, so angles grow counterclockwise around d
+      o = point(s%ev(1, k))
+      d = point(s%ev(2, k)) - o
+      d = d/max(norm2(d), tiny(1.0d0))
+      t = [1.0d0, 0.0d0, 0.0d0]
+      if (abs(d(1)) >= 0.9d0) t = [0.0d0, 1.0d0, 0.0d0]
+      x = cross(d, t)
+      x = x/max(norm2(x), tiny(1.0d0))
+      y = cross(d, x)
+      known = .true.
+      do j = 1, n
+         q = s%eoff(k) + j
+         if (noarea(s%etri(q))) known = .false.
+         r = point(third(k, s%etri(q))) - o
+         an = atan2(dot_product(r, y), dot_product(r, x))
+         ! a triangle that runs along the edge has its normal ahead,
+         ! counterclockwise; one that runs backward, behind
+         m1 = s%c0(s%etri(q))
+         m2 = s%c1(s%etri(q))
+         if (s%edir(q) < 0) then
+            m1 = s%c1(s%etri(q))
+            m2 = s%c0(s%etri(q))
+         end if
+         ! into its place in the sorted list
+         i1 = j
+         do while (i1 > 1)
+            if (ang(i1 - 1) <= an) exit
+            ang(i1) = ang(i1 - 1)
+            ahead(i1) = ahead(i1 - 1)
+            behind(i1) = behind(i1 - 1)
+            i1 = i1 - 1
+         end do
+         ang(i1) = an
+         ahead(i1) = m1
+         behind(i1) = m2
+      end do
+      small = 360.0d0
+      ok = .true.
+      do j = 1, n
+         i1 = mod(j, n) + 1
+         gap = ang(i1) - ang(j)
+         if (j == n) gap = gap + 2.0d0*pi
+         small = min(small, gap*180.0d0/pi)
+         if (gap < 1.0d-9) known = .false.
+         if (n > 1 .and. ahead(j) /= behind(i1)) ok = .false.
+      end do
+      if (.not. known) ok = .true.
+   end subroutine around
+
+   ! line, nline, cvert, cnum, ncorner, amin: the feature edges at each
+   ! vertex; two that go on between the same patches without a sharp
+   ! bend are one line; every other vertex on a feature edge is a
+   ! corner.
+   subroutine find_lines()
+      integer, allocatable :: off(:), at(:), lst(:), pa(:)
+      integer :: n, e, a, v, m, r1, r2
+      real*8 :: cb
+      logical :: ok
+      n = s%nedge
+      cb = cos(corner_bend*pi/180.0d0) - 1.0d-10
+      allocate (amin(n), line(n), pa(n), off(s%nn + 1), lst(2*n), &
+                cvert(2*n), cnum(2*n))
+      off = 0
+      do e = 1, n
+         pa(e) = e
+         call around(s%fedge(e), amin(e), ok)
+         do a = 1, 2
+            v = s%edge(a, e)
+            off(v + 1) = off(v + 1) + 1
+         end do
+      end do
+      do v = 1, s%nn
+         off(v + 1) = off(v + 1) + off(v)
+      end do
+      at = off
+      do e = 1, n
+         do a = 1, 2
+            v = s%edge(a, e)
+            at(v) = at(v) + 1
+            lst(at(v)) = e
+         end do
+      end do
+      ncorner = 0
+      do v = 1, s%nn
+         m = off(v + 1) - off(v)
+         if (m == 0) cycle
+         ok = m == 2
+         if (ok) ok = goes_on(lst(off(v) + 1), lst(off(v) + 2), v, cb)
+         if (ok) then
+            r1 = root(pa, lst(off(v) + 1))
+            r2 = root(pa, lst(off(v) + 2))
+            if (r1 /= r2) pa(r1) = r2
+         else
+            ncorner = ncorner + 1
+            cvert(ncorner) = v
+            cnum(ncorner) = m
+         end if
+      end do
+      call number_roots(pa, line, nline)
+   end subroutine find_lines
+
+   ! The feature edges e and f go on as one line at vertex v: about the
+   ! same direction (cb: the cosine of the largest bend), and the same
+   ! patches on both.
+   logical function goes_on(e, f, v, cb)
+      integer, intent(in) :: e, f, v
+      real*8, intent(in) :: cb
+      real*8 :: a(3), b(3)
+      a = point(v) - point(sum(s%edge(:, e)) - v)
+      b = point(sum(s%edge(:, f)) - v) - point(v)
+      goes_on = dot_product(a, b) >= cb*norm2(a)*norm2(b)
+      if (goes_on) goes_on = same_patches(s%fedge(e), s%fedge(f))
+   end function goes_on
+
+   ! Edges j and k lie between the same patches, each as many times.
+   logical function same_patches(j, k)
+      integer, intent(in) :: j, k
+      integer :: n, q, p
+      n = s%eoff(j + 1) - s%eoff(j)
+      same_patches = s%eoff(k + 1) - s%eoff(k) == n
+      if (.not. same_patches) return
+      do q = 1, n
+         p = s%patch(s%etri(s%eoff(j) + q))
+         if (count(s%patch(s%etri(s%eoff(j) + 1:s%eoff(j) + n)) == p) &
+             /= count(s%patch(s%etri(s%eoff(k) + 1:s%eoff(k) + n)) &
+                      == p)) same_patches = .false.
+      end do
+   end function same_patches
+
+   ! How many patches, lines and corners, and the smallest angle.
+   subroutine report_features()
+      integer :: k
+      write (ln, '(a,f7.2,a)') '  features, turns of more than', angle, &
+         ' degrees'
+      call to_writloga(ln)
+      write (ln, '(4x,a,i0,a,i0,a,i0,a,i0)') 'patches: ', s%npatch, &
+         ', feature lines: ', nline, ' (', s%nedge, &
+         ' edges), corners: ', ncorner
+      call to_writloga(ln)
+      if (s%nedge == 0) return
+      k = minloc(amin, 1)
+      write (ln, '(4x,a,f7.2,a)') 'smallest angle between triangles '// &
+         'at a feature line:', amin(k), ' degrees'
+      call to_writloga(ln)
+      call place(middle(s%fedge(k)), 'vertices', s%edge(1, k), &
+                 s%edge(2, k))
+   end subroutine report_features
+
+   ! ---- the mesh objects
+
+   ! A new mesh object of nv vertices and nc cells (replaced if there),
+   ! of LaGriT's cell type kind; it becomes the current one.
+   subroutine new_object(name, kind, nv, nc)
+      character(len=*), intent(in) :: name, kind
+      integer, intent(in) :: nv, nc
+      integer :: e
+      call cmo_exist(name, e)
+      if (e == 0) call dotask('cmo/delete/'//trim(name)//' ; finish', e)
+      call dotask('cmo/create/'//trim(name)//'///'//kind// &
+                  ' ; finish', e)
+      call cmo_set_info('nnodes', name, nv, 1, 1, e)
+      call cmo_set_info('nelements', name, nc, 1, 1, e)
+      call cmo_newlen(name, e)
+   end subroutine new_object
+
+   ! an attribute for the mesh object name
+   subroutine add(name, what, kind, length)
+      character(len=*), intent(in) :: name, what, kind, length
+      integer :: e
+      call dotask('cmo/addatt/'//trim(name)//'/'//trim(what)//'/'// &
+                  kind//'/scalar/'//length// &
+                  '/linear/permanent/ /0 ; finish', e)
+   end subroutine add
+
+   ! the mesh object that was current before is again
+   subroutine put_back()
+      integer :: e
+      call dotask('cmo/select/'//trim(current)//' ; finish', e)
+   end subroutine put_back
+
+   ! mo_lines: the feature edges as line cells; only their vertices
+   subroutine make_lines()
+      pointer (ipx, xl), (ipy, yl), (ipz, zl), (ipi, imtl)
+      pointer (ipt, itet), (ipo, itetoff), (ipj, jtetoff)
+      pointer (ipk, itettyp), (ipc, itetclr)
+      pointer (ipn, nfacets), (ipl, idline), (ipa, angl)
+      real*8 :: xl(*), yl(*), zl(*), angl(*)
+      integer :: imtl(*), itet(*), itetoff(*), jtetoff(*), itettyp(*), &
+                 itetclr(*), nfacets(*), idline(*)
+      integer, allocatable :: new(:)
+      integer :: e, a, v, nv, ilen, ityp, ier
+      ! the vertices on feature edges, numbered in mo_plc's order
+      allocate (new(s%nn))
+      new = 0
+      do e = 1, s%nedge
+         new(s%edge(:, e)) = 1
+      end do
+      nv = 0
+      do v = 1, s%nn
+         if (new(v) == 0) cycle
+         nv = nv + 1
+         new(v) = nv
+      end do
+      call hf_quiet(1_8)
+      call new_object(lines, 'line', nv, s%nedge)
+      call add(lines, 'nfacets', 'VINT', 'nelements')
+      call add(lines, 'id_line', 'VINT', 'nelements')
+      call add(lines, 'min_angle', 'VDOUBLE', 'nelements')
+      ! the pointers after every addatt (attributes may move memory)
+      call cmo_get_info('xic', lines, ipx, ilen, ityp, ier)
+      call cmo_get_info('yic', lines, ipy, ilen, ityp, ier)
+      call cmo_get_info('zic', lines, ipz, ilen, ityp, ier)
+      call cmo_get_info('imt1', lines, ipi, ilen, ityp, ier)
+      call cmo_get_info('itet', lines, ipt, ilen, ityp, ier)
+      call cmo_get_info('itetoff', lines, ipo, ilen, ityp, ier)
+      call cmo_get_info('jtetoff', lines, ipj, ilen, ityp, ier)
+      call cmo_get_info('itettyp', lines, ipk, ilen, ityp, ier)
+      call cmo_get_info('itetclr', lines, ipc, ilen, ityp, ier)
+      call cmo_get_info('nfacets', lines, ipn, ilen, ityp, ier)
+      call cmo_get_info('id_line', lines, ipl, ilen, ityp, ier)
+      call cmo_get_info('min_angle', lines, ipa, ilen, ityp, ier)
+      do v = 1, s%nn
+         if (new(v) == 0) cycle
+         xl(new(v)) = s%x(v)
+         yl(new(v)) = s%y(v)
+         zl(new(v)) = s%z(v)
+         imtl(new(v)) = 1
+      end do
+      do e = 1, s%nedge
+         ! cell type 2 is a line (local_element.h, ifelmlin)
+         itettyp(e) = 2
+         itetoff(e) = 2*(e - 1)
+         jtetoff(e) = 2*(e - 1)
+         do a = 1, 2
+            itet(2*(e - 1) + a) = new(s%edge(a, e))
+         end do
+         itetclr(e) = 1
+         v = s%fedge(e)
+         nfacets(e) = s%eoff(v + 1) - s%eoff(v)
+         idline(e) = line(e)
+         angl(e) = amin(e)
+      end do
+      if (s%nedge > 0) call geniee_cmo(lines)
+      call put_back()
+      call hf_quiet(0_8)
+      write (ln, '(a,i0,a)') '  '//trim(lines)//': ', s%nedge, &
+         ' line cells, the feature edges'
+      call to_writloga(ln)
+   end subroutine make_lines
+
+   ! mo_corners: the corners as points
+   subroutine make_corners()
+      pointer (ipx, xc), (ipy, yc), (ipz, zc), (ipi, imtc), (ipn, nl)
+      real*8 :: xc(*), yc(*), zc(*)
+      integer :: imtc(*), nl(*)
+      integer :: j, ilen, ityp, ier
+      call hf_quiet(1_8)
+      call new_object(corners, 'tet', ncorner, 0)
+      call add(corners, 'nlines', 'VINT', 'nnodes')
+      call cmo_get_info('xic', corners, ipx, ilen, ityp, ier)
+      call cmo_get_info('yic', corners, ipy, ilen, ityp, ier)
+      call cmo_get_info('zic', corners, ipz, ilen, ityp, ier)
+      call cmo_get_info('imt1', corners, ipi, ilen, ityp, ier)
+      call cmo_get_info('nlines', corners, ipn, ilen, ityp, ier)
+      do j = 1, ncorner
+         xc(j) = s%x(cvert(j))
+         yc(j) = s%y(cvert(j))
+         zc(j) = s%z(cvert(j))
+         imtc(j) = 1
+         nl(j) = cnum(j)
+      end do
+      call put_back()
+      call hf_quiet(0_8)
+      write (ln, '(a,i0,a)') '  '//trim(corners)//': ', ncorner, &
+         ' points, the corners'
+      call to_writloga(ln)
+   end subroutine make_corners
+
+   ! the cell attribute patch of mo_plc
+   subroutine make_patch()
+      pointer (ipp, idp)
+      integer :: idp(*)
+      integer :: ilen, ityp, ind, ier
+      character(len=32) :: ctype, crank, clen, cinter, cpers, cio
+      call hf_quiet(1_8)
+      call cmo_get_attparam(patch, plc, ind, ctype, crank, clen, &
+                            cinter, cpers, cio, ier)
+      if (ier /= 0) call add(plc, patch, 'VINT', 'nelements')
+      call put_back()
+      call hf_quiet(0_8)
+      call cmo_get_info(patch, plc, ipp, ilen, ityp, ier)
+      do i = 1, s%nf
+         idp(i) = s%patch(i)
+      end do
+      write (ln, '(a,i0,a)') '  '//trim(plc)//' '//trim(patch)//': ', &
+         s%npatch, ' patches'
+      call to_writloga(ln)
+   end subroutine make_patch
+
+end subroutine plc_check
