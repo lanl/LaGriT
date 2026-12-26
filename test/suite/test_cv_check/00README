@@ -1,0 +1,53 @@
+test_cv_check -- compute / cv_check (Dec 2026)
+=======================================================================
+
+QUICK START
+
+  sh run_cv_check_tests.sh [path-to-lagrit]     10 decks, about 6 s
+  open summary.html
+
+WHAT IT TESTS
+
+  compute / cv_check / mo_mesh / mo_plc
+          / [exclude, imt_id_ghost ...] / [bad_faces, mo_bad, threshold]
+  measures how far the faces of the control volumes between two
+  materials lie from the input surface mo_plc: over the size of the
+  cell, and over the local feature size of the surface. It compares each
+  material's volume with the surface's, and saves the bad faces as a
+  mesh object of points.
+
+  cc01, cc02, cc03   flat layers, a closed box, a cube with ghosts:
+                     the answers are known
+  cc04, cc05, cc10   a sphere from mirrored vertices; a fault and a
+                     block; a slanted spike above a sheet: every face
+                     is compared with the checker's own computation
+  cc06               cc05 at UTM coordinates
+  cc07               triangles turned over; no materials
+  cc08               the options in any order; nothing else changed
+  cc09               the ERRORs
+  cases.txt says more about each.
+
+WHAT IS CHECKED (check_cv_check.py)
+
+  LaGriT finished, with no ERROR but cc09's. For cc04, cc05 and cc10
+  the checker reads the dual faces and the volumes that
+  dump / control_volume writes, and works out everything else by brute
+  force (cvlib.py): each corner's distance to every triangle, the
+  surface's patches and feature lines, which of them count at each
+  vertex, the feature size, both ratios. It must find the same faces as
+  mo_bad (threshold 0: all of them), with the same center, distance,
+  ratios and zero_area to 1e-7, and the same counts, shares, worst and
+  volumes as the report to its printed digits. The medial balls are
+  LaGriT's own (compute / medial_axis, tested in test_medial_axis).
+
+  When the suite was written, 15 mistakes were put into
+  src/cv_check_lg.f90 one at a time (a rule of the feature size left
+  out, the smaller cell, a ghost's cell counted, the volumes' sides
+  swapped, ...): each made at least one case fail.
+
+FILES
+
+  make_cv_check.py   writes the decks and the meshes they read (work/)
+  check_cv_check.py  the checks, the pictures (logs/*.svg), summary.html
+  cvlib.py           the shapes, the distances and the rule
+  cases.txt          what each case does

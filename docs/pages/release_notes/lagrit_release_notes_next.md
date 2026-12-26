@@ -8,6 +8,19 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
 ### New capabilities
 
+- **compute / cv_check:** how well the control volumes of a tet mesh
+  follow the input surface they were made for. For every control-volume
+  face between two materials (or a material and an excluded ghost), the
+  largest distance of its corners from the surface, over the size of its
+  cell and over the surface's local feature size (geometry only: the
+  thickness from compute / medial_axis, and the distance to other parts
+  of the surface). It reports how many faces are beyond 5% and 10% and
+  the worst, without and with the faces of zero area, the same per pair
+  of materials, and each material's volume against the surface's.
+  `bad_faces, mo_bad [, threshold]` makes the bad faces a mesh object of
+  points with their ratios as attributes. See
+  [COMPUTE](../docs/commands/COMPUTE.md). New suite test_cv_check.
+
 - **compute / medial_axis:** for every vertex of a line mesh (2D) or a
   triangle surface (3D), the largest ball tangent there that holds no
   part of the surface. The ball centers become a new mesh object of
@@ -436,6 +449,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-11-29 | | GitHub checks: the Linux jobs drop the runner's packages.microsoft.com apt source before apt-get update (it failed a job with 403 on Nov 26) |
 | 2026-11-26 | | icharlnf, icharln: no read past the end of a word that fills its length (valgrind) |
 | 2026-11-24 | | exclude: refused when the excluded materials do not surround the model (exclude_force); pieces of the faces shared with them, each closed |
+| 2026-12-26 | | compute / cv_check: the control volumes against the input surface, conformity and volumes; bad_faces; suite test_cv_check |
 | 2026-11-23 | #349 | compute / medial_axis: the medial axis and thickness of a surface; suite test_medial_axis |
 | 2026-11-25 | | dump / coord and dump / fehm: the elem list of a quad mesh (GitHub #289); a WARNING when no elem list is written |
 | 2026-11-25 | #364 | createpts / poisson_disk / 3d_box: face_lattice adaptive, the box faces follow h (the default with h_lookup octree and a control file); face_lattice uniform for the old lattice |

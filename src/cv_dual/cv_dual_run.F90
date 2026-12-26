@@ -61,6 +61,8 @@ module cv_dual_run
              log_options, want_vertex_stats, vertex_stats
    public :: want_ghost_faces, nghost_face, ghost_face_v, &
              ghost_face_vec
+   public :: want_cv_faces, cvf_n, cvf_i, cvf_j, cvf_off, cvf_conn, &
+             cvf_xyz, cvf_vol, cvf_zero
 
    ! For LaGriT's dump / fehm ... / exclude: with want_ghost_faces set
    ! and exclude given, exclude_reduce lists every face between a kept
@@ -84,6 +86,22 @@ module cv_dual_run
    !    9, 10  shortest, longest d(ij)
    ! A vertex with no such connection: all 0. The vertex numbers are
    ! stored as reals (exact). Ties: the first connection found.
+   ! For LaGriT's compute / cv_check: with want_cv_faces set, run_mesh
+   ! lists the interface faces of the control volumes: the faces
+   ! between two vertices of different imt1, at least one of them not
+   ! excluded (exactly the faces of the ParaView file; cvf_zero(k):
+   ! face k has zero area, by the zero_tol test). Face k, of
+   ! cvf_n, lies between vertices cvf_i(k) and cvf_j(k) (cvf_i never
+   ! excluded); its corners are cvf_xyz(:, cvf_conn(q)), q from
+   ! cvf_off(k) + 1 to cvf_off(k + 1). cvf_vol: every vertex's volume.
+   ! The caller sets want_cv_faces back to .false. and deallocates.
+   logical, save :: want_cv_faces = .false.
+   integer(ik), save :: cvf_n = 0
+   logical, allocatable, save :: cvf_zero(:)
+   integer(ik), allocatable, save :: cvf_i(:), cvf_j(:), cvf_off(:), &
+                                     cvf_conn(:)
+   real(rk), allocatable, save :: cvf_xyz(:, :), cvf_vol(:)
+
    logical, save :: want_vertex_stats = .false.
    real(rk), allocatable, save :: vertex_stats(:, :)
 
@@ -362,6 +380,7 @@ contains
       ! per-vertex extremes of the connections, for dump /
       ! control_volume's ccoef_* attributes
       if (want_vertex_stats) call vertex_stats_fill()
+      if (want_cv_faces) call cv_faces_fill()
 
       ! the boundary vector areas: the outside_area file, the caller
       if (len_trim(opt%outside_area) > 0 .or. present(barea)) then
@@ -762,6 +781,78 @@ contains
          end do
          deallocate (seen)
       end subroutine vertex_stats_fill
+
+      ! want_cv_faces (see the module's header): the cells of the
+      ! vertices with an interface face are built as for ParaView, and
+      ! their faces between different materials kept.
+      subroutine cv_faces_fill()
+         type(vtu_grid_t) :: gc, gf
+         logical, allocatable :: sel(:), kept(:), use(:), flat(:)
+         integer(ik) :: i, j, kk, k, n, nq, a, b
+         allocate (sel(m%nnodes), kept(m%nnodes))
+         do i = 1, m%nnodes
+            kept(i) = .not. any(opt%exclude(1:opt%nexclude) == &
+                                int(m%imt1(i)))
+         end do
+         sel = .false.
+         do i = 1, m%nnodes
+            do kk = iedge_off(i), iedge_off(i + 1) - 1
+               j = jedge(kk)
+               if (m%imt1(i) == m%imt1(j)) cycle
+               if (kept(i)) sel(i) = .true.
+               if (kept(j)) sel(j) = .true.
+            end do
+         end do
+         call build_cells(m, pol, iedge_off, jedge, area, vol, zero, &
+                          sel, gc, gf)
+         ! gf: every face of those cells once, its two vertices in the
+         ! first two cell data (vertex_i, vertex_j)
+         n = 0
+         nq = 0
+         ! use(k): face k is listed; flat(k): it has zero area
+         allocate (use(gf%nc), flat(gf%nc))
+         use = .false.
+         flat = .false.
+         do k = 1, gf%nc
+            i = gf%cdata(1)%i(k)
+            j = gf%cdata(2)%i(k)
+            if (m%imt1(i) == m%imt1(j)) cycle
+            ! their edge is filed under its smaller vertex
+            a = min(i, j)
+            b = max(i, j)
+            do kk = iedge_off(a), iedge_off(a + 1) - 1
+               if (jedge(kk) == b) exit
+            end do
+            if (kk < iedge_off(a + 1)) flat(k) = zero(kk)
+            use(k) = .true.
+            n = n + 1
+            a = 0
+            if (k > 1) a = gf%off(k - 1)
+            nq = nq + gf%off(k) - a
+         end do
+         if (allocated(cvf_i)) deallocate (cvf_i, cvf_j, cvf_off, &
+                                           cvf_conn, cvf_xyz, cvf_vol, &
+                                           cvf_zero)
+         allocate (cvf_i(n), cvf_j(n), cvf_off(n + 1), cvf_conn(nq), &
+                   cvf_zero(n))
+         cvf_n = n
+         cvf_off(1) = 0
+         n = 0
+         do k = 1, gf%nc
+            if (.not. use(k)) cycle
+            n = n + 1
+            a = 0
+            if (k > 1) a = gf%off(k - 1)
+            b = cvf_off(n) + gf%off(k) - a
+            cvf_zero(n) = flat(k)
+            cvf_i(n) = gf%cdata(1)%i(k)
+            cvf_j(n) = gf%cdata(2)%i(k)
+            cvf_conn(cvf_off(n) + 1:b) = gf%conn(a + 1:gf%off(k))
+            cvf_off(n + 1) = b
+         end do
+         cvf_xyz = gf%xyz
+         cvf_vol = vol
+      end subroutine cv_faces_fill
 
       subroutine run_policy()
          allocate (pol%alpha(m%nelements), stage(m%nelements))
