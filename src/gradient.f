@@ -363,6 +363,9 @@ C
             zn1=  (xl3-xl2)*ay4-(yl3-yl2)*ax4
             xn=sqrt(xn1**2+yn1**2+zn1**2)
             ds=sqrt((xl3-xl2)**2+(yl3-yl2)**2+(zl3-zl2)**2)
+C           in the plane of the triangle, normal to the edge opposite
+C           vertex 1, as long as that edge
+            ds=ds/max(xn,tiny)
             ax1=ds*xn1
             ay1=ds*yn1
             az1=ds*zn1
@@ -371,6 +374,7 @@ C
             zn2=  (xl1-xl3)*ay4-(yl1-yl3)*ax4
             xn=sqrt(xn2**2+yn2**2+zn2**2)
             ds=sqrt((xl1-xl3)**2+(yl1-yl3)**2+(zl1-zl3)**2)
+            ds=ds/max(xn,tiny)
             ax2=ds*xn2
             ay2=ds*yn2
             az2=ds*zn2
@@ -379,6 +383,7 @@ C
             zn3=  (xl2-xl1)*ay4-(yl2-yl1)*ax4
             xn=sqrt(xn3**2+yn3**2+zn3**2)
             ds=sqrt((xl2-xl1)**2+(yl2-yl1)**2+(zl2-zl1)**2)
+            ds=ds/max(xn,tiny)
             ax3=ds*xn3
             ay3=ds*yn3
             az3=ds*zn3
@@ -1435,8 +1440,33 @@ C                  Ratio is multiplied by 3 so that a value of one
 C                  indicates a regular tetrahedron. If the ratio is
 C                  smaller than xrefine(1) the tet and edges are taged.
 C                  The ratio should never be greater than one.
+C              For a triangle: 2 times the radius of the inscribed over
+C                  that of the circumscribed circle, one for an
+C                  equilateral triangle (the formula of the faces of
+C                  tets, below).
 C
-               if(coption1(1:icharlnf(coption1)).eq.'-all-' .or.
+               if(itettyp(it).eq.ifelmtri) then
+                  if(coption1(1:icharlnf(coption1)).eq.'element') then
+                     i1=itet1(itetoff(it)+1)
+                     i2=itet1(itetoff(it)+2)
+                     i3=itet1(itetoff(it)+3)
+                     sa = sqrt( (xic(i2) - xic(i3))**2
+     *                        + (yic(i2) - yic(i3))**2
+     *                        + (zic(i2) - zic(i3))**2 )
+                     sb = sqrt( (xic(i3) - xic(i1))**2
+     *                        + (yic(i3) - yic(i1))**2
+     *                        + (zic(i3) - zic(i1))**2 )
+                     sc = sqrt( (xic(i1) - xic(i2))**2
+     *                        + (yic(i1) - yic(i2))**2
+     *                        + (zic(i1) - zic(i2))**2 )
+                     cirrat = 16.d0*voltet(it)**2/
+     *                        max(sa*sb*sc*(sa+sb+sc),tiny)
+                     if(cirrat.lt.xrefine(1)) then
+                        nadd=nadd+1
+                        itadd(nadd) = it
+                     endif
+                  endif
+               elseif(coption1(1:icharlnf(coption1)).eq.'-all-' .or.
      *            coption1(1:icharlnf(coption1)).eq.'tet' .or.
      *            coption1(1:icharlnf(coption1)).eq.'element') then
                    i1=itet1(itetoff(it)+1)
@@ -1643,7 +1673,39 @@ C
                   endif
                endif
             elseif(coption2(1:icharlnf(coption2)).eq.'lambda') then
-               if(coption1(1:icharlnf(coption1)).eq.'-all-' .or.
+               if(itettyp(it).eq.ifelmtri) then
+C
+C                 THIS IS LAMBDA_REFINE/TRIANGLE: the mean of the field
+C                    over its gradient, over the radius of the
+C                    circumscribed circle (abc / 4 area)
+C
+                  if(coption1(1:icharlnf(coption1)).eq.'element') then
+                     i1=itet1(itetoff(it)+1)
+                     i2=itet1(itetoff(it)+2)
+                     i3=itet1(itetoff(it)+3)
+                     sa = sqrt( (xic(i2) - xic(i3))**2
+     *                        + (yic(i2) - yic(i3))**2
+     *                        + (zic(i2) - zic(i3))**2 )
+                     sb = sqrt( (xic(i3) - xic(i1))**2
+     *                        + (yic(i3) - yic(i1))**2
+     *                        + (zic(i3) - zic(i1))**2 )
+                     sc = sqrt( (xic(i1) - xic(i2))**2
+     *                        + (yic(i1) - yic(i2))**2
+     *                        + (zic(i1) - zic(i2))**2 )
+                     xscale = sa*sb*sc/max(4.d0*voltet(it),tiny)
+                     pavg = ( pic(i1) + pic(i2) + pic(i3) )/3.d0
+                     xgradmag = sqrt( dpdx(it)**2 + dpdy(it)**2
+     *                              + dpdz(it)**2 )
+C                    a constant field is never refined
+                     if(xgradmag.ge.epsilon*xgradref) then
+                        xlam = abs( pavg )/( xgradmag + tiny )
+                        if(xlam/( xscale + tiny ).lt.xrefine(1)) then
+                           nadd=nadd+1
+                           itadd(nadd) = it
+                        endif
+                     endif
+                  endif
+               elseif(coption1(1:icharlnf(coption1)).eq.'-all-' .or.
      *            coption1(1:icharlnf(coption1)).eq.'tet' .or.
      *            coption1(1:icharlnf(coption1)).eq.'element') then
 C
@@ -1809,7 +1871,8 @@ C
 C
 C                 THIS IS LAMBDA_REFINE/EDGE
 C
-                  if(itettyp(it).eq.ifelmtet) then
+                  if(itettyp(it).eq.ifelmtet .or.
+     *               itettyp(it).eq.ifelmtri) then
                     do ie=1,nelmnee(itettyp(it))
                        i1=itet1(itetoff(it)+ielmedge1(1,ie,itettyp(it)))
                        i2=itet1(itetoff(it)+ielmedge1(2,ie,itettyp(it)))
