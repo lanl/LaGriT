@@ -1075,6 +1075,15 @@ C
 C
 C     ******************************************************************
 C
+C     Only triangles: the arrays below have 3 entries for each cell.
+C
+      if(nen.ne.3.or.nef.ne.3) then
+         write(logmess,'(a)') 'ERROR refine2d: did nothing, '//
+     *      'works only on tri meshes'
+         call writloga('default',0,logmess,0,ierrw)
+         return
+      endif
+C
 C     Get the parents for each node.
 C
       call mmfindbk('xic',cmo,ipxic,length,icscode)
