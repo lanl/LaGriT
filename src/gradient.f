@@ -234,6 +234,10 @@ C
       real *8 x1,x3,y1,y3,qx1,qx2,qx3,qy1,qy2,qy3,qz1,qz2,qz3,
      *  z1,z3
       real *8 a,d,triarea,xinterpolate
+C     tiny keeps a division from being by zero. It is small enough to
+C     change no result, whatever the unit of length.
+      real*8 tiny
+      parameter (tiny = 1.0d-60)
       data xzero, xhalf, xone / 0.0d+00, 0.5d+00, 1.0d+00 /
       data epsilon / 1.0d-06 /
 C  MACROS.
@@ -457,11 +461,17 @@ C
                dpdz(it)= dpdz(it) +
      *                   pic(itet1(itetoff(it)+i))*az(itetoff(it)+i)
             enddo
-            do i=1,nelmnef(itettyp(it))
-               dpdx(it)=(xone/voltet(it))*dpdx(it)
-               dpdy(it)=(xone/voltet(it))*dpdy(it)
-               dpdz(it)=(xone/voltet(it))*dpdz(it)
-            enddo
+C           Gradient of the linear field: the sum over the vertices of
+C           the value times the area vector of the opposite face, over
+C           3 times the volume (tet), or times the normal of the
+C           opposite edge, over 2 times the area (triangle). Only its
+C           size is used, so the sign does not matter.
+            q=3.0d+00*voltet(it)
+            if(itettyp(it).eq.ifelmtri) q=2.0d+00*voltet(it)
+            if(q.eq.xzero) q=tiny
+            dpdx(it)=dpdx(it)/q
+            dpdy(it)=dpdy(it)/q
+            dpdz(it)=dpdz(it)/q
          endif
       enddo
 C
@@ -470,10 +480,11 @@ C
 C     CALCUATE THE SCALE LENGTH ASSOCIATE WITH THE GRADIENT OF A SCALAR.
 C
 C
-      xmin = xone/epsilon
-      ymin = xone/epsilon
-      zmin = xone/epsilon
-      pmin = xone/epsilon
+C     start values beyond any coordinate or field value
+      xmin = 1.0d+30
+      ymin = 1.0d+30
+      zmin = 1.0d+30
+      pmin = 1.0d+30
       xmax = -xmin
       ymax = -ymin
       zmax = -zmin
@@ -492,7 +503,7 @@ C
       enddo
       dsmax = sqrt((xmax-xmin)**2+(ymax-ymin)**2+(zmax-zmin)**2)
       dpmax = abs( pmax - pmin )
-      xgradref = max( epsilon , dpmax/(dsmax + epsilon) )
+      xgradref = max( epsilon , dpmax/(dsmax + tiny) )
 C
 C     Loop over elements
 C
@@ -1464,13 +1475,13 @@ C
                     y2 = -(xn*zb - xb*zn)
                     z2 =   xn*yb - xb*yn
                     q = -0.5*(xc*xb+yc*yb+zc*zb-xc*xc-yc*yc-zc*zc)/
-     *                       (x2*xc+y2*yc+z2*zc+epsilon)
+     *                       (x2*xc+y2*yc+z2*zc+tiny)
                     xa = q*x2 + 0.5*xb
                     ya = q*y2 + 0.5*yb
                     za = q*z2 + 0.5*zb
                     dvor = -0.5*(xd*xd + yd*yd + zd*zd)
                     qvor2 = -(xd*xa+yd*ya+zd*za+dvor)/
-     *                       (xd*xn+yd*yn+zd*zn+1.0d-30)
+     *                       (xd*xn+yd*yn+zd*zn+tiny)
  
                     rcir = sqrt( (qvor2*xn + xa)**2
      *                         + (qvor2*yn + ya)**2
@@ -1674,13 +1685,13 @@ C
                   y2 = -(xn*zb - xb*zn)
                   z2 =   xn*yb - xb*yn
                   q = -0.5*(xc*xb+yc*yb+zc*zb-xc*xc-yc*yc-zc*zc)/
-     &                     (x2*xc+y2*yc+z2*zc + epsilon)
+     &                     (x2*xc+y2*yc+z2*zc + tiny)
                   xa = q*x2 + 0.5*xb
                   ya = q*y2 + 0.5*yb
                   za = q*z2 + 0.5*zb
                   dvor = -0.5*(xd*xd + yd*yd + zd*zd)
                   qvor2 =-(xd*xa+yd*ya+zd*za+dvor)/
-     *                    (xd*xn+yd*yn+zd*zn+1.0d-30)
+     *                    (xd*xn+yd*yn+zd*zn+tiny)
  
                   rcir = sqrt( (qvor2*xn + xa)**2
      &                       + (qvor2*yn + ya)**2
@@ -1698,8 +1709,8 @@ C
                   if(xgradmag.lt.epsilon*xgradref) then
                      xgradtest(it) = xrefine(1)
                   else
-                     xlam = abs( pavg )/( xgradmag + epsilon )
-                     xgradtest(it) = xlam/( xscale + epsilon )
+                     xlam = abs( pavg )/( xgradmag + tiny )
+                     xgradtest(it) = xlam/( xscale + tiny )
                   endif
                   if(xgradtest(it).lt.xrefine(1)) then
                         nadd=nadd+1
@@ -1726,9 +1737,11 @@ C
                         dx1 = xic(i4) - xic(i3)
                         dy1 = yic(i4) - yic(i3)
                         dz1 = zic(i4) - zic(i3)
-                        dx2 = xic(i4) - xic(i2)
-                        dy2 = yic(i4) - yic(i2)
-                        dz2 = zic(i4) - zic(i2)
+C                       side 2 goes from i4 to i2, so that the three
+C                       sides go once around the face
+                        dx2 = xic(i2) - xic(i4)
+                        dy2 = yic(i2) - yic(i4)
+                        dz2 = zic(i2) - zic(i4)
                         dx3 = xic(i3) - xic(i2)
                         dy3 = yic(i3) - yic(i2)
                         dz3 = zic(i3) - zic(i2)
@@ -1779,9 +1792,9 @@ C
                         if(xgradmag.lt.epsilon*xgradref) then
                            xgradtest(itetoff(it)+i) = xrefine(1)
                         else
-                           xlam = abs( pavg )/( xgradmag + epsilon )
+                           xlam = abs( pavg )/( xgradmag + tiny )
                            xgradtest(itetoff(it)+i) = xlam/
-     *                                                (xscale + epsilon)
+     *                                                (xscale + tiny)
                         endif
                         if(xgradtest(itetoff(it)+i).lt.xrefine(1)) then
                            nadd = nadd + 1
@@ -1855,13 +1868,13 @@ C
                   y2 = -(xn*zb - xb*zn)
                   z2 =   xn*yb - xb*yn
                   q = -0.5*(xc*xb+yc*yb+zc*zb - xc*xc-yc*yc-zc*zc)/
-     &                     (x2*xc+y2*yc+z2*zc + epsilon)
+     &                     (x2*xc+y2*yc+z2*zc + tiny)
                   xa = q*x2 + 0.5*xb
                   ya = q*y2 + 0.5*yb
                   za = q*z2 + 0.5*zb
                   dvor = -0.5*(xd*xd + yd*yd + zd*zd)
                   qvor2 =-(xd*xa+yd*ya+zd*za+dvor)/
-     *                    (xd*xn+yd*yn+zd*zn+1.0d-30)
+     *                    (xd*xn+yd*yn+zd*zn+tiny)
  
                   rcir = sqrt( (qvor2*xn + xa)**2
      &                       + (qvor2*yn + ya)**2
@@ -1879,8 +1892,8 @@ C
                   if(xgradmag.lt.epsilon*xgradref) then
                      xgradtest(it) = xrefine(1)
                   else
-                     xlam = abs( pavg )/( xgradmag + epsilon )
-                     xgradtest(it) = xlam/( xscale + epsilon )
+                     xlam = abs( pavg )/( xgradmag + tiny )
+                     xgradtest(it) = xlam/( xscale + tiny )
                   endif
                   if(xgradtest(it).gt.xrefine(1)) then
                      nadd=nadd+1
@@ -1908,9 +1921,11 @@ C
                         dx1 = xic(i4) - xic(i3)
                         dy1 = yic(i4) - yic(i3)
                         dz1 = zic(i4) - zic(i3)
-                        dx2 = xic(i4) - xic(i2)
-                        dy2 = yic(i4) - yic(i2)
-                        dz2 = zic(i4) - zic(i2)
+C                       side 2 goes from i4 to i2, so that the three
+C                       sides go once around the face
+                        dx2 = xic(i2) - xic(i4)
+                        dy2 = yic(i2) - yic(i4)
+                        dz2 = zic(i2) - zic(i4)
                         dx3 = xic(i3) - xic(i2)
                         dy3 = yic(i3) - yic(i2)
                         dz3 = zic(i3) - zic(i2)
@@ -1961,9 +1976,9 @@ C
                         if(xgradmag.lt.epsilon*xgradref) then
                            xgradtest(itetoff(it)+i) = xrefine(1)
                         else
-                           xlam = abs( pavg )/( xgradmag + epsilon )
+                           xlam = abs( pavg )/( xgradmag + tiny )
                            xgradtest(itetoff(it)+i) = xlam /
-     *                                                (xscale + epsilon)
+     *                                                (xscale + tiny)
                         endif
                         if(xgradtest(itetoff(it)+i).gt.xrefine(1)) then
                            nadd = nadd + 1
