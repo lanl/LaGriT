@@ -1567,9 +1567,10 @@ C                    greater than one.
 C
                   if(itettyp(it).eq.ifelmtet) then
                      do i=1,nelmnef(itettyp(it))
-                        i1=itet1(itetoff(it)+ielmface1(1,i,itettyp(it)))
-                        i2=itet1(itetoff(it)+ielmface1(2,i,itettyp(it)))
-                        i3=itet1(itetoff(it)+ielmface1(3,i,itettyp(it)))
+C                       the three vertices of face i
+                        i2=itet1(itetoff(it)+ielmface1(1,i,itettyp(it)))
+                        i3=itet1(itetoff(it)+ielmface1(2,i,itettyp(it)))
+                        i4=itet1(itetoff(it)+ielmface1(3,i,itettyp(it)))
                         sa = sqrt( (xic(i2) - xic(i3))**2
      *                           + (yic(i2) - yic(i3))**2
      *                           + (zic(i2) - zic(i3))**2 )
