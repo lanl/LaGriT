@@ -57,10 +57,10 @@
 ! so every share is reported twice: without them, and with them.
 !-----------------------------------------------------------------------
 module cv_check_lg
+   use plc_surface_lg, only: surface_t, root, number_roots
    implicit none
    private
-   public :: surface_t, tree_t, tree_make, tree_near, tree_free, &
-             surface_features, feature_size, grade
+   public :: tree_t, tree_make, tree_near, tree_free, feature_size, grade
 
    ! a feature line: a turn of more than this (degrees); a corner of
    ! the medial axis wider than ma_alpha is no thickness
@@ -86,20 +86,6 @@ module cv_check_lg
       real*8, allocatable :: x(:), y(:), z(:), sbox(:, :, :)
       integer, allocatable :: tri(:, :), link(:), grp(:), ngrp(:)
    end type tree_t
-
-   ! a surface: vertices, triangles, their two materials (c0 the
-   ! normal's side), and what surface_features finds: the patch of each
-   ! triangle, the feature edges and the chain (feature line between
-   ! corners) of each; open(m): the triangles around material m do not
-   ! close, so they hold no volume
-   type :: surface_t
-      integer :: nn = 0, nf = 0, npatch = 0, nedge = 0, nchain = 0
-      real*8, allocatable :: x(:), y(:), z(:)
-      integer, allocatable :: tri(:, :), c0(:), c1(:)
-      real*8 :: hmean = 0.0d0
-      integer, allocatable :: patch(:), edge(:, :), chain(:)
-      logical, allocatable :: open(:)
-   end type surface_t
 
 contains
 
@@ -262,154 +248,16 @@ contains
 
    end subroutine tree_near
 
-   ! --------------------------------------- patches and feature lines
-
-   ! The root of i in a forest pa (union-find), the path halved.
-   integer function root(pa, i)
-      integer, intent(inout) :: pa(:)
-      integer, intent(in) :: i
-      root = i
-      do while (pa(root) /= root)
-         pa(root) = pa(pa(root))
-         root = pa(root)
-      end do
-   end function root
-
-   ! The roots of a forest as the numbers 1, 2, ..., n.
-   subroutine number_roots(pa, id, n)
-      integer, intent(inout) :: pa(:)
-      integer, intent(out) :: id(:), n
-      integer, allocatable :: new(:)
-      integer :: i, r
-      allocate (new(size(pa)))
-      new = 0
-      n = 0
-      do i = 1, size(pa)
-         r = root(pa, i)
-         if (new(r) == 0) then
-            n = n + 1
-            new(r) = n
-         end if
-         id(i) = new(r)
-      end do
-   end subroutine number_roots
-
-   ! s%patch, s%edge, s%chain (and hmean, the mean edge length).
-   ! A feature edge: not on exactly two triangles, or between two
-   ! triangles with other materials, or a turn of more than
-   ! sharp_angle. Triangles joined across the other edges are a patch.
-   ! Feature edges joined at vertices that have exactly two of them are
-   ! a chain.
-   subroutine surface_features(s)
-      type(surface_t), intent(inout) :: s
-      integer, allocatable :: off(:), at(:), oth(:), tr(:), dir(:), &
-                              pa(:), nfe(:), last(:), ed(:, :), &
-                              odd(:)
-      integer :: i, k, a, u, v, lo, hi, q, w, n, e, t1, t2, r1, r2
-      real*8 :: n1(3), n2(3), cs, sg, sm
-      logical :: feat
-
-      cs = cos(sharp_angle*acos(-1.0d0)/180.0d0)
-      ! every triangle side, filed under its smaller vertex: the other
-      ! vertex, the triangle, and which way the triangle runs along it
-      allocate (off(s%nn + 1), at(s%nn + 1), oth(3*s%nf), tr(3*s%nf), &
-                dir(3*s%nf), pa(s%nf), ed(2, 3*s%nf))
-      off = 0
-      sm = 0.0d0
-      do i = 1, s%nf
-         do a = 1, 3
-            u = s%tri(a, i)
-            v = s%tri(mod(a, 3) + 1, i)
-            off(min(u, v) + 1) = off(min(u, v) + 1) + 1
-            sm = sm + sqrt((s%x(u) - s%x(v))**2 + &
-                           (s%y(u) - s%y(v))**2 + (s%z(u) - s%z(v))**2)
-         end do
-      end do
-      s%hmean = sm/dble(3*s%nf)
-      do i = 1, s%nn
-         off(i + 1) = off(i + 1) + off(i)
-      end do
-      at = off
-      do i = 1, s%nf
-         do a = 1, 3
-            u = s%tri(a, i)
-            v = s%tri(mod(a, 3) + 1, i)
-            lo = min(u, v)
-            at(lo) = at(lo) + 1
-            oth(at(lo)) = max(u, v)
-            tr(at(lo)) = i
-            dir(at(lo)) = 1
-            if (u > v) dir(at(lo)) = -1
-         end do
-      end do
-
-      ! one edge at a time: the sides at u with the same other vertex
-      do i = 1, s%nf
-         pa(i) = i
-      end do
-      n = 0
-      a = max(maxval(s%c0), maxval(s%c1), 0)
-      allocate (odd(0:a), s%open(0:a))
-      odd = 0
-      s%open = .false.
-      do u = 1, s%nn
-         do k = off(u) + 1, off(u + 1)
-            v = oth(k)
-            if (v == 0) cycle
-            ! closed around material m: an even number of its triangles
-            ! at every edge
-            do hi = k, off(u + 1)
-               if (oth(hi) == v) call flip(tr(hi))
-            end do
-            do hi = k, off(u + 1)
-               if (oth(hi) == v) call settle(tr(hi))
-            end do
-            w = 0
-            q = k
-            do hi = k + 1, off(u + 1)
-               if (oth(hi) /= v) cycle
-               w = w + 1
-               q = hi
-               oth(hi) = 0
-            end do
-            feat = w /= 1
-            if (.not. feat) then
-               t1 = tr(k)
-               t2 = tr(q)
-               feat = min(s%c0(t1), s%c1(t1)) /= &
-                      min(s%c0(t2), s%c1(t2)) .or. &
-                      max(s%c0(t1), s%c1(t1)) /= &
-                      max(s%c0(t2), s%c1(t2))
-               if (.not. feat) then
-                  ! two triangles facing the same way run along their
-                  ! edge in opposite directions
-                  sg = 1.0d0
-                  if (dir(k) == dir(q)) sg = -1.0d0
-                  call normal(t1, n1)
-                  call normal(t2, n2)
-                  feat = sg*dot_product(n1, n2) < cs
-               end if
-               if (.not. feat) then
-                  r1 = root(pa, t1)
-                  r2 = root(pa, t2)
-                  if (r1 /= r2) pa(r1) = r2
-               end if
-            end if
-            if (feat) then
-               n = n + 1
-               ed(1, n) = u
-               ed(2, n) = v
-            end if
-         end do
-      end do
-      allocate (s%patch(s%nf))
-      call number_roots(pa, s%patch, s%npatch)
-      s%nedge = n
-      s%edge = ed(:, 1:n)
-
-      ! chains: the two feature edges at a vertex that has just two
-      deallocate (pa)
-      allocate (pa(n), nfe(s%nn), last(s%nn), s%chain(n))
+   ! The feature edges (s%edge) joined at the vertices that have exactly
+   ! two of them are a chain: chain(n) of feature edge n, of nchain.
+   subroutine chains(s, chain, nchain)
+      type(surface_t), intent(in) :: s
+      integer, allocatable, intent(out) :: chain(:)
+      integer, intent(out) :: nchain
+      integer, allocatable :: pa(:), nfe(:), last(:)
+      integer :: a, e, v, n, r1, r2
+      n = s%nedge
+      allocate (pa(n), nfe(s%nn), last(s%nn), chain(n))
       nfe = 0
       do e = 1, n
          pa(e) = e
@@ -427,51 +275,8 @@ contains
             last(v) = e
          end do
       end do
-      call number_roots(pa, s%chain, s%nchain)
-
-   contains
-
-      ! one more triangle, it, for its materials at the edge at hand
-      ! (a triangle with one material on both sides bounds nothing)
-      subroutine flip(it)
-         integer, intent(in) :: it
-         if (s%c0(it) == s%c1(it)) return
-         if (s%c0(it) > 0) odd(s%c0(it)) = 1 - odd(s%c0(it))
-         if (s%c1(it) > 0) odd(s%c1(it)) = 1 - odd(s%c1(it))
-      end subroutine flip
-
-      ! the edge is done: an odd number is an open edge; start anew
-      subroutine settle(it)
-         integer, intent(in) :: it
-         integer :: j, mm
-         do j = 1, 2
-            mm = s%c0(it)
-            if (j == 2) mm = s%c1(it)
-            if (mm <= 0) cycle
-            if (odd(mm) == 1) s%open(mm) = .true.
-            odd(mm) = 0
-         end do
-      end subroutine settle
-
-      ! the unit normal of triangle it (0 if it has no area)
-      subroutine normal(it, nr)
-         integer, intent(in) :: it
-         real*8, intent(out) :: nr(3)
-         real*8 :: p(3), q3(3), l
-         integer :: i1, i2, i3
-         i1 = s%tri(1, it)
-         i2 = s%tri(2, it)
-         i3 = s%tri(3, it)
-         p = [s%x(i2) - s%x(i1), s%y(i2) - s%y(i1), s%z(i2) - s%z(i1)]
-         q3 = [s%x(i3) - s%x(i1), s%y(i3) - s%y(i1), &
-               s%z(i3) - s%z(i1)]
-         nr = [p(2)*q3(3) - p(3)*q3(2), p(3)*q3(1) - p(1)*q3(3), &
-               p(1)*q3(2) - p(2)*q3(1)]
-         l = sqrt(sum(nr*nr))
-         if (l > 0.0d0) nr = nr/l
-      end subroutine normal
-
-   end subroutine surface_features
+      call number_roots(pa, chain, nchain)
+   end subroutine chains
 
    ! ---------------------------------------------------- feature size
 
@@ -487,9 +292,10 @@ contains
       ! patch; the chains at a vertex, touching a patch, sharing a
       ! vertex with a chain
       type(rows_t) :: pat, pnb, vch, pch, cnb
-      integer, allocatable :: key(:), val(:), skp(:), skc(:), lin(:, :)
+      integer, allocatable :: key(:), val(:), skp(:), skc(:), &
+                              lin(:, :), chain(:)
       real*8 :: far, d, p(3)
-      integer :: i, a, b, c, v, n, it, m
+      integer :: i, a, b, c, v, n, it, m, nchain
 
       ! the patches at each vertex, and the patches they touch
       allocate (key(3*s%nf), val(3*s%nf))
@@ -505,6 +311,7 @@ contains
       call joined(pat, s%npatch, pnb)
 
       ! the same for the chains
+      call chains(s, chain, nchain)
       deallocate (key, val)
       allocate (key(2*s%nedge), val(2*s%nedge))
       n = 0
@@ -512,11 +319,11 @@ contains
          do a = 1, 2
             n = n + 1
             key(n) = s%edge(a, i)
-            val(n) = s%chain(i)
+            val(n) = chain(i)
          end do
       end do
       call rows_make(s%nn, key, val, vch)
-      call joined(vch, s%nchain, cnb)
+      call joined(vch, nchain, cnb)
       ! the chains that touch a patch at any of their vertices
       n = 0
       do v = 1, s%nn
@@ -545,11 +352,11 @@ contains
       do i = 1, s%nedge
          lin(:, i) = [s%edge(1, i), s%edge(2, i), s%edge(2, i)]
       end do
-      call tree_make(s%x, s%y, s%z, lin, s%chain, tl, ierr)
+      call tree_make(s%x, s%y, s%z, lin, chain, tl, ierr)
       if (ierr /= 0) return
 
       ! skp(p) = v: patch p is not counted for v; skc likewise
-      allocate (skp(s%npatch), skc(max(s%nchain, 1)))
+      allocate (skp(s%npatch), skc(max(nchain, 1)))
       skp = 0
       skc = 0
       far = reach*s%hmean
@@ -725,6 +532,8 @@ end module cv_check_lg
 ! or 1 after an ERROR line.
 subroutine cv_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    use cv_check_lg
+   use plc_surface_lg, only: surface_t, surface_read, surface_edges, &
+                             surface_features, surface_volumes
    use dump_control_volume_lg, only: to_writloga, cv_dual_mo_run
    use cv_dual_run, only: want_cv_faces, cvf_n, cvf_i, cvf_j, &
                           cvf_off, cvf_conn, cvf_xyz, cvf_vol, &
@@ -739,7 +548,7 @@ subroutine cv_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    type(tree_t) :: tf, tv
    character(len=32) :: mo, plc, current, bad
    character(len=1024) :: options
-   character(len=132) :: ln
+   character(len=132) :: ln, why
    integer, allocatable :: gx(:), imt(:), one(:), vtx(:, :), pair(:, :)
    ! per face: its distance, that over the cell size and over the
    ! feature size
@@ -753,7 +562,7 @@ subroutine cv_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    integer :: i, k, n, q, ierr, nnodes, nx, it, a, b, no_skip(1), nv, &
               mx, mlow, mhigh
    real*8 :: d, p(3), sz, limit
-   logical :: labels
+   logical :: quads
 
    ierror = 1
 
@@ -847,8 +656,12 @@ subroutine cv_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
       return
    end if
 
-   call read_surface(ierr)
-   if (ierr /= 0) return
+   call surface_read(plc, s, why, quads)
+   if (why /= ' ') then
+      call fail(trim(why))
+      if (quads) call to_writloga('  quads: grid2grid / quadtotri2 first')
+      return
+   end if
    call read_materials(ierr)
    if (ierr /= 0) return
 
@@ -863,7 +676,8 @@ subroutine cv_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    end if
 
    ! ---- the surface's feature size
-   call surface_features(s)
+   call surface_edges(s)
+   call surface_features(s, sharp_angle)
    allocate (thick(s%nn), fs(s%nn))
    call medial_radius(ierr)
    if (ierr /= 0) return
@@ -942,52 +756,6 @@ contains
       integer, intent(in) :: m
       ghost = any(gx(1:nx) == m)
    end function ghost
-
-   ! mo_plc into s: triangles only
-   subroutine read_surface(ier)
-      integer, intent(out) :: ier
-      pointer (ipx, xic), (ipy, yic), (ipz, zic)
-      pointer (ipt, itet), (ipo, itetoff), (ipy2, itettyp)
-      pointer (ip0, ic0), (ip1, ic1)
-      real*8 :: xic(*), yic(*), zic(*)
-      integer :: itet(*), itetoff(*), itettyp(*), ic0(*), ic1(*)
-      integer :: ilen, ityp, j, e0, e1
-      call cmo_get_info('nnodes', plc, s%nn, ilen, ityp, ier)
-      call cmo_get_info('nelements', plc, s%nf, ilen, ityp, ier)
-      call cmo_get_info('xic', plc, ipx, ilen, ityp, ier)
-      call cmo_get_info('yic', plc, ipy, ilen, ityp, ier)
-      call cmo_get_info('zic', plc, ipz, ilen, ityp, ier)
-      call cmo_get_info('itet', plc, ipt, ilen, ityp, ier)
-      call cmo_get_info('itetoff', plc, ipo, ilen, ityp, ier)
-      call cmo_get_info('itettyp', plc, ipy2, ilen, ityp, ier)
-      ier = 1
-      if (s%nn < 3 .or. s%nf < 1) then
-         call fail(trim(plc)//' has no triangles')
-         return
-      end if
-      if (any(itettyp(1:s%nf) /= 3)) then
-         call fail(trim(plc)//' must be triangles only')
-         call to_writloga('  quads: grid2grid / quadtotri2 first')
-         return
-      end if
-      s%x = xic(1:s%nn)
-      s%y = yic(1:s%nn)
-      s%z = zic(1:s%nn)
-      allocate (s%tri(3, s%nf), s%c0(s%nf), s%c1(s%nf))
-      do j = 1, s%nf
-         s%tri(:, j) = itet(itetoff(j) + 1:itetoff(j) + 3)
-      end do
-      s%c0 = 0
-      s%c1 = 0
-      call mmfindbk('itetclr0', plc, ip0, ilen, e0)
-      call mmfindbk('itetclr1', plc, ip1, ilen, e1)
-      labels = e0 == 0 .and. e1 == 0
-      if (labels) then
-         s%c0 = ic0(1:s%nf)
-         s%c1 = ic1(1:s%nf)
-      end if
-      ier = 0
-   end subroutine read_surface
 
    ! the mesh's vertex materials into imt; tets only
    subroutine read_materials(ier)
@@ -1199,25 +967,20 @@ contains
          if (.not. ghost(imt(j)) .and. imt(j) >= 0) &
             vcv(imt(j)) = vcv(imt(j)) + cvf_vol(j)
       end do
-      if (.not. labels) then
+      if (.not. s%labels) then
          call to_writloga('  volumes: '//trim(plc)//' has no '// &
                           'itetclr0 and itetclr1: not compared')
          return
       end if
-      do j = 1, s%nf
-         d = tet6(j)/6.0d0
-         ! the normal points into c0: the facet faces out of c1
-         if (s%c1(j) > 0) vin(s%c1(j)) = vin(s%c1(j)) + d
-         if (s%c0(j) > 0) vin(s%c0(j)) = vin(s%c0(j)) - d
-      end do
+      call surface_volumes(s, vin)
       call to_writloga('  material   control volumes   surface'// &
                        '           difference')
       do m = 1, mx
          if (vcv(m) == 0.0d0 .and. vin(m) == 0.0d0) cycle
          if (ghost(m)) cycle
          k = 0
-         if (m <= ubound(s%open, 1)) then
-            if (s%open(m)) k = 1
+         if (m <= ubound(s%nopen, 1)) then
+            if (s%nopen(m) > 0) k = 1
          end if
          if (k == 1) then
             write (ln, '(i10,2x,es16.8,2x,a)') m, vcv(m), &
@@ -1308,23 +1071,6 @@ contains
          call to_writloga(ln)
       end do
    end subroutine pairs
-
-   ! 6 x the signed volume under facet j, from the surface's first
-   ! vertex (not from 0: UTM coordinates)
-   real*8 function tet6(j)
-      integer, intent(in) :: j
-      real*8 :: u(3), v(3), w(3)
-      integer :: i1, i2, i3
-      i1 = s%tri(1, j)
-      i2 = s%tri(2, j)
-      i3 = s%tri(3, j)
-      u = [s%x(i1) - s%x(1), s%y(i1) - s%y(1), s%z(i1) - s%z(1)]
-      v = [s%x(i2) - s%x(1), s%y(i2) - s%y(1), s%z(i2) - s%z(1)]
-      w = [s%x(i3) - s%x(1), s%y(i3) - s%y(1), s%z(i3) - s%z(1)]
-      tet6 = u(1)*(v(2)*w(3) - v(3)*w(2)) + &
-             u(2)*(v(3)*w(1) - v(1)*w(3)) + &
-             u(3)*(v(1)*w(2) - v(2)*w(1))
-   end function tet6
 
    ! r in rising order (heapsort)
    subroutine sort(r)

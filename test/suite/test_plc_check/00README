@@ -1,0 +1,49 @@
+test_plc_check -- compute / plc_check (Dec 2026)
+=======================================================================
+
+QUICK START
+
+  sh run_plc_check_tests.sh [path-to-lagrit]     12 decks, about 3 s
+  open summary.html
+
+WHAT IT TESTS
+
+  compute / plc_check / mo_plc / [lines, mo_lines]
+          / [corners, mo_corners] / [patch, patch_name]
+          / [sharp_angle, angle]
+  checks a surface of triangles with a material on each side (a PLC)
+  before anyone meshes from it, and finds its smooth patches, feature
+  lines and corners.
+
+  pc01 to pc04   good surfaces: a cube, a fault and a block, a cylinder
+                 and a sphere, prisms that turn by just the angle
+  pc05 to pc07   broken ones: a triangle missing, wrong materials, bad
+                 triangles and vertices, one kind at a time
+  pc08           pc02 at UTM coordinates
+  pc09           no materials
+  pc10           the options; what is changed and what is not
+  pc11           the ERRORs
+  pc12           two rare surfaces
+  cases.txt says more about each.
+
+WHAT IS CHECKED (check_plc_check.py)
+
+  LaGriT finished, with no ERROR but pc11's. Every surface is analyzed
+  again (plclib.py: dictionaries of edges, every pair of near vertices,
+  a point in the middle of each gap between two triangles for the
+  materials), and everything must be the same: each number and place in
+  the report, the PROBLEM lines, every line cell with its nfacets,
+  min_angle (to 1e-5 degrees) and id_line, every corner with its nlines,
+  the patch of every triangle. Some answers are also given by hand.
+
+  When the suite was written, 19 mistakes were put into
+  src/plc_check_lg.f90 and src/plc_surface_lg.f90 one at a time: each
+  made at least one case fail.
+
+FILES
+
+  make_plc_check.py   writes the decks and the surfaces they read (work/)
+  check_plc_check.py  the checks, the pictures (logs/*.svg), summary.html
+  plclib.py           the rules and the prisms; other shapes come from
+                      ../test_cv_check/cvlib.py
+  cases.txt           what each case does

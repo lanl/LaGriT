@@ -8,6 +8,17 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
 ### New capabilities
 
+- **compute / plc_check:** checks a surface of triangles with a material
+  on each side before meshing from it: triangles of zero area or there
+  twice, separate vertices at the same place, open edges and which
+  materials they leave open, and materials that do not agree around an
+  edge or are inside out. It finds the surface's smooth patches, feature
+  lines (turns of more than `sharp_angle`, default 30 degrees; changes of
+  material; edges not on two triangles) and corners. `lines, mo_lines`,
+  `corners, mo_corners` and `patch, patch_name` keep them as mesh objects
+  and a cell attribute. See [COMPUTE](../docs/commands/COMPUTE.md). New
+  suite test_plc_check.
+
 - **compute / cv_check:** how well the control volumes of a tet mesh
   follow the input surface they were made for. For every control-volume
   face between two materials (or a material and an excluded ghost), the
@@ -449,7 +460,8 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-11-29 | | GitHub checks: the Linux jobs drop the runner's packages.microsoft.com apt source before apt-get update (it failed a job with 403 on Nov 26) |
 | 2026-11-26 | | icharlnf, icharln: no read past the end of a word that fills its length (valgrind) |
 | 2026-11-24 | | exclude: refused when the excluded materials do not surround the model (exclude_force); pieces of the faces shared with them, each closed |
-| 2026-12-26 | | compute / cv_check: the control volumes against the input surface, conformity and volumes; bad_faces; suite test_cv_check |
+| 2026-12-26 | | compute / plc_check: closed, materials, geometry; patches, feature lines, corners; suite test_plc_check |
+| 2026-12-26 | #401 | compute / cv_check: the control volumes against the input surface, conformity and volumes; bad_faces; suite test_cv_check |
 | 2026-11-23 | #349 | compute / medial_axis: the medial axis and thickness of a surface; suite test_medial_axis |
 | 2026-11-25 | | dump / coord and dump / fehm: the elem list of a quad mesh (GitHub #289); a WARNING when no elem list is written |
 | 2026-11-25 | #364 | createpts / poisson_disk / 3d_box: face_lattice adaptive, the box faces follow h (the default with h_lookup octree and a control file); face_lattice uniform for the old lattice |
