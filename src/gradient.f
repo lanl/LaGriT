@@ -1299,6 +1299,8 @@ C
                      isum=0
                      do j=1,ielmface0(i,itettyp(it))
                         ie=ielmface2(j,i,itettyp(it))
+C                       the face of a triangle is one edge: ie = 0
+                        if(ie.le.0) goto 41
                         i1=itet1(itetoff(it)+
      *                           ielmedge1(1,ie,itettyp(it)))
                         i2=itet1(itetoff(it)+
@@ -1307,6 +1309,7 @@ C
      *                         + (yic(i1)-yic(i2))**2
      *                         + (zic(i1)-zic(i2))**2)
                         if(dis.gt.xrefine(1)) isum=isum+1
+ 41                  continue
                      enddo
                      if(isum.gt.0) then
                         nadd=nadd+1
@@ -1414,6 +1417,8 @@ C
                      isum=0
                      do j=1,ielmface0(i,itettyp(it))
                         ie=ielmface2(j,i,itettyp(it))
+C                       the face of a triangle is one edge: ie = 0
+                        if(ie.le.0) goto 42
                         i1=itet1(itetoff(it)+
      *                           ielmedge1(1,ie,itettyp(it)))
                         i2=itet1(itetoff(it)+
@@ -1422,6 +1427,7 @@ C
      *                         + (yic(i1)-yic(i2))**2
      *                         + (zic(i1)-zic(i2))**2)
                         if(dis.lt.xrefine(1)) isum=isum+1
+ 42                  continue
                      enddo
                      if(isum.gt.0) then
                         nadd=nadd+1
