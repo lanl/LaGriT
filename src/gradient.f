@@ -96,7 +96,7 @@ C
      *  ierr,ityp,length,ntets,i,mpno,npoints,i1,
      *  it,i2,i3,i4,isum,icount,ierror,nadd,
      *  isum1,isum2,j,jcount,kcount,ibinoff,ie,
-     *  inclusive,interp,ierrwrt,isum12
+     *  inclusive,interp,ierrwrt,isum12,nadd0,nkeep
       integer icharlnf
       real*8 xzero,xhalf,xone,epsilon,xl1,yl1,zl1,xl2,
      *  yl2,zl2,xl3,yl3,zl3,xn1,yn1,zn1,ax4,ay4,az4,
@@ -863,81 +863,15 @@ C
       do it=1,ntets
 C
 C        ...............................................................
-C        Set a logical flag that indicates whether this element will be
-C           tested or not. The two criteria depend on the topology
-C           (edge, face, element) and the inclusive/exclusive flag.
+C        Test only the cells with a vertex in the point set. Which of
+C           their edges, faces, or the cell itself, the set asks for is
+C           decided one by one after the criterion, below.
 C
          linclusive=.false.
-         if(coption1(1:icharlnf(coption1)).eq.'-all-' .or.
-     *      coption1(1:icharlnf(coption1)).eq.'edge' .or.
-     *      coption1(1:icharlnf(coption1)).eq.'faceedge' .or.
-     *      coption1(1:icharlnf(coption1)).eq.'tetedge') then
-            if(inclusive.eq.0) then
-               do i=1,nelmnee(itettyp(it))
-                  isum1=0
-                  isum2=0
-                  i1=itet1(itetoff(it)+ielmedge1(1,i,itettyp(it)))
-                  i2=itet1(itetoff(it)+ielmedge1(2,i,itettyp(it)))
-                  isum1=isum1+itestp(i1)+itestp(i2)
-                  isum2=isum2+2
-                  if(isum1.eq.isum2) linclusive=.true.
-               enddo
-            else
-               isum=0
-               do i=1,nelmnee(itettyp(it))
-                  i1=itet1(itetoff(it)+ielmedge1(1,i,itettyp(it)))
-                  i2=itet1(itetoff(it)+ielmedge1(2,i,itettyp(it)))
-                  isum=isum+itestp(i1)+itestp(i2)
-               enddo
-               if(isum.gt.0) linclusive=.true.
-            endif
-         endif
-         if(coption1(1:icharlnf(coption1)).eq.'-all-' .or.
-     *      coption1(1:icharlnf(coption1)).eq.'tetface' .or.
-     *      coption1(1:icharlnf(coption1)).eq.'face') then
-            if(inclusive.eq.0) then
-               isum1=0
-               isum2=0
-               do i=1,nelmnef(itettyp(it))
-                  do j=1,ielmface0(i,itettyp(it))
-                     i1=itet1(itetoff(it)+ielmface1(j,i,itettyp(it)))
-                     isum1=isum1+itestp(i1)
-                     isum2=isum2+1
-                  enddo
-               enddo
-               if(isum1.eq.isum2) linclusive=.true.
-            else
-               isum=0
-               do i=1,nelmnef(itettyp(it))
-                  do j=1,ielmface0(i,itettyp(it))
-                     i1=itet1(itetoff(it)+ielmface1(j,i,itettyp(it)))
-                     isum=isum+itestp(i1)
-                  enddo
-               enddo
-               if(isum.gt.0) linclusive=.true.
-            endif
-         endif
-         if(coption1(1:icharlnf(coption1)).eq.'-all-' .or.
-     *      coption1(1:icharlnf(coption1)).eq.'tet' .or.
-     *      coption1(1:icharlnf(coption1)).eq.'element') then
-            if(inclusive.eq.0) then
-               isum1=0
-               isum2=0
-               do i=1,nelmnen(itettyp(it))
-                  i1=itet1(itetoff(it)+i)
-                  isum1=isum1+itestp(i1)
-                  isum2=isum2+1
-               enddo
-               if(isum1.eq.isum2) linclusive=.true.
-            else
-               isum=0
-               do i=1,nelmnen(itettyp(it))
-                  i1=itet1(itetoff(it)+i)
-                  isum=isum+itestp(i1)
-               enddo
-               if(isum.gt.0) linclusive=.true.
-            endif
-         endif
+         do i=1,nelmnen(itettyp(it))
+            if(itestp(itet1(itetoff(it)+i)).eq.1) linclusive=.true.
+         enddo
+         nadd0=nadd
 C
 C        ...............................................................
 C        If this element is to be tested then check all the possible
@@ -2081,6 +2015,52 @@ C
                   endif
                endif
             endif
+C
+C           ............................................................
+C           The point set: of what this cell added to the lists, keep
+C              each edge, face or cell with all its vertices in the
+C              set (exclusive) or at least one (inclusive).
+C              coption1  the object
+C              edge              the edge ieadd
+C              face, faceedge    the face ifadd (of a triangle: an
+C                                edge; for maxsize / face, which tests
+C                                the area, the whole triangle)
+C              other             the cell
+C
+            nkeep=nadd0
+            do i=nadd0+1,nadd
+               isum1=0
+               isum2=0
+               if(coption1.eq.'edge') then
+                  isum2=2
+                  do j=1,2
+                     isum1=isum1+itestp(itet1(itetoff(it)+
+     *                           ielmedge1(j,ieadd(i),itettyp(it))))
+                  enddo
+               elseif((coption1.eq.'face'.or.coption1.eq.'faceedge')
+     *                .and..not.(coption1.eq.'face'.and.
+     *                coption2.eq.'maxsize'.and.
+     *                itettyp(it).eq.ifelmtri)) then
+                  isum2=ielmface0(ifadd(i),itettyp(it))
+                  do j=1,isum2
+                     isum1=isum1+itestp(itet1(itetoff(it)+
+     *                           ielmface1(j,ifadd(i),itettyp(it))))
+                  enddo
+               else
+                  isum2=nelmnen(itettyp(it))
+                  do j=1,isum2
+                     isum1=isum1+itestp(itet1(itetoff(it)+j))
+                  enddo
+               endif
+               if(isum1.eq.isum2 .or.
+     *            (inclusive.ne.0.and.isum1.gt.0)) then
+                  nkeep=nkeep+1
+                  itadd(nkeep)=itadd(i)
+                  ifadd(nkeep)=ifadd(i)
+                  ieadd(nkeep)=ieadd(i)
+               endif
+            enddo
+            nadd=nkeep
          endif
       enddo
 C
