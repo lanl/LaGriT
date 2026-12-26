@@ -87,6 +87,16 @@ C
         endif
         return
 
+      elseif(cmsgin(2) .eq. 'cv_check')then
+
+        call cv_check
+     &   (imsgin,xmsgin,cmsgin,msgtype,nwds,ierror)
+        if (ierror .eq. 0) then
+          write(logmess,'(a)')'COMPUTE cv_check: Done.'
+          call writloga('default',0,logmess,0,ierrw)
+        endif
+        return
+
       else
          write(logmess,'(a)')
      &    'ERROR compute: No valid second argument found.'

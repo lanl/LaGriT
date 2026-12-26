@@ -1,6 +1,6 @@
 ---
 title: COMPUTE 
-tags: compute, signed_distance_field, distance_field, medial_axis
+tags: compute, signed_distance_field, distance_field, medial_axis, cv_check
 ---
 
 # COMPUTE
@@ -22,6 +22,8 @@ being added to the mesh objects. The action of the command will be controled by 
 <b>compute/linear_transform</b>/mo_main/mo_surface/[direction/att_name]
 
 <b>compute/medial_axis</b>/mo_axis/mo_surface/[in|out|both]/[alpha_sharp]/[rmax]
+
+<b>compute/cv_check</b>/mo_mesh/mo_plc/[<b>exclude</b>, imt_id_ghost [imt_id_ghost ...]]/[<b>bad_faces</b>, mo_bad [, threshold]]
 </pre>
 
 
@@ -203,7 +205,91 @@ everywhere on a background mesh; the medial axis is where that field
 has a ridge. `medial_axis` finds those points directly from the
 surface and gives the thickness at every surface vertex.
 
-  Other places to look for modules that compute some standard mesh
+  **`cv_check`** is the keyword for checking the control volumes of a tet
+  mesh against the surface they were made for. A mesh for a finite
+  volume code can honor its input surface with the faces of its Voronoi
+  control volumes (a conforming Voronoi mesh); `cv_check` measures how
+  well it does.
+
+- `mo_mesh`: the mesh, tets that are Delaunay, with the vertices'
+  materials in imt. It is not changed.
+- `mo_plc`: the input surface, triangles that share their vertices
+  (convert quads with `grid2grid / quadtotri2`). It is not changed. For
+  the volumes it needs the cell attributes `itetclr0` (the material on
+  the side the normal points to) and `itetclr1` (the other side), 0 for
+  outside, as `extract / surfmesh` makes them. Without them everything
+  else is still reported; all its triangles must then be turned the
+  same way.
+- `exclude`, imt_id_ghost: the materials of the ghost vertices around
+  the model, if it has any, as in
+  [dump / control_volume](dump/DUMP_CONTROL_VOLUME.md): `exclude, 4`.
+  Their faces with the model are checked, their volumes are not.
+- `bad_faces`, mo_bad, threshold: a new mesh object (replaced if it
+  exists) with one point at the center of each bad face: a face whose
+  distance from the surface is more than `threshold` times the local
+  feature size (default 0.05). See its attributes below.
+
+![A tilted face between two control volumes, its distance from the input surface, and the local feature size as the radius of the largest ball in the layer](figures/cv_check_measure.svg)
+
+**What is measured.** The faces are those of the control volumes
+between two vertices of different materials, or between a material and
+an excluded ghost. The distance of a face is that of its farthest
+corner from the nearest point of `mo_plc`. It is divided by
+
+- the size of the cell: the cube root of the larger of the two control
+  volumes (a ghost's does not count);
+- the **local feature size** of the surface, at the surface vertex
+  nearest the face's center. It depends on the surface only, not on the
+  mesh. It is the smaller of
+    - half the thickness there: the smaller ball of
+      `compute / medial_axis / ... / both / 60.`, flagged balls (corners
+      wider than 60 degrees) left out;
+    - the distance to the nearest part of the surface that has nothing
+      to do with that vertex. The surface is cut into smooth patches
+      along its feature lines: turns of more than 30 degrees, changes
+      of material, and edges that are not on exactly two triangles. A
+      vertex's own patches do not count, nor patches that touch them at
+      a vertex, nor feature lines that touch them; at a vertex on a
+      feature line, any other line counts unless it meets the vertex's.
+      Nothing is looked for beyond 20 mean edge lengths.
+
+  Vertices with neither take their neighbors' value, growing along the
+  surface. No direction, layer or box is assumed. A surface with no
+  other part nearby has no feature size there, and the ratio is 0.
+
+**The report** gives, for each of the two ratios, how many faces are
+beyond 5% and beyond 10%, and the worst; where the worst is; the same
+for every pair of materials; and each material's volume, from the
+control volumes and from the surface. Many faces can have **zero area**
+(all the tets around their edge have the same circumcenter, as in a
+grid or in mirrored seeds). They hardly change how many faces are beyond, but
+there can be several times as many of them as of the others, which
+makes the percentages smaller; so everything is given without them and
+with them. A material whose triangles do not close has no volume to
+compare. The distance is one-sided: it says how far the faces are from
+the surface, and not whether every part of the surface has a face near
+it. A ridge that the mesh cuts off shows in the volumes.
+
+**`mo_bad`** has the vertex attributes
+
+| attribute | what it holds |
+|---|---|
+| `rel_feature` | the distance over the local feature size |
+| `rel_cell` | the distance over the size of the cell |
+| `dist` | the distance |
+| `zero_area` | 1: the face has zero area, 0: it has not |
+| `vertex_i`, `vertex_j` | the two vertices of `mo_mesh` on either side of the face |
+
+`dump / avs / bad.inp / mo_bad` writes it for ParaView (no file if no
+face is bad and `mo_bad` is empty). The current mesh object stays
+current.
+
+`cv_check` runs the same code as `dump / control_volume`: its lines come
+first, a mesh that is not Delaunay is an ERROR, and it writes
+violations.vtu. With 9,200 cells and 38,000 surface triangles, a run
+that connects the seeds and checks them takes about 3 s.
+
+Other places to look for modules that compute some standard mesh
   attributes include, [**QUALITY**](QUALITY.md), which
   will compute aspect ratio and volume,
   [**cmo/addatt**](cmo/cmo_addatt.md), which will compute normal vectors, dihedral angles, solid
@@ -286,6 +372,62 @@ known (a circle, a sphere, an ellipse and an ellipsoid, slabs, an
 annulus and a pipe, a neck, a wedge, two materials in 2D and 3D), a
 noisy slab, a resolution sweep, coordinates of UTM size, and rebuilds
 each shape as the union of its kept balls.
+
+The control volumes of seeds at the centers of a 0.25 lattice, against
+blocks with a fault that lifts an interface by 0.25. Material 4 is the
+layer of ghosts around the model. The seeds near the fault have been
+moved by up to 0.04, which bends their faces:
+
+```
+ read / avs / seeds.inp / mo_mesh
+ * the seeds connected as one material, then their own back
+ cmo / addatt / mo_mesh / imt_seed / VINT / scalar / nnodes
+ cmo / copyatt / mo_mesh mo_mesh / imt_seed imt1
+ cmo / setatt / mo_mesh / imt / 1 0 0 / 1
+ cmo / setatt / mo_mesh / itp / 1 0 0 / 0
+ connect / exact
+ cmo / copyatt / mo_mesh mo_mesh / imt1 imt_seed
+ read / avs / surface.inp / mo_plc
+ compute / cv_check / mo_mesh / mo_plc / exclude, 4 / bad_faces, mo_bad
+ dump / avs / bad.inp / mo_bad
+ finish
+```
+
+LaGriT prints:
+
+```
+cv_check: the control volumes of mo_mesh against the surface mo_plc
+  faces between materials: 2900, 2010 of them with zero area
+  each face's largest distance   beyond 5%         beyond 10%        worst
+  without the zero-area faces: 890
+    over its cell's size           112 ( 12.584%)     62 (  6.966%)    0.293
+    over the local feature size      93 ( 10.449%)     40 (  4.494%)    0.272
+    corners from the surface: largest 7.277E-02, mean 2.012E-03
+  with the zero-area faces: 2900
+    over its cell's size           112 (  3.862%)     62 (  2.138%)    0.293
+    over the local feature size      93 (  3.207%)     40 (  1.379%)    0.272
+    corners from the surface: largest 7.277E-02, mean 6.499E-04
+  worst (feature size) at  2.0021028E+00  5.9011762E-01  1.2709627E+00
+    between vertices 964 and 1143 of mo_mesh
+  local feature size of the surface: smallest 2.500E-01, median 6.250E-01
+  over the feature size, by materials:
+                without zero-area faces     with zero-area faces
+  materials     faces   >5%  >10%  worst    faces   >5%  >10%  worst
+   1 and   4      344     0     0  0.000     1303     0     0  0.000   ghost
+   1 and   2      250    93    40  0.272      499    93    40  0.272
+   2 and   4      296     0     0  0.000     1098     0     0  0.000   ghost
+  material   control volumes   surface           difference
+         1    9.00400326E+00    9.00000000E+00    4.45E-04
+         2    6.99599674E+00    7.00000000E+00   -5.72E-04
+  mo_bad: 93 points, the faces beyond  0.0500 of the feature size
+```
+
+![The fault, the interface between materials 1 and 2, and the 93 points of mo_bad along the fault, colored by rel_feature](figures/cv_check_example.svg)
+
+The figures and the example's input files are made by
+figures/make_cv_check_figure.py. The test suite test/suite/test_cv_check
+compares every face, ratio and volume with known answers and with a
+brute-force computation written independently.
 
 See also the tutorial [Tet Mesh Graded by a Surface's Edge Lengths](../../tutorial/dfn_tet_grading/index.md), which uses `distance_field` in a poisson_disk h field.     
                                                                                                            
