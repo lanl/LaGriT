@@ -2064,6 +2064,7 @@ C
             call writloga('default',0,logmess,0,ier)
          endif
 C
+         call cmo_get_info('itp1',cmo,ipitp1,ilen,icmotype,ier)
          call cmo_get_info('xic',cmo,ipxic,ilen,icmotype,ier)
          call cmo_get_info('yic',cmo,ipyic,ilen,icmotype,ier)
          call cmo_get_info('zic',cmo,ipzic,ilen,icmotype,ier)
@@ -2091,6 +2092,26 @@ C
          endif
          naddelm1=0
          do i=1,naddelm
+C           A vertex of the cell is already there: do not add another
+            if(itadd(i).gt.0) then
+               it=itadd(i)
+               idist=0
+               do j=1,nelmnen(itettyp(it))
+                  i1=itet1(itetoff(it)+j)
+                  dist=(xic(i1)-xadd(i))**2+(yic(i1)-yadd(i))**2+
+     *                 (zic(i1)-zadd(i))**2
+                  if(dist.lt.1.0e-10) then
+                     idup=i1
+                     idist=idist+1
+                  endif
+               enddo
+               if(idist.gt.0) then
+                  write(logmess,'(a,4i8)') 'Throw out duplicate point',
+     *                    i,idist,iadd(i),idup
+                  call writloga('default',0,logmess,0,ier)
+                  itadd(i)=0
+               endif
+            endif
             if(itadd(i).gt.0) then
                it=itadd(i)
                xa=xadd(i)
@@ -2441,6 +2462,7 @@ C
             call writloga('default',0,logmess,0,ier)
          endif
 C
+         call cmo_get_info('itp1',cmo,ipitp1,ilen,icmotype,ier)
          call cmo_get_info('xic',cmo,ipxic,ilen,icmotype,ier)
          call cmo_get_info('yic',cmo,ipyic,ilen,icmotype,ier)
          call cmo_get_info('zic',cmo,ipzic,ilen,icmotype,ier)
@@ -2468,6 +2490,26 @@ C
          endif
          naddelm1=0
          do i=1,naddelm
+C           A vertex of the cell is already there: do not add another
+            if(itadd(i).gt.0) then
+               it=itadd(i)
+               idist=0
+               do j=1,nelmnen(itettyp(it))
+                  i1=itet1(itetoff(it)+j)
+                  dist=(xic(i1)-xadd(i))**2+(yic(i1)-yadd(i))**2+
+     *                 (zic(i1)-zadd(i))**2
+                  if(dist.lt.1.0e-10) then
+                     idup=i1
+                     idist=idist+1
+                  endif
+               enddo
+               if(idist.gt.0) then
+                  write(logmess,'(a,4i8)') 'Throw out duplicate point',
+     *                    i,idist,iadd(i),idup
+                  call writloga('default',0,logmess,0,ier)
+                  itadd(i)=0
+               endif
+            endif
             if(itadd(i).gt.0) then
                it=itadd(i)
                xa=xadd(i)
