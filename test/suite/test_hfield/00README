@@ -4,7 +4,7 @@ hfield, NAME (Nov 2026)
 
 QUICK START
 
-  sh run_hfield_tests.sh [path-to-lagrit]     13 decks, about 5 s
+  sh run_hfield_tests.sh [path-to-lagrit]     15 decks, about 15 s
   open summary.html
 
 WHAT IT TESTS
@@ -28,12 +28,20 @@ WHAT IT TESTS
   same way. hf12: the WARNING for h_floor below h_spacing_scalar. hf13:
   hfield / dump and hfield / delete.
 
+  hf04, hf14 and hf15: h_attribute. H changes over the source (linear
+  along lines, barycentric over triangles) and h_i is the smallest
+  value over ALL its points q of H(q) + h_growth * max(0, |x-q| -
+  h_band). hf14: an attribute much steeper than h_growth; before Dec
+  2026 h took the nearest vertex's value and jumped from 0.05 to 1.
+  hf15: triangles with lines, quads, vertices alone, UTM coordinates.
+
 WHAT IS CHECKED (check_hfield.py)
 
   LaGriT finished, with no signal or MMVERIFY. The checker computes the
   rule itself (hflib.py), with its own distances (brute force over
   every cell) and inside tests (radius, box, ray crossing), and
-  compares h at every vertex to 1e-9. The two poisson meshes of each
+  compares h at every vertex to 1e-9. For h_attribute it searches
+  over every cell for the smallest value (hflib.h_graded). The two poisson meshes of each
   pair must have the same vertices and cells. hf11 to hf13: the texts
   LaGriT must print, and the lattices of hfield / dump.
 
