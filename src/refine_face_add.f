@@ -1845,15 +1845,20 @@ C
          xic(i1)=xadd(i2)
          yic(i1)=yadd(i2)
          zic(i1)=zadd(i2)
-         itp1(i1)=itpnew(i2)
-         icr1(i1)=icrnew(i2)
+C        itpnew, icrnew were filled in the order of list_sink, unlike
+C        xadd, which is in the order of the caller
+         itp1(i1)=itpnew(i)
+         icr1(i1)=icrnew(i)
       enddo
 C
       call cmo_get_name(cmo,ierror)
       call cmo_set_info('nnodes',cmo,npoints,1,1,ierror)
       call cmo_set_info('nelements',cmo,ntets,1,1,ierror)
 C
-      if(jcount.gt.0.or.icount.gt.0) then
+C     Split the new vertices of an interface only if the old ones are
+C     (their types say interface); a mesh that never had settets keeps
+C     one vertex at each place, as with edge on tets.
+      if(jcount.gt.0) then
          call dotaskx3d('settets/parents ; finish',ierror)
          call cmo_get_info('nnodes',cmo,npoints,length,icmotype,ierror)
          call cmo_get_info('nelements',cmo,ntets,length,icmotype,ierror)
