@@ -9,6 +9,7 @@ tags: refine2d
 
 This routine deterministically refines a triangle by bisecting all the edges and connect these bisection points to form new triangles.  
 Thus, after calling **`REFINE2D`** once, a triangle will be tessellated into 4 triangles.
+The mesh must be all triangles; any other mesh is refused with an ERROR.
 
 ## SYNTAX
 

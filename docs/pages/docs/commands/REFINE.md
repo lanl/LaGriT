@@ -27,27 +27,37 @@ The refine command is used to create more elements. The method in which these ne
 </pre>
 
 
+A `refine` command that leaves the mesh as it was says so in one line:
+`refine: did nothing, no edge meets the criterion`, or `ERROR refine: did
+nothing, ...` with the reason if the command cannot be carried out.
+
+
 ### Refine Methods 
 
 **`junction`** will refine object where `field` crosses `xvalue`
 
 
-**`constant`** will refine object where `field` &gt; `xvalue`
+**`constant`** will refine object where `field` &gt; `xvalue` at any of its vertices
 
 
-**`delta`** will refine object where delta(`field`) &gt; `xvalue`
+**`delta`** will refine an edge where the difference of `field` between its two ends &gt; `xvalue`. `refine_type` must be **edge**.
 
 
-**`lambda`** will refine object where lambda(`field`) &lt; `xvalue`
+**`lambda`** will refine object where lambda(`field`) &lt; `xvalue`. lambda is the mean of `field` over the size of its gradient, divided
+     by the radius of the circle or sphere through the vertices; for an edge, the mean over the difference. It has no unit, and where
+     `field` is constant nothing is refined.
 
 
-**`maxsize`** will refine object where object &gt; `xvalue`. Size refers to volume for tets, area for face, and length for edges.
+**`maxsize`** will refine object where object &gt; `xvalue`. Size refers to volume for tets (area for triangles), area for face, and length for edges.
+     With **faceedge** and **tetedge** the size is the length of the longest edge of the face or cell.
 
 
-**`aspect`** will refine where aspect ratio &lt; `xvalue`
+**`aspect`** will refine where aspect ratio &lt; `xvalue`. The aspect ratio is 3 times (tets) or 2 times (triangles, faces) the radius of
+     the inscribed over that of the circumscribed sphere or circle: 1 for equal edges, 0 for a flat cell.
 
 
-**`addpts`** will refine explicitly by adding a set of nodes defined in pset,get,psetsname
+**`addpts`** will refine explicitly by adding a set of nodes defined in pset,get,psetsname. A new vertex
+     where the mesh already has one is not added. Tri and tet meshes only.
 
 
 **`rivara`** edges longer than `xvalue` will be refined according to the principle that a refined edge candidate is the longest edge in
@@ -60,7 +70,7 @@ The refine command is used to create more elements. The method in which these ne
 
 
 
-**`rivera_truncated`** applies the rivara algorithm, but restricts the neighborhood search to the edges in the selected **pset**. If the
+**`rivara_truncated`** applies the rivara algorithm, but restricts the neighborhood search to the edges in the selected **pset**. If the
      **pset** is the entire mesh, this method has the same behavior as rivara.
 
 
@@ -87,14 +97,11 @@ The refine command is used to create more elements. The method in which these ne
      allowing later smooth or massage operations more freedom to improve the grid.
 
 
-The following are unavailable or untested:
-
-
-**`spawn`** spawns new nodes at the locations given.  It finds the existing edge that is closest to the
+**`spawn`** (little tested; tet meshes only) spawns new nodes at the locations given.  It finds the existing edge that is closest to the
   desired node It then refines that edge and moves the resulting node to the desired location provided that the move does not invert any elements.
  
 
-**`cel`** calls  CEL (create on edge length).  Takes a mesh object and bisects edges that
+**`cel`** (tri and tet meshes) calls  CEL (create on edge length).  Takes a mesh object and bisects edges that
      (i) have both endpoints in the list of selected mass points, and (ii) have length greater than TOLLENGTH.
      The process is recursive in that new nodes are added to the list of mass points, meaning that newly created edges can
    be refined until all the edges in the mesh have length  less than TOLLENGTH.  
@@ -104,6 +111,20 @@ The following are unavailable or untested:
 **`minsize`**, **`lambdade`**, and **`rmelements`** are no longer supported. 
 
 
+Which refine types go with which method and mesh (anything else is an ERROR and does nothing):
+
+| method | tri | tet | quad, hex |
+| :----- | :-- | :-- | :-------- |
+| constant, junction, maxsize | all | all | element |
+| delta | edge | edge | - |
+| aspect | element | element, face | - |
+| lambda | element, edge | element, face, edge | - |
+| rivara, rivara_boundary, rivara_truncated, cel, roughness, edge_list | edge | edge | - |
+| interface, spawn | - | edge | - |
+| addpts | element, face, edge | element, face, edge | - |
+| eltset, element_set | element | element | element |
+
+
 ### Refine Type 
 
 refine_type specifies what object will be refined and how that object will be refined:
@@ -111,19 +132,24 @@ refine_type specifies what object will be refined and how that object will be re
 - **element** or **tet** in 3D will refine elements by placing a point in the center of the element.
 - **element** in 2D (triangle) will refine element by refining all edges of the triangle.
 - **face** in 3D will refine facets by placing a point in the center of the facet.
-- **face** in 2D (triangle) will refine face by refining all edges of the face.
+- **face** in 2D (triangle): the faces of a triangle are its edges, so face is the same as edge: only the edges that meet the
+  criterion are refined. (With maxsize, face tests the area of the triangle and refines all three edges.) To refine all edges of
+  a triangle, use element.
 - **edge** will refine edges by placing a point on the midpoint of the edge.
-- **faceedge** will refine facets by refining all edges of the facet.
+- **faceedge** will refine facets by refining all edges of the facet. In 2D (triangle) it is the same as edge.
 - **tetedge** will refine elements by refining all edges of the element.
 
 
 ### Refine Options 
 
-`field` must refer to a previously defined attribute of the current Mesh Object.
+`field` must refer to a previously defined vertex attribute of the current Mesh Object (length nnodes, rank scalar). A cell attribute
+such as itetclr is refused; to refine by cell values make an element set and use refine/eltset. maxsize and aspect do not use a field.
 
 
-`interpolation` specifies how to interpolate the `field` to give `field`
-values to the new nodes created. The valid types are **linear, log**, and **sinh**.
+`interpolation` specifies how the `field` is converted before it is tested: **linear** (not at all, the default), **log** (the natural
+logarithm of its absolute value), or **asinh**. `xvalue` is not converted: with log it is compared with log(`field`), so with constant,
+"field above 25" is `xvalue` 3.2189 = log(25); with delta, an `xvalue` of 0.6931 = log(2) refines where the field doubles along an edge.
+It does not set how the new nodes get their values: that is the interpolation of each attribute (see [cmo/addatt](cmo/cmo_addatt.md)).
 
 
 `range` is the selection of points designated by node numbers for ifirst,ilast,istride or **pset**,get,pname. 1,0,0 will select all
@@ -137,7 +163,7 @@ use the second and third values so their argument positions will be empty ///.
 `inclusion_flag` is an optional flag specifing if refinement is an inclusive or an exclusive operation. By default, all operations are
 exclusive. For inclusive, if an edge refinement is specified restricted to a **pset**, then an edge is eligible for refinement if either
 or both of the end points belong to the **pset** selected. If the `inclusion_flag` is exclusive then both end points must be in the
-**pset**. The implemented values are **inclusive** and **exclusive**. 
+**pset**. In the same way a face or a cell needs one, or all, of its vertices in the **pset**; each edge, face and cell is tested on its own. The implemented values are **inclusive** and **exclusive**. 
 
 
 
@@ -193,7 +219,7 @@ The table gives the octree attribute values for each of the elements.
  used is:
 
 ```
- refine/constant/itetclr/linear/element/1,0,0/-1.,0.,0./exclusive/amr prd_choice
+ refine/constant/imt1/linear/element/1,0,0/-1.,0.,0./exclusive/amr prd_choice
 ```
  or with element selection (based on pset and inclusive/exclusive options):
 ```
@@ -212,6 +238,8 @@ The parameter `prd_choice` indicates the chosen principal refinement direction b
 - **123** refine xyz with prd amr routines, 1 hex-&gt;8 hex, 1 quad-&gt;4 quad
 - **0** refine xyz with default amr refinement, 1 hex-&gt;8 hex, 1 quad-&gt;4 quad
 
+Any other number is refused.
+
 
 ## EXAMPLES
 
@@ -228,9 +256,12 @@ refine / maxsize ///edge /pset,get,something / .25
 will refine element where edge is longer than .25
 
 ```
-refine/constant/concentration/log /edge/1,0,0/25.0 /// inclusive
+refine/constant/concentration/log /edge/1,0,0/3.2189 /// inclusive
 ```
-will refine where concentration is greater than 25.
+will refine where concentration is greater than 25: log(25) = 3.2189. The same without log is
+```
+refine/constant/concentration/linear /edge/1,0,0/25.0 /// inclusive
+```
 
 ```
 refine /addpts///tet /pset,get,newpoints/
@@ -241,12 +272,12 @@ refine explicitly by adding the new nodes defined in the set newpoints
 refine /rivara///edge/pset,get,p1/.5///inclusive
 ```
 refine all edges containing at least one node in pset p1 that are longer than .5. 
-Using the 'rivera' algorithm may result in edges not containing nodes in the pset to be refined.
+Using the 'rivara' algorithm may result in edges not containing nodes in the pset to be refined.
 
 ```
 refine/rivara_truncated///edge/pset,get,p1/.5///exclusive
 ```
-rivera_truncated, exclusive will refine only edges both of whose endpoints are in the selected pset named p1
+rivara_truncated, exclusive will refine only edges both of whose endpoints are in the selected pset named p1
 
 ```
 refine/rivara_boundary///edge/1,0,0/.25
