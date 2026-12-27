@@ -9,7 +9,7 @@ tags: compute, signed_distance_field, distance_field, medial_axis, cv_check, plc
 
 
 This command contains modules that compute various attributes and functions based on one or more mesh objects. This operation will (often) result in new attributes
-being added to the mesh objects. The action of the command will be controled by the keyword in the second argument position.  
+being added to the mesh objects. The action of the command will be controlled by the keyword in the second argument position.  
 
 
 ## SYNTAX
@@ -74,7 +74,8 @@ surface. If the surface is not a closed     volume, then the assumptions desc
  
 
 **`linear_transform`** is the keyword for an extrapolation from an attribute
-  value in a surface onto every vertex of a 3D mesh.
+  value in a surface onto every vertex of a 3D mesh. (Its old name,
+  `linear_extrapolate`, still works.)
   
 Given a 3D mesh and a 2D surface, this command will extrapolate a scalar value from that surface
   onto every point of the mesh. This can be used to (for
@@ -111,7 +112,8 @@ and the surface - values from the surface are extrapolated "downward" into the m
   each vertex. The attribute chosen must already exist in both the
   surface and main meshes.
  
-**`medial_axis`** is the keyword for the medial axis of a surface and
+**`medial_axis`** is the keyword for the
+  [medial axis](https://en.wikipedia.org/wiki/Medial_axis) of a surface and
   its thickness. At every vertex P of `mo_surface` (a line mesh in a
   plane, 2D, or a triangle surface, 3D) it grows the largest ball that
   is tangent to the surface at P and holds no part of the surface (a
@@ -293,8 +295,13 @@ that connects the seeds and checks them takes about 3 s.
 
 **`plc_check`** is the keyword for checking a surface before meshing
   from it, and for finding its smooth patches, feature lines and corners.
-  The surface is one of triangles with a material on each side (a PLC, a
-  piecewise linear complex), as `cv_check` takes. The keywords after
+  The surface is one of triangles with a material on each side, as
+  `cv_check` takes: a PLC, a piecewise linear complex. A PLC is a set of
+  vertices, straight edges and flat faces that meet only at shared
+  vertices and edges. It is the 3D version of the
+  [planar straight-line graph](https://en.wikipedia.org/wiki/Planar_straight-line_graph);
+  Wikipedia has no page on the PLC itself, but section 3.1 of
+  [Diazzi et al. (2023)](https://arxiv.org/pdf/2309.09805) defines it. The keywords after
   `mo_plc` can come in any order; with none of them `plc_check` only
   prints its report.
 
@@ -363,11 +370,44 @@ Other places to look for modules that compute some standard mesh
   attributes include, [**QUALITY**](QUALITY.md), which
   will compute aspect ratio and volume,
   [**cmo/addatt**](cmo/cmo_addatt.md), which will compute normal vectors, dihedral angles, solid
-  angles, meadian points, Voronoi points and more. User functions can be computed with  [**MATH**](MATH.md).
+  angles, median points, Voronoi points and more. User functions can be computed with  [**MATH**](MATH.md).
  
 
 
 ## EXAMPLES
+
+**Where to find input files.** The examples below show the commands; most read
+mesh files that are not on this page. Complete runs of every keyword are in the
+LaGriT test suite on GitHub:
+
+| keyword | directory | the test nearest to the example |
+|---|---|---|
+| `distance_field` | [test/suite/test_distance_field](https://github.com/lanl/LaGriT/tree/master/test/suite/test_distance_field) | [df02_sphere.lgi](https://github.com/lanl/LaGriT/blob/master/test/suite/test_distance_field/df02_sphere.lgi): a sphere, `vertex` and `facet`; [df04_lines.lgi](https://github.com/lanl/LaGriT/blob/master/test/suite/test_distance_field/df04_lines.lgi): distance to lines |
+| `signed_distance_field` | [test/suite/test_interpolate_compute](https://github.com/lanl/LaGriT/tree/master/test/suite/test_interpolate_compute) | [ic12_signed_distance.lgi](https://github.com/lanl/LaGriT/blob/master/test/suite/test_interpolate_compute/ic12_signed_distance.lgi) |
+| `linear_transform` | [test/level03/lin_extp](https://github.com/lanl/LaGriT/tree/master/test/level03/lin_extp) | [test_square.mlgi](https://github.com/lanl/LaGriT/blob/master/test/level03/lin_extp/test_square.mlgi) |
+| `medial_axis` | [test/suite/test_medial_axis](https://github.com/lanl/LaGriT/tree/master/test/suite/test_medial_axis) | [ma05_sawtooth.lgi](https://github.com/lanl/LaGriT/blob/master/test/suite/test_medial_axis/ma05_sawtooth.lgi): the 2D teeth; [ma07_wedge.lgi](https://github.com/lanl/LaGriT/blob/master/test/suite/test_medial_axis/ma07_wedge.lgi): the 3D pinch-out; [ma10_biglayer.lgi](https://github.com/lanl/LaGriT/blob/master/test/suite/test_medial_axis/ma10_biglayer.lgi): a layer |
+| `cv_check` | [test/suite/test_cv_check](https://github.com/lanl/LaGriT/tree/master/test/suite/test_cv_check) | case cc05_fault in [make_cv_check.py](https://github.com/lanl/LaGriT/blob/master/test/suite/test_cv_check/make_cv_check.py) |
+| `plc_check` | [test/suite/test_plc_check](https://github.com/lanl/LaGriT/tree/master/test/suite/test_plc_check) | cases pc02_fault, pc05_holes and pc06_materials in [make_plc_check.py](https://github.com/lanl/LaGriT/blob/master/test/suite/test_plc_check/make_plc_check.py) |
+
+In the suite directories a Python script (its name starts with `make_`) writes
+the mesh files, so they are not on GitHub themselves. To run one test by hand,
+from its directory in a copy of the LaGriT repository:
+
+```
+ mkdir work
+ python3 make_medial_inputs.py work
+ cp ma05_sawtooth.lgi work
+ cd work
+ lagrit < ma05_sawtooth.lgi
+```
+
+The scripts are `make_distance_inputs.py` for `distance_field`,
+`make_medial_inputs.py` for `medial_axis`, `make_inputs.py` for
+`signed_distance_field`, and `make_cv_check.py` and `make_plc_check.py`, which
+also write the `.lgi` files. The 00README in each directory tells how to run all
+its tests at once. The `linear_transform` test needs no script: run `input.lgi`.
+
+**The distance to an arc of vertices.** This example is complete:
 
                                                                         
   
@@ -402,7 +442,7 @@ plane z = 0:
 The vertex distance is 0 only at the sphere's vertices (white dots) and
 up to 0.35 too large between them; the facet distance is 0 all along
 the surface (the triangles cut by the plane). The test suite
-test/suite/test_distance_field checks `facet` against a brute-force
+[test/suite/test_distance_field](https://github.com/lanl/LaGriT/tree/master/test/suite/test_distance_field) checks `facet` against a brute-force
 computation.
 
 The medial axis and the thickness of a layer (a triangle surface
@@ -436,7 +476,7 @@ and the far end are flagged (their balls touch a side or the end):
 
  <img src="https://lanl.github.io/LaGriT/assets/images/compute_medial_axis_3d.png" width="1040">
 
-The test suite test/suite/test_medial_axis checks every ball by brute
+The test suite [test/suite/test_medial_axis](https://github.com/lanl/LaGriT/tree/master/test/suite/test_medial_axis) checks every ball by brute
 force (center, empty, touching, flag), the shapes whose answers are
 known (a circle, a sphere, an ellipse and an ellipsoid, slabs, an
 annulus and a pipe, a neck, a wedge, two materials in 2D and 3D), a
@@ -495,7 +535,7 @@ cv_check: the control volumes of mo_mesh against the surface mo_plc
 ![The fault, the interface between materials 1 and 2, and the 93 points of mo_bad along the fault, colored by rel_feature](figures/cv_check_example.svg)
 
 The figures and the example's input files are made by
-figures/make_cv_check_figure.py. The test suite test/suite/test_cv_check
+[figures/make_cv_check_figure.py](https://github.com/lanl/LaGriT/blob/master/docs/pages/docs/commands/figures/make_cv_check_figure.py). The test suite [test/suite/test_cv_check](https://github.com/lanl/LaGriT/tree/master/test/suite/test_cv_check)
 compares every face, ratio and volume with known answers and with a
 brute-force computation written independently.
 
@@ -581,7 +621,7 @@ plc_check: the surface mo_broken
 ![Left: the 19 patches, the feature lines and the 24 corners. Right: the interface with a triangle missing and a triangle with its materials swapped, the edges around them in red](figures/plc_check_example.svg)
 
 The figure and the input files are made by
-figures/make_plc_check_figure.py. The test suite test/suite/test_plc_check
+[figures/make_plc_check_figure.py](https://github.com/lanl/LaGriT/blob/master/docs/pages/docs/commands/figures/make_plc_check_figure.py). The test suite [test/suite/test_plc_check](https://github.com/lanl/LaGriT/tree/master/test/suite/test_plc_check)
 analyzes good and broken surfaces again with separate code and compares
 everything.
 

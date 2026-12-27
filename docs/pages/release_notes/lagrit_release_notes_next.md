@@ -468,6 +468,14 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   from LaGriT's face order. Both meshes now give their .stor and
   control volumes; connect / exact was right in both.
 
+### Documentation
+
+- **Manual, [COMPUTE](../docs/commands/COMPUTE.md):** a table says where in
+  the test suite each keyword's input files and complete runs are, and how
+  to run one; links to definitions of the medial axis and of a piecewise
+  linear complex (PLC); `linear_extrapolate` is given as the old name of
+  `linear_transform`.
+
 ### Pull requests
 
 | Date | PR | Description |
@@ -517,3 +525,4 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-01 | | cv_dual: tets flat to round-off pass the mesh check (sign in double-double), an interior flat tet on a circle passes as a tie, and a tet face normal comes from the face order (Delaunay check); suite cases round_off, flat_tie, sliver_pair |
 | 2026-12-26 | | refine: 18 bugs (wrong or overlapping cells, psets with edge and face, itp1, crashes on triangles), aspect / lambda / cel on triangles, a "did nothing" message; suite test_refine |
 | 2026-12-26 | | refine / edge on triangles: a triangle cut more than once, the pieces found by their vertices, not by position; test_refine uneven_tri_edge |
+| 2026-12-27 | | docs: COMPUTE, where the examples are in the test suite, links to definitions of the medial axis and the PLC |
