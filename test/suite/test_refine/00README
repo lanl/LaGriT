@@ -3,7 +3,7 @@ test_refine -- refine and refine2d (Dec 2026)
 
 QUICK START
 
-  sh run_refine_tests.sh [path-to-lagrit]     242 small runs, about 8 s
+  sh run_refine_tests.sh [path-to-lagrit]     246 small runs, about 8 s
   open summary.html
 
 WHAT IT TESTS
@@ -40,7 +40,7 @@ WHAT IS CHECKED (check_refine.py)
   - where the case is about it: itp1, the vertices on an interface, the
     longest edge left, the message.
 
-  On LaGriT before the fixes of Dec 2026 (master 7e47eb21), 87 of the 242
+  On LaGriT before the fixes of Dec 2026 (master 7e47eb21), 91 of the 246
   cases fail.
 
 NOT TESTED

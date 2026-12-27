@@ -321,6 +321,9 @@ C
       pointer (ipiface_p1, iface_p1)
       pointer (ipiface_p2, iface_p2)
       integer iface_p1(nadd), iface_p2(nadd)
+      pointer (ipivfirst, ivfirst)
+      pointer (ipivnext, ivnext)
+      integer ivfirst(*), ivnext(*)
 
       pointer (ipictemp,ictemp)
       pointer (ipicrnew,icrnew)
@@ -789,6 +792,8 @@ C
                iaddorder1(nface1_save)=iaddorder1(iface)
                itadd(nface1_save)=itadd(iface)
                ifadd(nface1_save)=ifadd(iface)
+               iface_p1(nface1_save)=iface_p1(iface)
+               iface_p2(nface1_save)=iface_p2(iface)
             endif
    20       continue
          enddo
@@ -845,10 +850,51 @@ C
             enddo
          enddo
          if(nface1_save.gt.0) then
+C
+C  The vertices that wait for the next iteration: their triangle may
+C  have been cut. The edge a vertex is on still joins the same two
+C  vertices, iface_p1 and iface_p2, so find the piece that has it.
+C  ivfirst(i) is the first in a list of all edges whose lower vertex
+C  is i, 3*(it-1)+face, and ivnext the next one in that list.
+C
+            call mmgetblk('ivfirst',isubname,ipivfirst,npoints,1,
+     *                    icscode)
+            call mmgetblk('ivnext',isubname,ipivnext,3*ntets,1,
+     *                    icscode)
+            do i=1,npoints
+               ivfirst(i)=0
+            enddo
+            do it=1,ntets
+               do i=1,3
+                  i1=min(itet(ielmface1(1,i,ifelmtri),it),
+     *                   itet(ielmface1(2,i,ifelmtri),it))
+                  j=3*(it-1)+i
+                  ivnext(j)=ivfirst(i1)
+                  ivfirst(i1)=j
+               enddo
+            enddo
             do k = 1,nface1_save
                it=itadd(k)
                kk = iaddorder1(k)
                ifound=.false.
+               ip1=min(iface_p1(k),iface_p2(k))
+               ip2=max(iface_p1(k),iface_p2(k))
+               j=ivfirst(ip1)
+               do while(j.gt.0.and..not.ifound)
+                  jt=1+(j-1)/3
+                  jf=j-3*(jt-1)
+                  if(max(itet(ielmface1(1,jf,ifelmtri),jt),
+     *                   itet(ielmface1(2,jf,ifelmtri),jt))
+     *               .eq.ip2) then
+                     ifound=.true.
+                     itadd(k)=jt
+                     ifadd(k)=jf
+                  endif
+                  j=ivnext(j)
+               enddo
+               if(ifound) goto 60
+C              The edge itself was split (addpts, two vertices on one
+C              edge): find the piece by position, as before.
                x1=xic(itetnn(1,it))
                x2=xic(itetnn(2,it))
                x3=xic(itetnn(3,it))
@@ -899,11 +945,14 @@ C
                   enddo
                endif
                if(.not.ifound) then
-                  write(logmess,"('Bad Point in tet ',i5,3e15.7)")
+                  write(logmess,"('Bad Point in tri ',i5,3e15.7)")
      *                    it,xadd(kk),yadd(kk),zadd(kk)
                   call writloga('default',0,logmess,0,ierror)
                endif
+   60          continue
             enddo
+            call mmrelblk('ivfirst',isubname,ipivfirst,icscode)
+            call mmrelblk('ivnext',isubname,ipivnext,icscode)
             nface1=nface1_save
             goto 11
          endif
