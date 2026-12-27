@@ -119,6 +119,7 @@ test_predicates:run_predicates_tests.sh:10:connect,2d,3d
 test_connect_hull:run_connect_hull_tests.sh:20:connect,3d,slow
 test_recon:run_recon_tests.sh:10:recon,2d,3d
 test_refine:run_refine_tests.sh:8:refine,errors,2d,3d
+test_refine_examples:run_refine_examples_tests.sh:25:refine,recon,cv_dual,2d,3d,slow
 test_cv_dual_kernels:run_kernel_tests.sh:1:cv_dual,2d,3d
 test_cv_dual_voronoi_gold:run_voronoi_gold_tests.sh:1:cv_dual,stor,2d,3d
 test_cv_dual_options:run_options_tests.sh:2:cv_dual,errors,2d,3d

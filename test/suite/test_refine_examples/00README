@@ -1,0 +1,45 @@
+test_refine_examples -- the manual page REFINE Examples (Dec 2026)
+=======================================================================
+
+QUICK START
+
+  sh run_refine_examples_tests.sh [path-to-lagrit]    6 examples, 25 s
+  open summary.html
+
+WHAT IT TESTS
+
+  The input files on docs/pages/docs/commands/REFINE_examples.md. They
+  are taken out of the page and run as they are printed there, so the
+  page cannot go out of date without a FAIL.
+
+  1  San Francisco Bay   refine, smooth, recon, a bit at a time
+  2  Cape Cod            constant, junction, delta on a field
+  3  Albuquerque Basin   rivara near a line and in a thin layer
+  4  Rio Grande          a quadtree along lines, then triangles
+  5  Pajarito fault      an octree at a surface, amr 12, then tets
+  6  Bingham Canyon      tets, one material, then connect with three
+
+WHAT IS CHECKED (check_refine_examples.py)
+
+  - no ERROR in the screen output;
+  - the area or volume of every material: against the outlines, or the
+    exact volume of the ellipsoids;
+  - Delaunay, computed here, and no negative coefficient (cv_dual);
+  - the longest edges or widest cells where the example asks for a size;
+  - 4 and 5: every place is in one cell, and no cell is more than twice
+    as wide as its neighbor;
+  - the numbers of vertices and cells in the tables of the page: exactly
+    for the quadtree and the octree; within 5 or 10 percent for the
+    meshes that are smoothed, which differ a little between computers;
+  - every figure on the page is there.
+
+CHANGING THE PAGE
+
+  A file's name stands alone on a line, `input.lgi`: then an empty line,
+  then the block with its text. After a change, draw the figures again:
+
+    cd docs/pages/docs/commands
+    python3 -I figures/make_refine_examples_figures.py LAGRIT WORK
+
+  It prints the numbers for the tables. LAGRIT is the path to lagrit and
+  WORK a folder for the runs. The satellite images are not made by it.
