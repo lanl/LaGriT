@@ -70,6 +70,8 @@ the base, and `select_changed.py` picks the suites:
   (the letters suite uses test_poisson_3d's checker);
 - a change to `test/level01` selects test_lagrit_upstream;
 - docs, `.md` files, `.github`, PyLaGriT and examples select nothing;
+- lines added to `run_all.sh` and `suite_sources.txt` for a new suite select
+  that suite;
 - anything else (CMake files, a source file the map has never seen,
   `run_all.sh` and the other shared scripts) runs everything.
 
@@ -77,8 +79,20 @@ The run prints the reason for each choice. `suite_sources.txt` is made by
 running every suite on a LaGriT built with coverage counting (gcc and
 gfortran): see the top of `make_suite_sources.py` (about 5 minutes on Linux).
 Make it again now and then, and after adding a suite (until then the new
-suite always runs). Before a pull request, run everything once: `JOBS=4 sh
-run_all.sh`.
+suite always runs).
+
+**On GitHub** `ci_run.sh` chooses the suites. A push to master runs every
+suite. A pull request runs the ones its changes can affect, as CHANGED does,
+or the ones its description names, in a line of its own:
+
+```
+Suites: test_read_vtu, test_dump_vtu, test_avs_io
+```
+
+`Suites: all` runs every suite. A name that is not a suite is an error. The
+line is read when the checks start: after changing it, run them again (**Re-run
+all jobs** uses the old description; push a commit, or close and reopen the
+pull request).
 
 ## The suites
 

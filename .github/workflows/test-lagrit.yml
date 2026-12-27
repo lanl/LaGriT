@@ -6,6 +6,11 @@ name: LaGriT build and test
 # also runs every test/level01 test. The result pages of each run, and the
 # lagrit it built, can be downloaded from the run's Summary page (Artifacts).
 #
+# Which suites (test/suite/ci_run.sh): on a push to master, all. On a pull
+# request, the ones named in its description, in a line such as
+#     Suites: test_read_vtu, test_avs_io      (or "Suites: all")
+# and without that line, the ones the changes can affect.
+#
 # Runs on pushes to master and on pull requests, except when every file
 # changed is documentation (docs/ or a .md file), and by hand from the
 # Actions tab ("Run workflow"; tick "big" for the slow parts as well:
@@ -56,6 +61,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0     # all of it: ci_run.sh compares with master
 
       - name: Install compilers (Linux)
         if: runner.os == 'Linux'
@@ -102,7 +109,11 @@ jobs:
           BIG: ${{ inputs.big && '1' || '0' }}
           # JOBS: suites side by side (the runners have 4 cores on Linux, 3 on macOS)
           JOBS: ${{ runner.os == 'macOS' && '3' || '4' }}
-        run: sh run_all.sh ../../build/lagrit
+          # for ci_run.sh: which suites
+          EVENT: ${{ github.event_name }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE: ${{ github.base_ref }}
+        run: sh ci_run.sh ../../build/lagrit
 
       - name: Show the rows that did not pass
         if: failure()

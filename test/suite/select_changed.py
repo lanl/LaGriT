@@ -16,6 +16,8 @@ How a changed file selects suites:
   test/suite/test_A/...     test_A, and every suite whose files name
                             test_A/<that file> (a shared checker)
   test/level01/...          test_lagrit_upstream
+  test/suite/run_all.sh and suite_sources.txt, if only lines of suites
+                            were added: the suites added
   docs/, *.md, .github/, PyLaGriT/, examples/, notes   nothing
   anything else (CMake files, src files the map has never seen,
   run_all.sh, lift_summary.py, this file, suite_sources.txt itself)
@@ -31,6 +33,26 @@ import sys
 def git(top, *args):
     return subprocess.run(["git", "-C", top] + list(args), check=True,
                           capture_output=True, text=True).stdout
+
+
+def added_suites(top, base, f):
+    """f is run_all.sh or suite_sources.txt: the suites whose lines were
+    added to it since base, if that is all that changed in it; else
+    None (another line changed or went)"""
+    try:
+        old = git(top, "show", "%s:%s" % (base, f)).split("\n")
+    except subprocess.CalledProcessError:
+        return None
+    new = open(os.path.join(top, f)).read().split("\n")
+    names, k = set(), 0
+    for l in new:
+        if k < len(old) and l == old[k]:
+            k += 1
+        elif re.match(r"test_\w+:", l):
+            names.add(l.split(":")[0])
+        else:
+            return None
+    return names if k == len(old) else None
 
 
 def main():
@@ -137,12 +159,15 @@ def main():
                             names.add(s)
                             break
             pick(f, names, "the suite's own file")
+        elif (f in ("test/suite/run_all.sh", "test/suite/suite_sources.txt")
+              and added_suites(top, base, f) is not None):
+            pick(f, added_suites(top, base, f), "suites added")
         elif f.startswith("test/level01/") or f.startswith("test/level02/"):
             pick(f, {"test_lagrit_upstream"}, "a LaGriT test")
         elif (f.startswith(("docs/", ".github/", "PyLaGriT/", "examples/", "notes/"))
               or f.endswith((".md", ".txt", ".html", ".png", ".pdf"))
               and not f.startswith("test/suite/") and not f.endswith("CMakeLists.txt")
-              or f in ("test/suite/.gitignore",)):
+              or f in ("test/suite/.gitignore", "test/suite/README.md")):
             why.append("%s: affects no suite" % f)
         else:
             all_ = "%s: not sorted to suites, so everything runs" % f
