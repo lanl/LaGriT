@@ -657,6 +657,31 @@ def shapes():
                      F, want=w)
 
 
+def uneven():
+    """Triangles of very different sizes, about 1 to 20."""
+    n, s = 0, 0
+    while n < 4:
+        s += 1
+        rnd = random.Random('uneven %d' % s)
+        M = one(R.mesh('tri', (0., 1., 2.2, 3.), (0., .3, 1.)))
+        P = [(100 * (6 * a + rnd.uniform(-1.2, 1.2) * (0 < a < 3)),
+              100 * (b + rnd.uniform(-.2, .2) * (0 < b < 1)), 0.)
+             for a, b, _ in M[0]]
+        M = (P,) + M[1:]
+        if min(R.size('tri', [P[i] for i in t]) for t in M[1]) < 10:
+            continue                        # a triangle turned over
+        F = [rnd.random() for _ in P]
+        w = R.expected('tri', M, F, 'constant', .3, 'edge')
+        n += 1
+        Case('uneven_tri_edge_%d' % n, 'Long, thin triangles of very '
+             'different sizes, most edges split. A triangle with two or '
+             'three new vertices is cut more than once; the piece for the '
+             'next vertex was looked for by position, with a tolerance, and '
+             'not always found: vertices were lost and triangles turned '
+             'over.', 'tri', ref('constant', 'edge', .3), full(w), M, F,
+             want=w)
+
+
 def two_dim():
     """refine2d."""
     M = one(R.mesh('tri'))
@@ -771,7 +796,7 @@ def refused():
          nothing('no edge meets the criterion', False))
 
 
-for _g in (combinations, point_sets, fields, materials, far_away, shapes,
+for _g in (combinations, point_sets, fields, materials, far_away, shapes, uneven,
            longest_edges, lists, octree, add_vertices, two_dim, refused):
     _g()
 
