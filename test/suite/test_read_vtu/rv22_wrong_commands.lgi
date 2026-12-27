@@ -1,0 +1,20 @@
+#####################################################################
+# rv22_wrong_commands.lgi
+#
+# Wrong commands: no mesh object, one that is not empty (it stays as it
+# was), a folder, too many words.
+#
+# check: text "ERROR read/vtu: give the mesh object"
+# check: text "mesh object mo is not empty"
+# check: text "is a folder, not a file"
+# check: text "ERROR read / vtu: 5 words, at most 4"
+# check: bytes still.vtu before.vtu
+#####################################################################
+read / avs / hybrid.inp / mo
+dump / vtu / before.vtu / mo
+read / vtu / vtk_ascii.vtu
+read / vtu / clip_new.vtu / mo
+dump / vtu / still.vtu / mo
+read / vtu / folder.vtu / mo3
+read / vtu / vtk_ascii.vtu / mo4 / ascii
+finish

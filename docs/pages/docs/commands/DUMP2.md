@@ -417,7 +417,7 @@ Output is ascii. This output format does not support output of a mesh with nodes
 <b>dump</b> / file_name<b>.vtu</b> / [cmo_name]
 </pre>
 
-Writes the mesh object as a VTK XML unstructured grid (`.vtu`), ParaView's own format for such meshes. ParaView also reads the AVS files of **`dump/avs`**; a binary `.vtu` holds the same mesh in a file less than half the size, is written more than ten times faster and opens faster (see the table below). LaGriT does not read `.vtu` files: keep an AVS or LaGriT file of a mesh you want to read again.
+Writes the mesh object as a VTK XML unstructured grid (`.vtu`), ParaView's own format for such meshes. ParaView also reads the AVS files of **`dump/avs`**; a binary `.vtu` holds the same mesh in a file less than half the size, is written more than ten times faster and opens faster (see the table below). [**`read/vtu`**](../read_vtu.md) reads the file again.
 
 All cell types are written (points, lines, triangles, quads, tets, pyramids, prisms, hexes), alone or together in a hybrid mesh. A mesh object that has vertices and no cells is written with one point cell per vertex, so that ParaView draws it.
 

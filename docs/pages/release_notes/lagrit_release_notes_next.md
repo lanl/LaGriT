@@ -112,6 +112,15 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   faster. See [DUMP](../docs/commands/DUMP2.md#vtu). New suite
   test_dump_vtu.
 
+- **read / vtu** (and **read / file.vtu**): reads a .vtu file, written
+  by dump / vtu or by ParaView, into a new or empty mesh object: all
+  cell types, hybrid meshes, integer, real and vector attributes; ascii,
+  binary and appended data (not compressed). dump / vtu, read / vtu and
+  dump / vtu again gives the same file byte for byte. Polygons and
+  polyhedra (Voronoi cells) are an ERROR. A binary file of 6,000,000
+  tets is read in 3.5 s, against 12 s for the AVS file. See
+  [read / vtu](../docs/read_vtu.md). New suite test_read_vtu.
+
 - **exclude checks** (dump / control_volume, dump / fehm, dump / stor,
   cv_dual -exclude): nothing is written if a kept vertex is on the
   outside of the mesh (the excluded materials do not surround the model;
@@ -516,6 +525,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-11-30 | | infile of a missing file: an ERROR (it made an empty file); createpts / poisson_disk: an ERROR for a missing control file (memory was corrupted); test_input_lines il13, test_poisson_command_errors err36 |
 | 2026-11-26 | | intradd (recon after an interface): the cell arrays looked up again after the mesh object grows (freed memory read and written; valgrind, level01/recon1) |
 | 2026-11-25 | #363 | createpts / poisson_disk / 3d_box: the edge buffer's face lattice made face by face, memory as the face area, not the box volume |
+| 2026-12-27 | | read / vtu: a .vtu file (dump / vtu, ParaView) into a mesh object; new suite test_read_vtu |
 | 2026-11-26 | | read / avs: an ERROR for a cell vertex number past the last vertex (GitHub #176) and for a missing file (GitHub #112) |
 | 2026-11-29 | | reads past an array's end (or of element 0) in tests that join a bound check with .and. / .or.: 15 files |
 | 2026-11-26 | | intersect: interface vertices of the new line mesh object found from its own cell colors (it read past the first input's color array; valgrind, level01/intersect) |

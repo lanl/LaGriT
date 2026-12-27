@@ -1,0 +1,17 @@
+#####################################################################
+# rv13_no_attributes.lgi
+#
+# A file without imt1, itp1 and the other attributes (as ParaView may
+# write one): imt1 comes from the materials of the cells and itp1 from
+# the boundary and the faces between materials, as read / avs does.
+#
+# check: bytes rv13_v.inp rv13_a.inp
+#####################################################################
+read / avs / hybrid.inp / mo
+dump / vtu / rv13.vtu / mo / vertex_att, off / cell_att, off
+dump / avs / rv13.inp / mo / 1 1 0 0
+read / vtu / rv13.vtu / mov
+dump / avs / rv13_v.inp / mov
+read / avs / rv13.inp / moa
+dump / avs / rv13_a.inp / moa
+finish

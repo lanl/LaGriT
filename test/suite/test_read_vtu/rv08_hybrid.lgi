@@ -1,0 +1,25 @@
+#####################################################################
+# rv08_hybrid.lgi
+#
+# A hybrid mesh (hex, pyramid, prism, tet), written by dump / vtu (binary and ascii), read by
+# read / vtu and written again: byte for byte the first file.
+# The mesh object is also the one read / avs makes from an AVS file.
+#
+# check: bytes rv08_first.vtu rv08_second.vtu
+# check: bytes rv08_first.vtu rv08_seconda.vtu
+# check: notext WARNING: read
+# check: bytes rv08_first.inp rv08_second.inp
+# check: bytes rv08_second.inp rv08_third.inp
+#####################################################################
+read / avs / hybrid.inp / mo
+dump / vtu / rv08_first.vtu / mo
+dump / vtu / rv08_firsta.vtu / mo / vtu_format, ascii
+read / vtu / rv08_first.vtu / mo_bin
+dump / vtu / rv08_second.vtu / mo_bin
+read / vtu / rv08_firsta.vtu / mo_asc
+dump / vtu / rv08_seconda.vtu / mo_asc
+dump / avs / rv08_first.inp / mo
+dump / avs / rv08_second.inp / mo_bin
+read / avs / rv08_first.inp / mo_avs
+dump / avs / rv08_third.inp / mo_avs
+finish

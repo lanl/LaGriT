@@ -1,0 +1,26 @@
+#####################################################################
+# rv05_pyramid.lgi
+#
+# Pyramids, written by dump / vtu (binary and ascii), read by
+# read / vtu and written again: byte for byte the first file.
+# The mesh object is also the one read / avs makes from an AVS file.
+#
+# check: bytes rv05_first.vtu rv05_second.vtu
+# check: bytes rv05_first.vtu rv05_seconda.vtu
+# check: notext WARNING: read
+# check: bytes rv05_first.inp rv05_second.inp
+# check: bytes rv05_second.inp rv05_third.inp
+#####################################################################
+read / avs / pyramids.inp / mo
+cmo / addatt / mo / volume / evol
+dump / vtu / rv05_first.vtu / mo
+dump / vtu / rv05_firsta.vtu / mo / vtu_format, ascii
+read / vtu / rv05_first.vtu / mo_bin
+dump / vtu / rv05_second.vtu / mo_bin
+read / vtu / rv05_firsta.vtu / mo_asc
+dump / vtu / rv05_seconda.vtu / mo_asc
+dump / avs / rv05_first.inp / mo
+dump / avs / rv05_second.inp / mo_bin
+read / avs / rv05_first.inp / mo_avs
+dump / avs / rv05_third.inp / mo_avs
+finish

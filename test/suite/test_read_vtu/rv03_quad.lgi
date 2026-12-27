@@ -1,0 +1,29 @@
+#####################################################################
+# rv03_quad.lgi
+#
+# Quads, written by dump / vtu (binary and ascii), read by
+# read / vtu and written again: byte for byte the first file.
+# The mesh object is also the one read / avs makes from an AVS file.
+#
+# check: bytes rv03_first.vtu rv03_second.vtu
+# check: bytes rv03_first.vtu rv03_seconda.vtu
+# check: notext WARNING: read
+# check: bytes rv03_first.inp rv03_second.inp
+# check: bytes rv03_second.inp rv03_third.inp
+#####################################################################
+cmo / create / mo / / / quad
+quadxy / 4 3 / 0. 0. 0. / 3. 0. 0. / 3. 2. 0. / 0. 2. 0.
+createpts / brick / xyz / 4 3 1 / 1,0,0 / connect
+cmo / setatt / mo / imt / 1
+cmo / setatt / mo / itetclr / 1
+dump / vtu / rv03_first.vtu / mo
+dump / vtu / rv03_firsta.vtu / mo / vtu_format, ascii
+read / vtu / rv03_first.vtu / mo_bin
+dump / vtu / rv03_second.vtu / mo_bin
+read / vtu / rv03_firsta.vtu / mo_asc
+dump / vtu / rv03_seconda.vtu / mo_asc
+dump / avs / rv03_first.inp / mo
+dump / avs / rv03_second.inp / mo_bin
+read / avs / rv03_first.inp / mo_avs
+dump / avs / rv03_third.inp / mo_avs
+finish

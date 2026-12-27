@@ -1,0 +1,69 @@
+<VTKFile type="UnstructuredGrid" version="0.1" byte_order="LittleEndian" header_type="UInt32">
+  <UnstructuredGrid>
+    <Piece NumberOfPoints="12" NumberOfCells="4">
+      <PointData>
+      </PointData>
+      <CellData>
+        <DataArray type="Int8" Name="i8" format="ascii" RangeMin="-128" RangeMax="127">
+          -128 -1 0 127
+        </DataArray>
+        <DataArray type="UInt8" Name="u8" format="ascii" RangeMin="0" RangeMax="255">
+          0 1 128 255
+        </DataArray>
+        <DataArray type="Int16" Name="i16" format="ascii" RangeMin="-32768" RangeMax="32767">
+          -32768 -1 5 32767
+        </DataArray>
+        <DataArray type="UInt16" Name="u16" format="ascii" RangeMin="0" RangeMax="65535">
+          0 1 40000 65535
+        </DataArray>
+        <DataArray type="Int32" Name="i32" format="ascii" RangeMin="-2147483648" RangeMax="2147483647">
+          -2147483648 -1 7 2147483647
+        </DataArray>
+        <DataArray type="UInt32" Name="u32" format="ascii" RangeMin="0" RangeMax="4294967295">
+          0 1 3000000000 4294967295
+        </DataArray>
+        <DataArray type="Int64" Name="i64" format="ascii" RangeMin="-9e+18" RangeMax="9e+18">
+          -9000000000000000001 -1 8 9000000000000000001
+        </DataArray>
+        <DataArray type="Float32" Name="f32" format="ascii" RangeMin="-1.25" RangeMax="10000000000">
+          0.5 -1.25 1e+10 3e-10
+        </DataArray>
+        <DataArray type="Float64" Name="f64" format="ascii" RangeMin="-1e-300" RangeMax="1e+300">
+          0.1 -1e-300 1e+300 0.6666666666666666
+        </DataArray>
+      </CellData>
+      <Points>
+        <DataArray type="Float64" Name="Points" NumberOfComponents="3" format="ascii" RangeMin="0" RangeMax="2.23606797749979">
+          0 0 0 1 0 0
+          1 1 0 0 1 0
+          0 0 1 1 0 1
+          1 1 1 0 1 1
+          0.5 0.5 1.75 2 0 0
+          2 1 0 1.25 -0.75 0.25
+          <InformationKey name="L2_NORM_RANGE" location="vtkDataArray" length="2">
+            <Value index="0">
+              0
+            </Value>
+            <Value index="1">
+              2.2360679775
+            </Value>
+          </InformationKey>
+        </DataArray>
+      </Points>
+      <Cells>
+        <DataArray type="Int32" Name="connectivity" format="ascii" RangeMin="0" RangeMax="11">
+          0 1 2 3 4 5
+          6 7 4 5 6 7
+          8 1 5 9 2 6
+          10 1 9 5 11
+        </DataArray>
+        <DataArray type="Int32" Name="offsets" format="ascii" RangeMin="8" RangeMax="23">
+          8 13 19 23
+        </DataArray>
+        <DataArray type="UInt8" Name="types" format="ascii" RangeMin="10" RangeMax="14">
+          12 14 13 10
+        </DataArray>
+      </Cells>
+    </Piece>
+  </UnstructuredGrid>
+</VTKFile>

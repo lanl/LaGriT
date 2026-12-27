@@ -1,0 +1,17 @@
+#####################################################################
+# rv18_clip.lgi
+#
+# A clip in ParaView: the gallery of test_dump_vtu cut by a plane with
+# VTK 9.7 (every cell type, new pieces of several types). vertex and
+# cell are no longer 1, 2, 3, ...: they are kept, as the numbers of the
+# mesh before the clip. Every volume is positive.
+#
+# check: grid clip_new.vtu clip_out.vtu
+# check: arrays clip_out.vtu vertex imt1,itp1,icr1,isn1,vertex
+# check: arrays clip_out.vtu cell itetclr,cell,case
+# check: positive clip_out.vtu
+# check: notext WARNING: read
+#####################################################################
+read / vtu / clip_new.vtu / mo
+dump / vtu / clip_out.vtu / mo
+finish

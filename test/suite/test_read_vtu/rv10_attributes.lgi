@@ -1,0 +1,32 @@
+#####################################################################
+# rv10_attributes.lgi
+#
+# Integers of 4 and 8 bytes, reals, and vectors on vertices and cells, written by dump / vtu (binary and ascii), read by
+# read / vtu and written again: byte for byte the first file.
+#
+# check: bytes rv10_first.vtu rv10_second.vtu
+# check: bytes rv10_first.vtu rv10_seconda.vtu
+# check: notext WARNING: read
+#####################################################################
+cmo / create / mo / / / triplane
+createpts / xyz / 4,3,1 / 0. 0. 0. / 3. 2. 0. / 1,1,1
+cmo / setatt / mo / imt / 1
+connect
+trans / 1,0,0 / 0. 0. 0. / 0.1 0.2 0.3
+cmo / addatt / mo / xval / vdouble / scalar / nnodes
+cmo / copyatt / mo mo / xval xic
+cmo / addatt / mo / big / vint / scalar / nnodes / / / / 3000000000
+cmo / addatt / mo / small / vint / scalar / nnodes / / / / -7
+cmo / addatt / mo / vector / vvec / xic yic zic
+cmo / addatt / mo / lg / vdouble / scalar / nnodes / log / / / 10.0
+cmo / addatt / mo / hidden / vdouble / scalar / nnodes / / / l
+cmo / addatt / mo / words / vchar / scalar / nnodes
+cmo / addatt / mo / kval / vint / scalar / nelements / / / / 5
+cmo / addatt / mo / area_normal / xyz / anorm
+dump / vtu / rv10_first.vtu / mo
+dump / vtu / rv10_firsta.vtu / mo / vtu_format, ascii
+read / vtu / rv10_first.vtu / mo_bin
+dump / vtu / rv10_second.vtu / mo_bin
+read / vtu / rv10_firsta.vtu / mo_asc
+dump / vtu / rv10_seconda.vtu / mo_asc
+finish

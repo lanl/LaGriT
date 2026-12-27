@@ -1,0 +1,47 @@
+test_read_vtu -- read / vtu, meshes from .vtu files (Dec 2026)
+=======================================================================
+
+QUICK START
+
+  sh run_read_vtu_tests.sh [path-to-lagrit]     22 decks, about 2 s
+  open summary.html
+
+WHAT IS TESTED
+
+  read / vtu / file / mo_name
+  read / file.vtu / mo_name
+
+THE DECKS
+
+  rv01 - rv12          round trips: the meshes of test_dump_vtu (every
+                       cell type, hybrid, vertices only, attributes,
+                       UTM coordinates, 5e-324 to 1.8e308) written by
+                       dump / vtu, read, written again
+  rv13_no_attributes   imt1 and itp1 when the file has none
+  rv14_encodings       one mesh in every encoding VTK writes
+  rv15_types           integers and reals of 1 to 8 bytes
+  rv16_names           array names LaGriT cannot use; skipped arrays
+  rv17_voxels          VTK's voxels and pixels
+  rv18_clip            a mesh clipped with VTK 9.7
+  rv19_clip_old_vtk    the same clip with VTK 9.4: negative volumes
+  rv20_forms           the short form, a name without .vtu, .VTU
+  rv21_errors          damaged files, and cells LaGriT does not have
+  rv22_wrong_commands  no mesh object, one that is not empty, ...
+
+THE INPUT FILES
+
+  vtk_*.vtu, types_*.vtu, names.vtu, voxels.vtu and clip_*.vtu were
+  written by VTK itself (Python, VTK 9.7.3; clip_old.vtu: 9.4.0), from
+  files of test_dump_vtu. In names.vtu one name was corrected by hand
+  (VTK wrote its quotes unprotected). make_inputs.py makes the damaged
+  files from vtk_ascii.vtu and vtk_raw.vtu at each run. The AVS files
+  are those of test_dump_vtu.
+
+WHAT IS CHECKED (check_read_vtu.py)
+
+  Round trips: the second file is the first one byte for byte, and the
+  mesh object is the one read / avs makes from an AVS file of the mesh.
+  Files of VTK: the checker reads them by itself, with Python's XML
+  reader, and compares every point, cell and value with the file LaGriT
+  wrote after reading. The volumes of the cells are positive (except
+  rv19, where LaGriT's WARNING must give the right number).

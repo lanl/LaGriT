@@ -1,0 +1,22 @@
+#####################################################################
+# rv15_types.lgi
+#
+# Every type of number VTK has, 1 to 8 bytes, with and without a sign,
+# at the ends of its range: integers become VINT, reals VDOUBLE.
+#
+# check: grid types_ascii.vtu typesa.vtu
+# check: grid types_raw.vtu types.vtu
+# check: list types.vtu cell i8 -128 -1 0 127
+# check: list types.vtu cell u8 0 1 128 255
+# check: list types.vtu cell i16 -32768 -1 5 32767
+# check: list types.vtu cell u16 0 1 40000 65535
+# check: list types.vtu cell i32 -2147483648 -1 7 2147483647
+# check: list types.vtu cell u32 0 1 3000000000 4294967295
+# check: list types.vtu cell i64 -9000000000000000001 -1 8 9000000000000000001
+# check: list types.vtu cell f64 0.1 -1e-300 1e300 0.6666666666666666
+#####################################################################
+read / vtu / types_raw.vtu / mo
+dump / vtu / types.vtu / mo
+read / vtu / types_ascii.vtu / moa
+dump / vtu / typesa.vtu / moa
+finish

@@ -1,0 +1,51 @@
+#####################################################################
+# rv21_errors.lgi
+#
+# Files that are damaged or that LaGriT cannot hold: an ERROR that says
+# what is wrong, an empty mesh object, and LaGriT goes on. A good file
+# can be read into the same mesh object after it.
+#
+# check: text "its values are compressed"
+# check: text "cell 2 is a polyhedron, LaGriT does not have (VTK type 42)"
+# check: text "cell 2 is a polygon, LaGriT does not have (VTK type 7)"
+# check: text "cell 3 is of a type LaGriT does not have (VTK type 24)"
+# check: text "it is a VTK file of type PolyData"
+# check: text "it is not a VTK XML file"
+# check: text "it is not a VTK XML file"
+# check: text "it has more than one Piece"
+# check: text "a cell has point 12; the points are 0 to 11"
+# check: text "the offset of cell 2 does not agree"
+# check: text "the array perm ends too early"
+# check: text "the array imt1 has more values than it should have"
+# check: text "has "five" where a number should be"
+# check: text "the array"
+# check: text "does not have the size it should have"
+# check: text "an array of the cells is missing"
+# check: text "it has no points"
+# check: text "the file bad_missing.vtu does not exist"
+# check: text "nothing read; mo is empty"
+# check: bytes after.vtu good.vtu
+#####################################################################
+read / vtu / vtk_zlib.vtu / mo
+read / vtu / bad_polyhedron.vtu / mo
+read / vtu / bad_polygon.vtu / mo
+read / vtu / bad_curved.vtu / mo
+read / vtu / bad_polydata.vtu / mo
+read / vtu / bad_text.vtu / mo
+read / vtu / bad_empty.vtu / mo
+read / vtu / bad_pieces.vtu / mo
+read / vtu / bad_vertex.vtu / mo
+read / vtu / bad_offset.vtu / mo
+read / vtu / bad_short.vtu / mo
+read / vtu / bad_long.vtu / mo
+read / vtu / bad_word.vtu / mo
+read / vtu / bad_cut.vtu / mo
+read / vtu / bad_size.vtu / mo
+read / vtu / bad_nocells.vtu / mo
+read / vtu / bad_nopoints.vtu / mo
+read / vtu / bad_missing.vtu / mo
+read / vtu / vtk_ascii.vtu / mo
+dump / vtu / after.vtu / mo
+read / vtu / vtk_ascii.vtu / mo2
+dump / vtu / good.vtu / mo2
+finish
