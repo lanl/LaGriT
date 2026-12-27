@@ -96,7 +96,7 @@ C
      *  ierr,ityp,length,ntets,i,mpno,npoints,i1,
      *  it,i2,i3,i4,isum,icount,ierror,nadd,
      *  isum1,isum2,j,jcount,kcount,ibinoff,ie,
-     *  inclusive,interp,ierrwrt,isum12
+     *  inclusive,interp,ierrwrt,isum12,nadd0,nkeep
       integer icharlnf
       real*8 xzero,xhalf,xone,epsilon,xl1,yl1,zl1,xl2,
      *  yl2,zl2,xl3,yl3,zl3,xn1,yn1,zn1,ax4,ay4,az4,
@@ -234,6 +234,10 @@ C
       real *8 x1,x3,y1,y3,qx1,qx2,qx3,qy1,qy2,qy3,qz1,qz2,qz3,
      *  z1,z3
       real *8 a,d,triarea,xinterpolate
+C     tiny keeps a division from being by zero. It is small enough to
+C     change no result, whatever the unit of length.
+      real*8 tiny
+      parameter (tiny = 1.0d-60)
       data xzero, xhalf, xone / 0.0d+00, 0.5d+00, 1.0d+00 /
       data epsilon / 1.0d-06 /
 C  MACROS.
@@ -359,6 +363,9 @@ C
             zn1=  (xl3-xl2)*ay4-(yl3-yl2)*ax4
             xn=sqrt(xn1**2+yn1**2+zn1**2)
             ds=sqrt((xl3-xl2)**2+(yl3-yl2)**2+(zl3-zl2)**2)
+C           in the plane of the triangle, normal to the edge opposite
+C           vertex 1, as long as that edge
+            ds=ds/max(xn,tiny)
             ax1=ds*xn1
             ay1=ds*yn1
             az1=ds*zn1
@@ -367,6 +374,7 @@ C
             zn2=  (xl1-xl3)*ay4-(yl1-yl3)*ax4
             xn=sqrt(xn2**2+yn2**2+zn2**2)
             ds=sqrt((xl1-xl3)**2+(yl1-yl3)**2+(zl1-zl3)**2)
+            ds=ds/max(xn,tiny)
             ax2=ds*xn2
             ay2=ds*yn2
             az2=ds*zn2
@@ -375,6 +383,7 @@ C
             zn3=  (xl2-xl1)*ay4-(yl2-yl1)*ax4
             xn=sqrt(xn3**2+yn3**2+zn3**2)
             ds=sqrt((xl2-xl1)**2+(yl2-yl1)**2+(zl2-zl1)**2)
+            ds=ds/max(xn,tiny)
             ax3=ds*xn3
             ay3=ds*yn3
             az3=ds*zn3
@@ -457,11 +466,17 @@ C
                dpdz(it)= dpdz(it) +
      *                   pic(itet1(itetoff(it)+i))*az(itetoff(it)+i)
             enddo
-            do i=1,nelmnef(itettyp(it))
-               dpdx(it)=(xone/voltet(it))*dpdx(it)
-               dpdy(it)=(xone/voltet(it))*dpdy(it)
-               dpdz(it)=(xone/voltet(it))*dpdz(it)
-            enddo
+C           Gradient of the linear field: the sum over the vertices of
+C           the value times the area vector of the opposite face, over
+C           3 times the volume (tet), or times the normal of the
+C           opposite edge, over 2 times the area (triangle). Only its
+C           size is used, so the sign does not matter.
+            q=3.0d+00*voltet(it)
+            if(itettyp(it).eq.ifelmtri) q=2.0d+00*voltet(it)
+            if(q.eq.xzero) q=tiny
+            dpdx(it)=dpdx(it)/q
+            dpdy(it)=dpdy(it)/q
+            dpdz(it)=dpdz(it)/q
          endif
       enddo
 C
@@ -470,10 +485,11 @@ C
 C     CALCUATE THE SCALE LENGTH ASSOCIATE WITH THE GRADIENT OF A SCALAR.
 C
 C
-      xmin = xone/epsilon
-      ymin = xone/epsilon
-      zmin = xone/epsilon
-      pmin = xone/epsilon
+C     start values beyond any coordinate or field value
+      xmin = 1.0d+30
+      ymin = 1.0d+30
+      zmin = 1.0d+30
+      pmin = 1.0d+30
       xmax = -xmin
       ymax = -ymin
       zmax = -zmin
@@ -492,7 +508,7 @@ C
       enddo
       dsmax = sqrt((xmax-xmin)**2+(ymax-ymin)**2+(zmax-zmin)**2)
       dpmax = abs( pmax - pmin )
-      xgradref = max( epsilon , dpmax/(dsmax + epsilon) )
+      xgradref = max( epsilon , dpmax/(dsmax + tiny) )
 C
 C     Loop over elements
 C
@@ -847,81 +863,15 @@ C
       do it=1,ntets
 C
 C        ...............................................................
-C        Set a logical flag that indicates whether this element will be
-C           tested or not. The two criteria depend on the topology
-C           (edge, face, element) and the inclusive/exclusive flag.
+C        Test only the cells with a vertex in the point set. Which of
+C           their edges, faces, or the cell itself, the set asks for is
+C           decided one by one after the criterion, below.
 C
          linclusive=.false.
-         if(coption1(1:icharlnf(coption1)).eq.'-all-' .or.
-     *      coption1(1:icharlnf(coption1)).eq.'edge' .or.
-     *      coption1(1:icharlnf(coption1)).eq.'faceedge' .or.
-     *      coption1(1:icharlnf(coption1)).eq.'tetedge') then
-            if(inclusive.eq.0) then
-               do i=1,nelmnee(itettyp(it))
-                  isum1=0
-                  isum2=0
-                  i1=itet1(itetoff(it)+ielmedge1(1,i,itettyp(it)))
-                  i2=itet1(itetoff(it)+ielmedge1(2,i,itettyp(it)))
-                  isum1=isum1+itestp(i1)+itestp(i2)
-                  isum2=isum2+2
-                  if(isum1.eq.isum2) linclusive=.true.
-               enddo
-            else
-               isum=0
-               do i=1,nelmnee(itettyp(it))
-                  i1=itet1(itetoff(it)+ielmedge1(1,i,itettyp(it)))
-                  i2=itet1(itetoff(it)+ielmedge1(2,i,itettyp(it)))
-                  isum=isum+itestp(i1)+itestp(i2)
-               enddo
-               if(isum.gt.0) linclusive=.true.
-            endif
-         endif
-         if(coption1(1:icharlnf(coption1)).eq.'-all-' .or.
-     *      coption1(1:icharlnf(coption1)).eq.'tetface' .or.
-     *      coption1(1:icharlnf(coption1)).eq.'face') then
-            if(inclusive.eq.0) then
-               isum1=0
-               isum2=0
-               do i=1,nelmnef(itettyp(it))
-                  do j=1,ielmface0(i,itettyp(it))
-                     i1=itet1(itetoff(it)+ielmface1(j,i,itettyp(it)))
-                     isum1=isum1+itestp(i1)
-                     isum2=isum2+1
-                  enddo
-               enddo
-               if(isum1.eq.isum2) linclusive=.true.
-            else
-               isum=0
-               do i=1,nelmnef(itettyp(it))
-                  do j=1,ielmface0(i,itettyp(it))
-                     i1=itet1(itetoff(it)+ielmface1(j,i,itettyp(it)))
-                     isum=isum+itestp(i1)
-                  enddo
-               enddo
-               if(isum.gt.0) linclusive=.true.
-            endif
-         endif
-         if(coption1(1:icharlnf(coption1)).eq.'-all-' .or.
-     *      coption1(1:icharlnf(coption1)).eq.'tet' .or.
-     *      coption1(1:icharlnf(coption1)).eq.'element') then
-            if(inclusive.eq.0) then
-               isum1=0
-               isum2=0
-               do i=1,nelmnen(itettyp(it))
-                  i1=itet1(itetoff(it)+i)
-                  isum1=isum1+itestp(i1)
-                  isum2=isum2+1
-               enddo
-               if(isum1.eq.isum2) linclusive=.true.
-            else
-               isum=0
-               do i=1,nelmnen(itettyp(it))
-                  i1=itet1(itetoff(it)+i)
-                  isum=isum+itestp(i1)
-               enddo
-               if(isum.gt.0) linclusive=.true.
-            endif
-         endif
+         do i=1,nelmnen(itettyp(it))
+            if(itestp(itet1(itetoff(it)+i)).eq.1) linclusive=.true.
+         enddo
+         nadd0=nadd
 C
 C        ...............................................................
 C        If this element is to be tested then check all the possible
@@ -1188,10 +1138,13 @@ C
                      area=triarea(xic(i1),yic(i1),zic(i1),
      *                            xic(i2),yic(i2),zic(i2),
      *                            xic(i3),yic(i3),zic(i3))
+C                    all three edges of the triangle
                      if(area.gt.xrefine(1)) then
-                        nadd=nadd+1
-                        itadd(nadd) = it
-                        ifadd(nadd) = 1
+                        do i=1,nelmnef(itettyp(it))
+                           nadd=nadd+1
+                           itadd(nadd) = it
+                           ifadd(nadd) = i
+                        enddo
                      endif
                   elseif(itettyp(it).eq.ifelmtet) then
                      do i=1,nelmnef(itettyp(it))
@@ -1283,6 +1236,8 @@ C
                      isum=0
                      do j=1,ielmface0(i,itettyp(it))
                         ie=ielmface2(j,i,itettyp(it))
+C                       the face of a triangle is one edge: ie = 0
+                        if(ie.le.0) goto 41
                         i1=itet1(itetoff(it)+
      *                           ielmedge1(1,ie,itettyp(it)))
                         i2=itet1(itetoff(it)+
@@ -1291,6 +1246,7 @@ C
      *                         + (yic(i1)-yic(i2))**2
      *                         + (zic(i1)-zic(i2))**2)
                         if(dis.gt.xrefine(1)) isum=isum+1
+ 41                  continue
                      enddo
                      if(isum.gt.0) then
                         nadd=nadd+1
@@ -1398,6 +1354,8 @@ C
                      isum=0
                      do j=1,ielmface0(i,itettyp(it))
                         ie=ielmface2(j,i,itettyp(it))
+C                       the face of a triangle is one edge: ie = 0
+                        if(ie.le.0) goto 42
                         i1=itet1(itetoff(it)+
      *                           ielmedge1(1,ie,itettyp(it)))
                         i2=itet1(itetoff(it)+
@@ -1406,6 +1364,7 @@ C
      *                         + (yic(i1)-yic(i2))**2
      *                         + (zic(i1)-zic(i2))**2)
                         if(dis.lt.xrefine(1)) isum=isum+1
+ 42                  continue
                      enddo
                      if(isum.gt.0) then
                         nadd=nadd+1
@@ -1424,8 +1383,33 @@ C                  Ratio is multiplied by 3 so that a value of one
 C                  indicates a regular tetrahedron. If the ratio is
 C                  smaller than xrefine(1) the tet and edges are taged.
 C                  The ratio should never be greater than one.
+C              For a triangle: 2 times the radius of the inscribed over
+C                  that of the circumscribed circle, one for an
+C                  equilateral triangle (the formula of the faces of
+C                  tets, below).
 C
-               if(coption1(1:icharlnf(coption1)).eq.'-all-' .or.
+               if(itettyp(it).eq.ifelmtri) then
+                  if(coption1(1:icharlnf(coption1)).eq.'element') then
+                     i1=itet1(itetoff(it)+1)
+                     i2=itet1(itetoff(it)+2)
+                     i3=itet1(itetoff(it)+3)
+                     sa = sqrt( (xic(i2) - xic(i3))**2
+     *                        + (yic(i2) - yic(i3))**2
+     *                        + (zic(i2) - zic(i3))**2 )
+                     sb = sqrt( (xic(i3) - xic(i1))**2
+     *                        + (yic(i3) - yic(i1))**2
+     *                        + (zic(i3) - zic(i1))**2 )
+                     sc = sqrt( (xic(i1) - xic(i2))**2
+     *                        + (yic(i1) - yic(i2))**2
+     *                        + (zic(i1) - zic(i2))**2 )
+                     cirrat = 16.d0*voltet(it)**2/
+     *                        max(sa*sb*sc*(sa+sb+sc),tiny)
+                     if(cirrat.lt.xrefine(1)) then
+                        nadd=nadd+1
+                        itadd(nadd) = it
+                     endif
+                  endif
+               elseif(coption1(1:icharlnf(coption1)).eq.'-all-' .or.
      *            coption1(1:icharlnf(coption1)).eq.'tet' .or.
      *            coption1(1:icharlnf(coption1)).eq.'element') then
                    i1=itet1(itetoff(it)+1)
@@ -1464,13 +1448,13 @@ C
                     y2 = -(xn*zb - xb*zn)
                     z2 =   xn*yb - xb*yn
                     q = -0.5*(xc*xb+yc*yb+zc*zb-xc*xc-yc*yc-zc*zc)/
-     *                       (x2*xc+y2*yc+z2*zc+epsilon)
+     *                       (x2*xc+y2*yc+z2*zc+tiny)
                     xa = q*x2 + 0.5*xb
                     ya = q*y2 + 0.5*yb
                     za = q*z2 + 0.5*zb
                     dvor = -0.5*(xd*xd + yd*yd + zd*zd)
                     qvor2 = -(xd*xa+yd*ya+zd*za+dvor)/
-     *                       (xd*xn+yd*yn+zd*zn+1.0d-30)
+     *                       (xd*xn+yd*yn+zd*zn+tiny)
  
                     rcir = sqrt( (qvor2*xn + xa)**2
      *                         + (qvor2*yn + ya)**2
@@ -1567,9 +1551,10 @@ C                    greater than one.
 C
                   if(itettyp(it).eq.ifelmtet) then
                      do i=1,nelmnef(itettyp(it))
-                        i1=itet1(itetoff(it)+ielmface1(1,i,itettyp(it)))
-                        i2=itet1(itetoff(it)+ielmface1(2,i,itettyp(it)))
-                        i3=itet1(itetoff(it)+ielmface1(3,i,itettyp(it)))
+C                       the three vertices of face i
+                        i2=itet1(itetoff(it)+ielmface1(1,i,itettyp(it)))
+                        i3=itet1(itetoff(it)+ielmface1(2,i,itettyp(it)))
+                        i4=itet1(itetoff(it)+ielmface1(3,i,itettyp(it)))
                         sa = sqrt( (xic(i2) - xic(i3))**2
      *                           + (yic(i2) - yic(i3))**2
      *                           + (zic(i2) - zic(i3))**2 )
@@ -1631,7 +1616,39 @@ C
                   endif
                endif
             elseif(coption2(1:icharlnf(coption2)).eq.'lambda') then
-               if(coption1(1:icharlnf(coption1)).eq.'-all-' .or.
+               if(itettyp(it).eq.ifelmtri) then
+C
+C                 THIS IS LAMBDA_REFINE/TRIANGLE: the mean of the field
+C                    over its gradient, over the radius of the
+C                    circumscribed circle (abc / 4 area)
+C
+                  if(coption1(1:icharlnf(coption1)).eq.'element') then
+                     i1=itet1(itetoff(it)+1)
+                     i2=itet1(itetoff(it)+2)
+                     i3=itet1(itetoff(it)+3)
+                     sa = sqrt( (xic(i2) - xic(i3))**2
+     *                        + (yic(i2) - yic(i3))**2
+     *                        + (zic(i2) - zic(i3))**2 )
+                     sb = sqrt( (xic(i3) - xic(i1))**2
+     *                        + (yic(i3) - yic(i1))**2
+     *                        + (zic(i3) - zic(i1))**2 )
+                     sc = sqrt( (xic(i1) - xic(i2))**2
+     *                        + (yic(i1) - yic(i2))**2
+     *                        + (zic(i1) - zic(i2))**2 )
+                     xscale = sa*sb*sc/max(4.d0*voltet(it),tiny)
+                     pavg = ( pic(i1) + pic(i2) + pic(i3) )/3.d0
+                     xgradmag = sqrt( dpdx(it)**2 + dpdy(it)**2
+     *                              + dpdz(it)**2 )
+C                    a constant field is never refined
+                     if(xgradmag.ge.epsilon*xgradref) then
+                        xlam = abs( pavg )/( xgradmag + tiny )
+                        if(xlam/( xscale + tiny ).lt.xrefine(1)) then
+                           nadd=nadd+1
+                           itadd(nadd) = it
+                        endif
+                     endif
+                  endif
+               elseif(coption1(1:icharlnf(coption1)).eq.'-all-' .or.
      *            coption1(1:icharlnf(coption1)).eq.'tet' .or.
      *            coption1(1:icharlnf(coption1)).eq.'element') then
 C
@@ -1673,13 +1690,13 @@ C
                   y2 = -(xn*zb - xb*zn)
                   z2 =   xn*yb - xb*yn
                   q = -0.5*(xc*xb+yc*yb+zc*zb-xc*xc-yc*yc-zc*zc)/
-     &                     (x2*xc+y2*yc+z2*zc + epsilon)
+     &                     (x2*xc+y2*yc+z2*zc + tiny)
                   xa = q*x2 + 0.5*xb
                   ya = q*y2 + 0.5*yb
                   za = q*z2 + 0.5*zb
                   dvor = -0.5*(xd*xd + yd*yd + zd*zd)
                   qvor2 =-(xd*xa+yd*ya+zd*za+dvor)/
-     *                    (xd*xn+yd*yn+zd*zn+1.0d-30)
+     *                    (xd*xn+yd*yn+zd*zn+tiny)
  
                   rcir = sqrt( (qvor2*xn + xa)**2
      &                       + (qvor2*yn + ya)**2
@@ -1697,8 +1714,8 @@ C
                   if(xgradmag.lt.epsilon*xgradref) then
                      xgradtest(it) = xrefine(1)
                   else
-                     xlam = abs( pavg )/( xgradmag + epsilon )
-                     xgradtest(it) = xlam/( xscale + epsilon )
+                     xlam = abs( pavg )/( xgradmag + tiny )
+                     xgradtest(it) = xlam/( xscale + tiny )
                   endif
                   if(xgradtest(it).lt.xrefine(1)) then
                         nadd=nadd+1
@@ -1725,9 +1742,11 @@ C
                         dx1 = xic(i4) - xic(i3)
                         dy1 = yic(i4) - yic(i3)
                         dz1 = zic(i4) - zic(i3)
-                        dx2 = xic(i4) - xic(i2)
-                        dy2 = yic(i4) - yic(i2)
-                        dz2 = zic(i4) - zic(i2)
+C                       side 2 goes from i4 to i2, so that the three
+C                       sides go once around the face
+                        dx2 = xic(i2) - xic(i4)
+                        dy2 = yic(i2) - yic(i4)
+                        dz2 = zic(i2) - zic(i4)
                         dx3 = xic(i3) - xic(i2)
                         dy3 = yic(i3) - yic(i2)
                         dz3 = zic(i3) - zic(i2)
@@ -1778,9 +1797,9 @@ C
                         if(xgradmag.lt.epsilon*xgradref) then
                            xgradtest(itetoff(it)+i) = xrefine(1)
                         else
-                           xlam = abs( pavg )/( xgradmag + epsilon )
+                           xlam = abs( pavg )/( xgradmag + tiny )
                            xgradtest(itetoff(it)+i) = xlam/
-     *                                                (xscale + epsilon)
+     *                                                (xscale + tiny)
                         endif
                         if(xgradtest(itetoff(it)+i).lt.xrefine(1)) then
                            nadd = nadd + 1
@@ -1795,7 +1814,8 @@ C
 C
 C                 THIS IS LAMBDA_REFINE/EDGE
 C
-                  if(itettyp(it).eq.ifelmtet) then
+                  if(itettyp(it).eq.ifelmtet .or.
+     *               itettyp(it).eq.ifelmtri) then
                     do ie=1,nelmnee(itettyp(it))
                        i1=itet1(itetoff(it)+ielmedge1(1,ie,itettyp(it)))
                        i2=itet1(itetoff(it)+ielmedge1(2,ie,itettyp(it)))
@@ -1854,13 +1874,13 @@ C
                   y2 = -(xn*zb - xb*zn)
                   z2 =   xn*yb - xb*yn
                   q = -0.5*(xc*xb+yc*yb+zc*zb - xc*xc-yc*yc-zc*zc)/
-     &                     (x2*xc+y2*yc+z2*zc + epsilon)
+     &                     (x2*xc+y2*yc+z2*zc + tiny)
                   xa = q*x2 + 0.5*xb
                   ya = q*y2 + 0.5*yb
                   za = q*z2 + 0.5*zb
                   dvor = -0.5*(xd*xd + yd*yd + zd*zd)
                   qvor2 =-(xd*xa+yd*ya+zd*za+dvor)/
-     *                    (xd*xn+yd*yn+zd*zn+1.0d-30)
+     *                    (xd*xn+yd*yn+zd*zn+tiny)
  
                   rcir = sqrt( (qvor2*xn + xa)**2
      &                       + (qvor2*yn + ya)**2
@@ -1878,8 +1898,8 @@ C
                   if(xgradmag.lt.epsilon*xgradref) then
                      xgradtest(it) = xrefine(1)
                   else
-                     xlam = abs( pavg )/( xgradmag + epsilon )
-                     xgradtest(it) = xlam/( xscale + epsilon )
+                     xlam = abs( pavg )/( xgradmag + tiny )
+                     xgradtest(it) = xlam/( xscale + tiny )
                   endif
                   if(xgradtest(it).gt.xrefine(1)) then
                      nadd=nadd+1
@@ -1907,9 +1927,11 @@ C
                         dx1 = xic(i4) - xic(i3)
                         dy1 = yic(i4) - yic(i3)
                         dz1 = zic(i4) - zic(i3)
-                        dx2 = xic(i4) - xic(i2)
-                        dy2 = yic(i4) - yic(i2)
-                        dz2 = zic(i4) - zic(i2)
+C                       side 2 goes from i4 to i2, so that the three
+C                       sides go once around the face
+                        dx2 = xic(i2) - xic(i4)
+                        dy2 = yic(i2) - yic(i4)
+                        dz2 = zic(i2) - zic(i4)
                         dx3 = xic(i3) - xic(i2)
                         dy3 = yic(i3) - yic(i2)
                         dz3 = zic(i3) - zic(i2)
@@ -1960,9 +1982,9 @@ C
                         if(xgradmag.lt.epsilon*xgradref) then
                            xgradtest(itetoff(it)+i) = xrefine(1)
                         else
-                           xlam = abs( pavg )/( xgradmag + epsilon )
+                           xlam = abs( pavg )/( xgradmag + tiny )
                            xgradtest(itetoff(it)+i) = xlam /
-     *                                                (xscale + epsilon)
+     *                                                (xscale + tiny)
                         endif
                         if(xgradtest(itetoff(it)+i).gt.xrefine(1)) then
                            nadd = nadd + 1
@@ -1993,6 +2015,52 @@ C
                   endif
                endif
             endif
+C
+C           ............................................................
+C           The point set: of what this cell added to the lists, keep
+C              each edge, face or cell with all its vertices in the
+C              set (exclusive) or at least one (inclusive).
+C              coption1  the object
+C              edge              the edge ieadd
+C              face, faceedge    the face ifadd (of a triangle: an
+C                                edge; for maxsize / face, which tests
+C                                the area, the whole triangle)
+C              other             the cell
+C
+            nkeep=nadd0
+            do i=nadd0+1,nadd
+               isum1=0
+               isum2=0
+               if(coption1.eq.'edge') then
+                  isum2=2
+                  do j=1,2
+                     isum1=isum1+itestp(itet1(itetoff(it)+
+     *                           ielmedge1(j,ieadd(i),itettyp(it))))
+                  enddo
+               elseif((coption1.eq.'face'.or.coption1.eq.'faceedge')
+     *                .and..not.(coption1.eq.'face'.and.
+     *                coption2.eq.'maxsize'.and.
+     *                itettyp(it).eq.ifelmtri)) then
+                  isum2=ielmface0(ifadd(i),itettyp(it))
+                  do j=1,isum2
+                     isum1=isum1+itestp(itet1(itetoff(it)+
+     *                           ielmface1(j,ifadd(i),itettyp(it))))
+                  enddo
+               else
+                  isum2=nelmnen(itettyp(it))
+                  do j=1,isum2
+                     isum1=isum1+itestp(itet1(itetoff(it)+j))
+                  enddo
+               endif
+               if(isum1.eq.isum2 .or.
+     *            (inclusive.ne.0.and.isum1.gt.0)) then
+                  nkeep=nkeep+1
+                  itadd(nkeep)=itadd(i)
+                  ifadd(nkeep)=ifadd(i)
+                  ieadd(nkeep)=ieadd(i)
+               endif
+            enddo
+            nadd=nkeep
          endif
       enddo
 C

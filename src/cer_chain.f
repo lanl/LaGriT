@@ -229,7 +229,8 @@ c.... Get info from mesh object.
 c
       if (psetname(1:5).eq.'-def-') then
          do j=1,mpno_in
-            mpary1(j)=j
+C           the vertices of the point set (not vertices 1 to N)
+            mpary1(j)=mpary_in(j)
          enddo
          mpno1=mpno_in
       else

@@ -33,9 +33,9 @@ We therefore will detail several algorithms that are currently implemented for i
   
 IV. Face Edges: Same algorithms of the Faces category except all edges
    of the face are tagged for refinement or derefinement if the condition
-   is met for the  face.
+   is met for the  face. (Maxsize tests the longest edge of the face, not its area.)
   
 V. Tet Edges: Same algorithms of the tet category except all edges
    of the tet are tagged for refinement or derefinement if the
-   condition is met for the tet.
+   condition is met for the tet. (Maxsize tests the longest edge of the tet, not its volume.)
 

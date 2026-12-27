@@ -54,7 +54,7 @@ Tag if AR < c.
 Generally the smaller AR is, the more elongated the tet is.
 
 
-**5) Lambda Refine:** Refine if lamda/dx >  c . Where lambda is taken to be the radius of the circumscribed sphere ROUT of the tet.
+**5) Lambda Refine:** Refine if lambda/dx &lt; c. Where dx is taken to be the radius of the circumscribed sphere ROUT of the tet.
 
 lambda = |f(xcen)| /grad f 
 

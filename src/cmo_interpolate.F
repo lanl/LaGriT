@@ -198,7 +198,7 @@ C variables
      * xval,cinterpolate
 
       integer i, j, k, i1, icmolen, icmotyp,ival,maxlen2
-      integer ivalue, iaverage2,l,i2,ierror,irank,len,len1,lentype,
+      integer ivalue, iaverage2,l,i2,ierror,irank,len1,lentype,
      * length,index,nameln,icharlnf,nen,nef,ierr,icmo_sink,icmo_src,
      * ilen,itype,icscode,nmcmoatt_sink,irank_src,maxlen,ifdebug,ibad
 
@@ -337,10 +337,8 @@ C
 C
             lentype=icharlnf(ctype)
             len1=icharlnf(ctabinterp)
-            len=max(icharlnf(cmolength),
-     *              icharlnf(clength))
 C
-            if((cmolength(1:len).eq.clength(1:len).or.luser).and.
+            if((cmolength.eq.clength.or.luser).and.
      *         ctype(1:lentype).eq.'VCHAR') then
 C
                call cmo_get_length(cname,cmo_sink,length,irank,
@@ -398,7 +396,7 @@ C
                endif
  
 C
-            elseif((cmolength(1:len).eq.clength(1:len).or.luser).and.
+            elseif((cmolength.eq.clength.or.luser).and.
      *         ctype(1:lentype).eq.'VINT') then
 C
                call cmo_get_length(cname,cmo_sink,length,irank,
@@ -602,7 +600,7 @@ C
 C
                endif
 C
-            elseif((cmolength(1:len).eq.clength(1:len).or.luser)
+            elseif((cmolength.eq.clength.or.luser)
      *             .and.
      *             ctype(1:lentype).eq.'VDOUBLE') then
 C

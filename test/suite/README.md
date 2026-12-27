@@ -55,7 +55,7 @@ CHANGED=connect3d-hull JOBS=4 sh run_all.sh   # ... since another branch or comm
 ```
 
 **Tags** (in the `SUITES` list of `run_all.sh`): `poisson`, `createpts`,
-`triangulate`, `connect`, `recon`, `interpolate`, `quality`, `io`, `sets`,
+`triangulate`, `connect`, `recon`, `refine`, `interpolate`, `quality`, `io`, `sets`,
 `parser`, `upstream`, `errors`, `2d`, `3d`; `slow` (QUICK=1 leaves these out)
 and `big` (BIG=1 only).
 
@@ -117,6 +117,7 @@ run_all.sh`.
 | `test_predicates` | the exact orientation, in-circle and in-sphere tests of 2D and 3D connect against rational arithmetic on adversarial inputs (compiles two small C drivers; no lagrit) | 10 s |
 | `test_connect_hull` | 3D `connect` fills to the convex hull: random, graded, thin, UTM-sized and jittered-grid point sets with plain connect, `exact` and `nohull`; validity, the hull volume covered (an independent hull), exact Delaunay | 20 s |
 | `test_recon` | `recon / 0` and `recon / 1` in 2D and 3D, one and two materials: Delaunay after the flips, obtuse boundary angles, where added vertices go, the boundary, the area or volume of each material (exact rational checks); KNOWN: `recon / 1` in 3D breaks Delaunay and writes a stray GMV file, a mesh without parent / child vertices stops LaGriT | 10 s |
+| `test_refine` | `refine` and `refine2d` on meshes of a few cells, 242 small runs: every criterion with every refine type on tri, tet, quad and hex, point sets inclusive and exclusive, materials and `itp1`, `rivara`, `cel`, `roughness`, `interface`, `edge_list`, `addpts`, `spawn`, `amr`, random parts of a mesh, units of length and UTM coordinates; the new vertices must be exactly the ones the manual asks for; commands that do nothing say so | 8 s |
 | `test_connect_timing` | `BIG=1` only: connect time against vertex count for four vertex orders, and in 3D `connect / exact` with and without desliver on random points and a jittered lattice; every mesh checked | 6 min |
 | `test_cv_check` | `compute / cv_check` (the control volumes of a tet mesh against the input surface): the distance of every face between materials over the cell size and over the local feature size, `bad_faces`, the volumes; flat layers and cubes with known answers, a sphere from mirrored vertices, a fault, a slanted spike and UTM coordinates against an independent brute-force computation; refused commands | 6 s |
 | `test_plc_check` | `compute / plc_check` (is a triangle surface with materials fit to mesh from; its patches, feature lines and corners): a cube, a fault, prisms, a cylinder and a sphere, and surfaces with holes, wrong materials, bad triangles or a seam, each analyzed again by separate code; UTM coordinates, no materials, the options, refused commands | 3 s |

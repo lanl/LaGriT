@@ -145,7 +145,8 @@ c  get mesh object information
       call cmo_get_info('jtet',cmo,ipjtet,ilen,ityp,icscode)
 c
 c  get memory for seed array and parent array and tets surrounding node
-      length = ntets
+C     one entry for each vertex (not for each cell)
+      length = npoints
       call mmgetblk('iseedtet',isubname,ipiseedtet,length,1,icscode)
       length=npoints
       call mmgetblk('iparent',isubname,ipiparent,
@@ -156,7 +157,10 @@ c  get memory for seed array and parent array and tets surrounding node
 c  get parents
       call unpackpc(npoints,itp1,isn1,iparent)
  
-c  fill iseedtet
+c  fill iseedtet: a cell that uses the vertex, 0 if none does
+      do i=1,npoints
+         iseedtet(i)=0
+      enddo
       do i=1,ntets
          ityp = itettyp(i)
          do nn = 1, nelmnen(ityp)
@@ -176,7 +180,11 @@ c  find tet and edge for each pair of nodes
       do i=1,npairs
          i1=min(ipt1(i),ipt2(i))
          i2=max(ipt1(i),ipt2(i))
-         it=iseedtet(i1)
+         ifound=.false.
+C        a vertex that is not in the mesh, or that no cell uses
+         it=0
+         if(i1.ge.1.and.i2.le.npoints) it=iseedtet(i1)
+         if(it.le.0) goto 9
          ityp = itettyp(it)
          do nn = 1, nelmnen(ityp)
             if(i1.eq.itet1(itetoff(it)+nn)) then
@@ -207,6 +215,7 @@ c  find tet and edge for each pair of nodes
                enddo
             endif
          enddo
+ 9       continue
          if(.not.ifound) write(logmess,8) i1,i2
  8       format ('cannot refine pair ',2i10, ' no edge')
          call writloga('default',0,logmess,0,icscode)

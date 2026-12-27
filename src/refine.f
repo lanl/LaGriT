@@ -368,8 +368,9 @@ C*****   goto 9999
          call refine3d(imsgin,xmsgin,cmsgin,msgtype,nwds,ierror)
       endif
 C
+C     (ierror is what refine3d returned)
       call cmo_get_info('nnodes',cmo,
-     *                  npoints,ilen,itype,ierror)
+     *                  npoints,ilen,itype,icscode)
       ipointi=npoints_save+1
       ipointj=npoints
 C
@@ -505,12 +506,13 @@ C
 C
       real*8 toldamage
 
-      integer coption_len,ioption,ierror_return,index,iprd
+      integer coption_len,ierror_return,iprd,ntets_save
  
       character*132 logmess,cbuf
-      character*32 ich1,ich2,ich3,ctype,crank,clen,cinter,cpers,cio
+      character*32 ich1,ich2,ich3
+      character*80 why
 C
-      character*32 iblknam, cmo ,cmode, surfname,psetname
+      character*32 cmo ,cmode, surfname,psetname
 C
       character*32 coption, itopo, cinterp, mesh_type
       character*32 isubname,cnewx,cnewy,cnewz
@@ -528,75 +530,15 @@ c
 c
 c           ************************************************************
  
-      coption=cmsgin(2)
-      coption_len=icharlnf(coption)
-      if(coption(1:coption_len).eq.'junction') ioption=1
-      if(coption(1:coption_len).eq.'constant') ioption=2
-      if(coption(1:coption_len).eq.'maxsize') ioption=3
-      if(coption(1:coption_len).eq.'minsize') ioption=-4
-      if(coption(1:coption_len).eq.'aspect') ioption=5
-      if(coption(1:coption_len).eq.'delta') ioption=6
-      if(coption(1:coption_len).eq.'grading') ioption=-7
-      if(coption(1:coption_len).eq.'lambda') ioption=8
-      if(coption(1:coption_len).eq.'lambdade') ioption=-9
-      if(coption(1:coption_len).eq.'testing') ioption=-10
-      if(coption(1:coption_len).eq.'errormax') ioption=-11
-      if(coption(1:coption_len).eq.'addpts') ioption=12
-      if(coption(1:coption_len).eq.'rmelements') ioption=-13
-      if(coption(1:coption_len).eq.'point') ioption=-14
-      if(coption(1:coption_len).eq.'edge') ioption=-15
-      if(coption(1:coption_len).eq.'face') ioption=-16
-      if(coption(1:coption_len).eq.'element' .or.
-     *   coption(1:coption_len).eq.'tet') ioption=-17
-      if(coption(1:coption_len).eq.'rivara'.or.
-     *   coption(1:coption_len).eq.'rivara_boundary'.or.
-     *   coption(1:coption_len).eq.'rivara_truncated') ioption=18
-      if(coption(1:coption_len).eq.'cel') ioption=19
-      if(coption(1:coption_len).eq.'roughness') ioption=20
-      if(coption(1:coption_len).eq.'edge_list') ioption=21
-      if(coption(1:coption_len).eq.'interface') ioption=22
-      if(coption(1:coption_len).eq.'intrface') ioption=22
-      if(coption(1:coption_len).eq.'spawn') ioption=23
-      if(ioption.eq.0) then
-         write(logmess,'(a,a)') 'illegal refine option: ',
-     *                          coption(1:coption_len)
-         call writloga('default',0,logmess,0,ierrw)
-         goto 9999
-      endif
-      if(ioption.lt.0) then
-         write(logmess,'(a,a)') 'unimplemented option: ',
-     *                          coption(1:coption_len)
-         call writloga('default',0,logmess,0,ierrw)
-         goto 9999
-      endif
-
-c AMR PRD - principal refine direction based on topology (het version) 
-c get prd value to pass into the amr refine command
-c this is the original syntax for the refine command
-c look for keyword 'amr' then iprd value after that
-c iprd 0 = xyz using refine_hex_add()
-c iprd 4 or 123 = xyz using refine_hex_prd()
-c iprd 1 = x   2 = y   3 = z
-c iprd 12 = xy 13 = xz 23 = yz 
-c improved syntax should include options for alternate
-c topology or geometry and use of a refine level attribute 
-      iprd=0
-      do i= 2, nwds-1
-        if (msgtype(i).eq.3) then
-          if(cmsgin(i)(1:3).eq.'amr') then
+C     The method and the refine type, blank if not given. element and
+C     tet are the same.
 C
-            if(msgtype(i+1).eq.1) then
-               iprd=imsgin(i+1)
-               if (iprd.eq.123) iprd = 4
-            elseif(msgtype(i+1).eq.2) then
-               iprd=nint(xmsgin(i))
-            elseif(msgtype(i+1).eq.3) then
-               iprd=0
-            endif
-            iprd=max(0,min(23,iprd))
-          endif
-        endif
-      enddo
+      coption=' '
+      itopo=' '
+      if(nwds.ge.2) coption=cmsgin(2)
+      if(nwds.ge.5) itopo=cmsgin(5)
+      if(itopo.eq.'tet') itopo='element'
+      coption_len=icharlnf(coption)
 C
       call cmo_get_name(cmo,ierror)
       if(ierror.ne.0) then
@@ -612,6 +554,19 @@ C
          call writloga('default',0,logmess,0,ierrw)
          goto 9999
       endif
+C
+C     Stop here, with a message, if this cannot be done.
+C
+      call refine_check_lg(cmo,coption,itopo,why)
+      if(why.eq.' ') call refine_amr_lg(imsgin,xmsgin,cmsgin,msgtype,
+     *                                  nwds,iprd,why)
+      if(why.ne.' ') then
+         call refine_nothing_lg(why,1)
+         ierror=1
+         return
+      endif
+      ntets_save=ntets
+C
       call cmo_get_info('mbndry',cmo,mbndry,ilen,itype,icscode)
       call cmo_get_info('nodes_per_element',cmo,nen,ilen,itype,icscode)
       call cmo_get_info('faces_per_element',cmo,nef,ilen,itype,icscode)
@@ -647,13 +602,20 @@ C
       call mmgetblk("iparent",isubname,ipiparent,length,1,icscode)
       call unpackpc(npoints,itp1,isn1,iparent)
 C
-      len=icharlnf(cmsgin(4))
-      cinterp(1:len)=cmsgin(4)
+C     How the field is converted before the criterion is tested.
+      cinterp=cmsgin(4)
       interp=1
-      if(cinterp(1:6).eq.'linear') interp=1
-      if(cinterp(1:3).eq.'log') interp=2
-      if(cinterp(1:5).eq.'asinh') interp=3
-      itopo=cmsgin(5)
+      if(cinterp(1:3).eq.'log') then
+         interp=2
+      elseif(cinterp(1:5).eq.'asinh') then
+         interp=3
+      elseif(msgtype(4).eq.3.and.cinterp.ne.' '.and.
+     *       cinterp.ne.'-def-'.and.cinterp(1:6).ne.'linear') then
+         write(logmess,'(a,a)')
+     *      'WARNING refine: not linear, log or asinh, linear used: ',
+     *      cinterp(1:min(20,icharlnf(cinterp)))
+         call writloga('default',0,logmess,0,ierrw)
+      endif
       len=icharlnf(itopo)
       length=npoints
       call mmgetblk('mpary' ,isubname,ipmpary,length,1,icscode)
@@ -699,6 +661,24 @@ C
         xrefine(3)=xmsgin(11)
       endif
 C
+C     Every method but these compares with a value (0 if left out).
+      if(coption.ne.'spawn'.and.coption.ne.'addpts'.and.
+     *   coption.ne.'edge_list'.and.coption.ne.'interface'.and.
+     *   coption.ne.'intrface') then
+         i=0
+         if(nwds.lt.9) then
+            i=1
+         elseif(msgtype(9).eq.3) then
+            i=1
+         endif
+         if(i.eq.1) then
+            xrefine(1)=0.0d+00
+            write(logmess,'(a)')
+     *         'WARNING refine: no value given, 0 is used'
+            call writloga('default',0,logmess,0,ierrw)
+         endif
+      endif
+C
       inclusive=0
       if(nwds.ge.12 .and.
      *   cmsgin(12)(1:9).eq.'inclusive') inclusive=1
@@ -708,6 +688,7 @@ C  Branch on option
 C
       if(coption(1:coption_len).eq.'spawn') then
          call refine_spawn_lg(mpno,mpary,cnewx,cnewy,cnewz,ierror)
+         go to 9998
       elseif(coption(1:coption_len).eq.'cel'
      *     .and.itopo(1:len).eq.'edge') then
          call get_epsilon('epsilonl',toldamage)
@@ -823,40 +804,15 @@ C
      *      coption(1:coption_len).ne.'rmelements') then
 C
 C           ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-C           CHECK TO SEE IF THE SPECIFIED FIELD EXISTS
+C           GET THE FIELD
 C
             call cmo_get_name(cmo,ierror)
-            len=icharlnf(cmsgin(3))
-            iblknam=' '
-            iblknam(1:len)=cmsgin(3)
-            if(len.eq.3) then
-              if(iblknam(1:3).eq.'itp') iblknam='itp1'
-              if(iblknam(1:3).eq.'imt') iblknam='imt1'
-              if(iblknam(1:3).eq.'icr') iblknam='icr1'
-              if(iblknam(1:3).eq.'isn') iblknam='isn1'
-              len=icharlnf(iblknam)
-            endif
-            call mmfindbk(iblknam,cmo,ipout,lenout,icscode)
-            if(icscode.eq.0) then
-               ctype=' '
-               call cmo_get_attparam(iblknam,cmo,index,ctype,
-     *           crank,clen,cinter,cpers,cio,ierror_return)
-               lenc=icharlnf(ctype)
-               if(ctype(1:lenc).eq.'VINT') then
-                  call mmfindbk(iblknam,cmo,ipiarray,lenout,icscode)
-                  length=npoints
-                  call mmgetblk('xfield',isubname,ipxfield,length,2,ics)
-                  do i=1,npoints
-                     xfield(i)=iarray(i)
-                  enddo
-               elseif(ctype(1:lenc).eq.'VDOUBLE') then
-                  call mmfindbk(iblknam,cmo,ipxfield,lenout,icscode)
-               endif
-            else
-               write(logmess,'(a,a)') 'Field does not exist: ',
-     *                                iblknam(1:len)
-               call writloga('default',0,logmess,0,ierrwrt)
-               goto 9998
+            call refine_field_lg(cmo,cmsgin(3),coption,npoints,
+     *                           ipxfield,why)
+            if(why.ne.' ') then
+               call refine_nothing_lg(why,1)
+               ierror=1
+               goto 9997
             endif
 C
 C           ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -989,39 +945,15 @@ c           Write type of elements to refine
          call writloga('default',0,logmess,0,ierrw)
 C
 C           ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-C           CHECK TO SEE IF THE SPECIFIED FIELD EXISTS
+C           GET THE FIELD
 C
             call cmo_get_name(cmo,ierror)
-            len=icharlnf(cmsgin(3))
-            iblknam=' '
-            iblknam(1:len)=cmsgin(3)
-            if(len.eq.3) then
-              if(iblknam(1:3).eq.'itp') iblknam='itp1'
-              if(iblknam(1:3).eq.'imt') iblknam='imt1'
-              if(iblknam(1:3).eq.'icr') iblknam='icr1'
-              if(iblknam(1:3).eq.'isn') iblknam='isn1'
-              len=icharlnf(iblknam)
-            endif
-            call mmfindbk(iblknam,cmo,ipout,lenout,icscode)
-            if(icscode.eq.0) then
-               call cmo_get_attparam(iblknam,cmo,index,ctype,
-     *           crank,clen,cinter,cpers,cio,ierror_return)
-               lenc=icharlnf(ctype)
-               if(ctype(1:lenc).eq.'VINT') then
-                  call mmfindbk(iblknam,cmo,ipiarray,lenout,icscode)
-                  length=npoints
-                  call mmgetblk('xfield',isubname,ipxfield,length,2,ics)
-                  do i=1,npoints
-                     xfield(i)=iarray(i)
-                  enddo
-               elseif(ctype(1:lenc).eq.'VDOUBLE') then
-                  call mmfindbk(iblknam,cmo,ipxfield,lenout,icscode)
-               endif
-            else
-               write(logmess,'(a,a)') 'Field does not exist: ',
-     *                                iblknam(1:len)
-               call writloga('default',0,logmess,0,ierrwrt)
-               goto 9998
+            call refine_field_lg(cmo,cmsgin(3),coption,npoints,
+     *                           ipxfield,why)
+            if(why.ne.' ') then
+               call refine_nothing_lg(why,1)
+               ierror=1
+               goto 9997
             endif
 C
 C           ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -1140,40 +1072,15 @@ C
          call writloga('default',0,logmess,0,ierrw)
 C
 C           ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-C           CHECK TO SEE IF THE SPECIFIED FIELD EXISTS
+C           GET THE FIELD
 C
             call cmo_get_name(cmo,ierror)
-            len=icharlnf(cmsgin(3))
-            iblknam=' '
-            iblknam(1:len)=cmsgin(3)
-            if(len.eq.3) then
-              if(iblknam(1:3).eq.'itp') iblknam='itp1'
-              if(iblknam(1:3).eq.'imt') iblknam='imt1'
-              if(iblknam(1:3).eq.'icr') iblknam='icr1'
-              if(iblknam(1:3).eq.'isn') iblknam='isn1'
-              len=icharlnf(iblknam)
-            endif
-            call mmfindbk(iblknam,cmo,ipout,lenout,icscode)
-            if(icscode.eq.0) then
-               call cmo_get_attparam(iblknam,cmo,index,ctype,
-     *           crank,clen,cinter,cpers,cio,ierror_return)
- 
-               lenc=icharlnf(ctype)
-               if(ctype(1:lenc).eq.'VINT') then
-                  call mmfindbk(iblknam,cmo,ipiarray,lenout,icscode)
-                  length=npoints
-                  call mmgetblk('xfield',isubname,ipxfield,length,2,ics)
-                  do i=1,npoints
-                     xfield(i)=iarray(i)
-                  enddo
-               elseif(ctype(1:lenc).eq.'VDOUBLE') then
-                  call mmfindbk(iblknam,cmo,ipxfield,lenout,icscode)
-               endif
-            else
-               write(logmess,'(a,a)') 'Field does not exist: ',
-     *                                iblknam(1:len)
-               call writloga('default',0,logmess,0,ierrwrt)
-               goto 9998
+            call refine_field_lg(cmo,cmsgin(3),coption,npoints,
+     *                           ipxfield,why)
+            if(why.ne.' ') then
+               call refine_nothing_lg(why,1)
+               ierror=1
+               goto 9997
             endif
 C
 C           ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -1317,39 +1224,15 @@ C
          call writloga('default',0,logmess,0,ierrw)
 C
 C           ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-C           CHECK TO SEE IF THE SPECIFIED FIELD EXISTS
+C           GET THE FIELD
 C
             call cmo_get_name(cmo,ierror)
-            len=icharlnf(cmsgin(3))
-            iblknam=' '
-            iblknam(1:len)=cmsgin(3)
-            if(len.eq.3) then
-              if(iblknam(1:3).eq.'itp') iblknam='itp1'
-              if(iblknam(1:3).eq.'imt') iblknam='imt1'
-              if(iblknam(1:3).eq.'icr') iblknam='icr1'
-              if(iblknam(1:3).eq.'isn') iblknam='isn1'
-              len=icharlnf(iblknam)
-            endif
-            call mmfindbk(iblknam,cmo,ipout,lenout,icscode)
-            if(icscode.eq.0) then
-               call cmo_get_attparam(iblknam,cmo,index,ctype,
-     *           crank,clen,cinter,cpers,cio,ierror_return)
-               lenc=icharlnf(ctype)
-               if(ctype(1:lenc).eq.'VINT') then
-                  call mmfindbk(iblknam,cmo,ipiarray,lenout,icscode)
-                  length=npoints
-                  call mmgetblk('xfield',isubname,ipxfield,length,2,ics)
-                  do i=1,npoints
-                     xfield(i)=iarray(i)
-                  enddo
-               elseif(ctype(1:lenc).eq.'VDOUBLE') then
-                  call mmfindbk(iblknam,cmo,ipxfield,lenout,icscode)
-               endif
-            else
-               write(logmess,'(a,a)') 'Field does not exist: ',
-     *                                iblknam(1:len)
-               call writloga('default',0,logmess,0,ierrwrt)
-               goto 9998
+            call refine_field_lg(cmo,cmsgin(3),coption,npoints,
+     *                           ipxfield,why)
+            if(why.ne.' ') then
+               call refine_nothing_lg(why,1)
+               ierror=1
+               goto 9997
             endif
 C
 C           ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -1444,39 +1327,15 @@ C
          call writloga('default',0,logmess,0,ierrw)
 C
 C           ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-C           CHECK TO SEE IF THE SPECIFIED FIELD EXISTS
+C           GET THE FIELD
 C
             call cmo_get_name(cmo,ierror)
-            len=icharlnf(cmsgin(3))
-            iblknam=' '
-            iblknam(1:len)=cmsgin(3)
-            if(len.eq.3) then
-              if(iblknam(1:3).eq.'itp') iblknam='itp1'
-              if(iblknam(1:3).eq.'imt') iblknam='imt1'
-              if(iblknam(1:3).eq.'icr') iblknam='icr1'
-              if(iblknam(1:3).eq.'isn') iblknam='isn1'
-              len=icharlnf(iblknam)
-            endif
-            call mmfindbk(iblknam,cmo,ipout,lenout,icscode)
-            if(icscode.eq.0) then
-               call cmo_get_attparam(iblknam,cmo,index,ctype,
-     *           crank,clen,cinter,cpers,cio,ierror_return)
-               lenc=icharlnf(ctype)
-               if(ctype(1:lenc).eq.'VINT') then
-                  call mmfindbk(iblknam,cmo,ipiarray,lenout,icscode)
-                  length=npoints
-                  call mmgetblk('xfield',isubname,ipxfield,length,2,ics)
-                  do i=1,npoints
-                     xfield(i)=iarray(i)
-                  enddo
-               elseif(ctype(1:lenc).eq.'VDOUBLE') then
-                  call mmfindbk(iblknam,cmo,ipxfield,lenout,icscode)
-               endif
-            else
-               write(logmess,'(a,a)') 'Field does not exist: ',
-     *                                iblknam(1:len)
-               call writloga('default',0,logmess,0,ierrwrt)
-               goto 9998
+            call refine_field_lg(cmo,cmsgin(3),coption,npoints,
+     *                           ipxfield,why)
+            if(why.ne.' ') then
+               call refine_nothing_lg(why,1)
+               ierror=1
+               goto 9997
             endif
 C
 C           ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -1571,8 +1430,34 @@ c
 C
  9998 continue
 C
- 
+C     Say so if no cell was refined.
+C
       call cmo_get_name(cmo,ierror)
+      call cmo_get_info('nelements',cmo,ntets,ilen,ityp,ier)
+      if(ntets.eq.ntets_save) then
+         if(mpno.eq.0.and.coption.ne.'edge_list') then
+            why='the vertex set is empty'
+         elseif(coption.eq.'addpts') then
+            why='no new vertex lies inside a cell'
+            if(itopo.eq.'face') why='no new vertex lies on a face'
+            if(itopo.eq.'edge') why='no new vertex lies on an edge'
+            if(itopo.eq.'-all-')
+     *         why='no new vertex lies in the mesh'
+         elseif(coption.eq.'edge_list') then
+            why='no such edge'
+         elseif(itopo(1:4).eq.'edge') then
+            why='no edge meets the criterion'
+         elseif(itopo(1:4).eq.'face') then
+            why='no face meets the criterion'
+         else
+            why='no cell meets the criterion'
+         endif
+         call refine_nothing_lg(why,0)
+      endif
+C
+ 9997 continue
+C
+      call cmo_get_name(cmo,ierror_return)
       call cmo_get_info('nnodes',cmo,npoints,ilen,ityp,ier)
       call cmo_get_info('nelements',cmo,ntets,ilen,ityp,ier)
       call cmo_set_info('nelements',cmo,ntets,1,1,ier)
@@ -2064,6 +1949,7 @@ C
             call writloga('default',0,logmess,0,ier)
          endif
 C
+         call cmo_get_info('itp1',cmo,ipitp1,ilen,icmotype,ier)
          call cmo_get_info('xic',cmo,ipxic,ilen,icmotype,ier)
          call cmo_get_info('yic',cmo,ipyic,ilen,icmotype,ier)
          call cmo_get_info('zic',cmo,ipzic,ilen,icmotype,ier)
@@ -2091,6 +1977,26 @@ C
          endif
          naddelm1=0
          do i=1,naddelm
+C           A vertex of the cell is already there: do not add another
+            if(itadd(i).gt.0) then
+               it=itadd(i)
+               idist=0
+               do j=1,nelmnen(itettyp(it))
+                  i1=itet1(itetoff(it)+j)
+                  dist=(xic(i1)-xadd(i))**2+(yic(i1)-yadd(i))**2+
+     *                 (zic(i1)-zadd(i))**2
+                  if(dist.lt.1.0e-10) then
+                     idup=i1
+                     idist=idist+1
+                  endif
+               enddo
+               if(idist.gt.0) then
+                  write(logmess,'(a,4i8)') 'Throw out duplicate point',
+     *                    i,idist,iadd(i),idup
+                  call writloga('default',0,logmess,0,ier)
+                  itadd(i)=0
+               endif
+            endif
             if(itadd(i).gt.0) then
                it=itadd(i)
                xa=xadd(i)
@@ -2441,6 +2347,7 @@ C
             call writloga('default',0,logmess,0,ier)
          endif
 C
+         call cmo_get_info('itp1',cmo,ipitp1,ilen,icmotype,ier)
          call cmo_get_info('xic',cmo,ipxic,ilen,icmotype,ier)
          call cmo_get_info('yic',cmo,ipyic,ilen,icmotype,ier)
          call cmo_get_info('zic',cmo,ipzic,ilen,icmotype,ier)
@@ -2468,6 +2375,26 @@ C
          endif
          naddelm1=0
          do i=1,naddelm
+C           A vertex of the cell is already there: do not add another
+            if(itadd(i).gt.0) then
+               it=itadd(i)
+               idist=0
+               do j=1,nelmnen(itettyp(it))
+                  i1=itet1(itetoff(it)+j)
+                  dist=(xic(i1)-xadd(i))**2+(yic(i1)-yadd(i))**2+
+     *                 (zic(i1)-zadd(i))**2
+                  if(dist.lt.1.0e-10) then
+                     idup=i1
+                     idist=idist+1
+                  endif
+               enddo
+               if(idist.gt.0) then
+                  write(logmess,'(a,4i8)') 'Throw out duplicate point',
+     *                    i,idist,iadd(i),idup
+                  call writloga('default',0,logmess,0,ier)
+                  itadd(i)=0
+               endif
+            endif
             if(itadd(i).gt.0) then
                it=itadd(i)
                xa=xadd(i)

@@ -125,7 +125,7 @@ c$$$      character*132 cbuf
      &   leneltlist,iter,icurrelt,icurredge,jtetj,nextelt,jedg,
      &   jc1,jc2,jpar1,jpar2,jmaxpar,jminpar,jelt,j2,nnodes_old,
      &   ierrw,len_mpno,len_nnodes,inc,len_edges,len_elist,
-     &   len_elements,node,node1
+     &   len_elements,node,node1,nsd
  
       real*8 ascend,tollength,rlong,rlen,toldamage
  
@@ -184,6 +184,8 @@ c.... Get info from mesh object.
       call cmo_get_info('jtetoff',cmo,ipjtetoff,length,icmotype,ierror)
       call cmo_get_info('itettyp',cmo,ipitettyp,length,icmotype,ierror)
       call cmo_get_info('faces_per_element',cmo,nef_cmo,
+     &   length,icmotype,ierror)
+      call cmo_get_info('ndimensions_topo',cmo,nsd,
      &   length,icmotype,ierror)
  
 c.... Get memory for arrays that should have length NNODES.
@@ -575,12 +577,23 @@ c.... In this case, print a warning and exit.
       endif
  
       nnodes_old=nnodes
-      call refine_fix_add(cmo,nadd,ipitadd,ipieadd,ipiadd,
-     &   ipitpadd,ipicradd)
-      call refine_edge_add_tet(cmo,nadd,ipitadd,ipieadd,
-     &   iadd,xadd,yadd,zadd,flag)
+      flag=0
+      if (nsd.eq.2) then
+c....    Triangles: the edges are the faces, 1 and 3 exchanged (as in
+c....    cel_chain). This also sets ITP1 and ICR1.
+         do i=1,nadd
+            ieadd(i)=4-ieadd(i)
+         enddo
+         call refine_face_add_tri(cmo,nadd,ipitadd,ipieadd,
+     &      ipiadd,xadd,yadd,zadd)
+      else
+         call refine_fix_add(cmo,nadd,ipitadd,ipieadd,ipiadd,
+     &      ipitpadd,ipicradd)
+         call refine_edge_add_tet(cmo,nadd,ipitadd,ipieadd,
+     &      iadd,xadd,yadd,zadd,flag)
+      endif
  
-c.... Fix up ITP1, ICR1 values.
+c.... Fix up ITP1, ICR1 values, and the point sets.
  
       call cmo_get_info('nnodes',cmo,
      *   nnodes,length,icmotype,ierror)
@@ -596,7 +609,15 @@ c.... Fix up ITP1, ICR1 values.
          if (iadd(i).gt.0) then
             node=iadd(i)
             isetwd(node)=ipset(i)
-            if (isn1(node).eq.0) then
+            if (nsd.eq.2) then
+c....          triangles: done above; only the children of a vertex on
+c....          an interface get its point sets
+               node1=isn1(node)
+               do while (node1.ne.node.and.node1.ne.0)
+                  isetwd(node1)=ipset(i)
+                  node1=isn1(node1)
+               enddo
+            elseif (isn1(node).eq.0) then
                itp1(node)=itpadd(i)
                icr1(node)=icradd(i)
             else

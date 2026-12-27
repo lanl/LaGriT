@@ -2197,6 +2197,12 @@ C variables
       pointer (ipisn1, isn1)
       pointer (ipint1, int1)
       integer itp1(*), isn1(*), int1(*)
+      pointer (ipicr1, icr1)
+      pointer (ipitnew, itnew)
+      pointer (ipienew, ienew)
+      pointer (ipitpnew, itpnew)
+      pointer (ipicrnew, icrnew)
+      integer icr1(*), itnew(*), ienew(*), itpnew(*), icrnew(*)
  
       pointer (ipitet, itet)
       pointer (ipjtet, jtet)
@@ -2338,9 +2344,6 @@ C
       call mmgetblk('itetnn1',isubname,ipitetnn1,length,1,icscode)
       call mmgetblk('itetnn2',isubname,ipitetnn2,length,1,icscode)
 C
-      write(logmess,'(a,i10,i10)') 'Edge iteration: ',iedgeiter,nedge
-      call writloga('default',0,logmess,0,ierrw)
-C
       length=ntets
       call mmgetblk('itflag',isubname,ipitflag,length,1,icscode)
       length=nef*ntets
@@ -2379,6 +2382,46 @@ C
          enddo
       enddo
 C
+C     The itp1 and icr1 of the new vertices, before anything in the mesh
+C     is changed: list the cell (itnew) and edge (ienew) of each new
+C     vertex, in the order the loop below makes them. ifadd marks the
+C     edges already in the list, from both of their cells.
+C
+      length=3*ntets
+      call mmgetblk('itnew',isubname,ipitnew,length,1,icscode)
+      call mmgetblk('ienew',isubname,ipienew,length,1,icscode)
+      call mmgetblk('itpnew',isubname,ipitpnew,length,1,icscode)
+      call mmgetblk('icrnew',isubname,ipicrnew,length,1,icscode)
+      nadd1=0
+      do i=1,nadd
+         it=itadd(i)
+         do j=1,nelmnef(ifelmtri)
+            if(ifadd(j,it).eq.0) then
+               nadd1=nadd1+1
+               itnew(nadd1)=it
+C              faces 1, 2, 3 of a triangle are its edges 3, 2, 1
+               ienew(nadd1)=4-j
+               ifadd(j,it)=1
+               jf=jtet1(jtetoff(it)+j)
+               if(jf.gt.mbndry) jf=jf-mbndry
+               if(jf.gt.0.and.jf.lt.mbndry) then
+                  jt=1+(jf-1)/nef
+                  jf=jf-nef*(jt-1)
+                  ifadd(jf,jt)=1
+               endif
+            endif
+         enddo
+      enddo
+      call refine_fix_add(cmo,nadd1,ipitnew,ipienew,ipitnew,
+     *                    ipitpnew,ipicrnew)
+      do it=1,ntets
+         do i=1,nelmnef(ifelmtri)
+            ifadd(i,it)=0
+         enddo
+      enddo
+C
+      write(logmess,'(a,i10,i10)') 'Edge iteration: ',0,nadd1
+      call writloga('default',0,logmess,0,ierrw)
       nadd1=0
       npointsnew=npoints
       ntetsnew=ntets
@@ -2416,6 +2459,8 @@ C
                   xweight_source(1,npointsnew-npoints)=1.0
                   xweight_source(2,npointsnew-npoints)=1.0
                   ifadd(j,it)=npointsnew
+                  iparent(npointsnew)=npointsnew
+                  int1add(nadd1)=0
                   if(jtet1(jtetoff(it)+j).gt.mbndry) then
                      jt=1+(jtet1(jtetoff(it)+j)-mbndry-1)/nef
                      jf=jtet1(jtetoff(it)+j)-mbndry-nef*(jt-1)
@@ -2555,9 +2600,11 @@ C
                ie1=ifadd(2,it)
                ie2=ifadd(3,it)
             elseif(iedge1.eq.1.and.iedge2.eq.3) then
+C              ie1 is on the edge from i3 to i1, ie2 on the one from i1
+C              to i2, as in the two other cases (i1 is opposite iedge)
                iedge=2
-               ie1=ifadd(1,it)
-               ie2=ifadd(3,it)
+               ie1=ifadd(3,it)
+               ie2=ifadd(1,it)
             elseif(iedge1.eq.1.and.iedge2.eq.2) then
                iedge=3
                ie1=ifadd(1,it)
@@ -2652,11 +2699,23 @@ C
      *                               ' new=',ntetsnew
       call writloga('default',0,logmess,0,ierrw)
       if(ntetsnew.gt.ntets) then
+C
+C        The neighbors are found from the parents: at an interface the
+C        two cells have different children (as in refine_face_add_tri).
+C
+         do it=1,ntetsnew
+            do i=1,3
+               itet(i,it)=itetnn(i,it)
+               itetnn(i,it)=iparent(itetnn(i,it))
+            enddo
+         enddo
          do it=1,ntets
             if(itflag(it).ne.0) then
                do i=1,3
-                  kt=1+(jtet(i,it)-1)/nef
-                  kf=jtet(i,it)-nef*(kt-1)
+                  kf=jtet(i,it)
+                  if(kf.gt.mbndry) kf=kf-mbndry
+                  kt=1+(kf-1)/nef
+                  kf=kf-nef*(kt-1)
                   if(kt.gt.0.and.kt.le.ntets) then
                      itetnn1(kf,kt)=-1
                      itetnn2(kf,kt)=-1
@@ -2674,9 +2733,11 @@ C
      *               2,npoints,ntets)
          do it=1,ntets
             do i=1,3
-               itet(i,it)=itetnn(i,it)
                if(itetnn1(i,it).gt.0.and.itetnn1(i,it).le.ntets) then
                   jtet(i,it)=nef*(itetnn1(i,it)-1)+itetnn2(i,it)
+C                 an edge between two materials is marked with mbndry
+                  if(itetclr(it).ne.itetclr(itetnn1(i,it)))
+     *               jtet(i,it)=mbndry+jtet(i,it)
                else
                   jtet(i,it)=mbndry
                endif
@@ -2698,6 +2759,7 @@ C
 C
       call cmo_get_info('itp1',cmo,ipitp1,leni,icmotype,ier)
       call cmo_get_info('isn1',cmo,ipisn1,leni,icmotype,ier)
+      call cmo_get_info('icr1',cmo,ipicr1,leni,icmotype,ier)
       call cmo_get_info('xic',cmo,ipxic,leni,icmotype,ier)
       call cmo_get_info('yic',cmo,ipyic,leni,icmotype,ier)
       call cmo_get_info('zic',cmo,ipzic,leni,icmotype,ier)
@@ -2707,7 +2769,11 @@ C
       call unpacktp("intrface","set",npoints,ipitp1,ipint1,ierrdum)
       if(ierrdum.ne.0) call x3d_error('refine_edge_add', 'unpacktp')
 C
+C     Set the types of the new vertices, and count those on an interface
+C     (as refine_face_add_tri does): jcount by the types of the two
+C     vertices, icount by the marked edge.
       icount=0
+      jcount=0
       do i=1,nadd1
          i1=list_sink(i)
          if(int1(i1).eq.1) then
@@ -2716,13 +2782,19 @@ C
          if(int1add(i).eq.1) then
             icount=icount+1
          endif
+         isn1(i1)=0
+         itp1(i1)=itpnew(i)
+         icr1(i1)=icrnew(i)
       enddo
 C
       call cmo_get_name(cmo,ierror)
       call cmo_set_info('nnodes',cmo,npoints,1,1,ierror)
       call cmo_set_info('nelements',cmo,ntets,1,1,ierror)
 C
-      if(jcount.gt.0.or.icount.gt.0) then
+C     Split the new vertices of an interface only if the old ones are
+C     (their types say interface); a mesh that never had settets keeps
+C     one vertex at each place, as with edge on tets.
+      if(jcount.gt.0) then
          call dotaskx3d('settets/parents ; finish',ierror)
          call cmo_get_info('nnodes',cmo,npoints,length,icmotype,ierror)
          call cmo_get_info('nelements',cmo,ntets,length,icmotype,ierror)

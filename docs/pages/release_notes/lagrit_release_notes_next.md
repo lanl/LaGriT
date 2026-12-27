@@ -132,6 +132,35 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
 ### Fixes
 
+- **refine:** every method, refine type and mesh type was compared with
+  the manual on small meshes (new suite test_refine). Fixed:
+    - triangles, `element` on part of a mesh: triangles that overlapped;
+    - `edge`, `face`, `faceedge` and `tetedge` with a pset: each edge or
+      face is tested against the set (all of its vertices, or at least
+      one with inclusive). **Some decks now refine fewer edges**: before,
+      an edge outside the set was refined if its cell had another edge in
+      the set; and `face` with a pset that is a surface, which refined
+      nothing, now refines the faces on it;
+    - `maxsize / face` on triangles: all three edges, not one;
+    - `aspect / face`: the right faces. `lambda / element` and `face`:
+      the right gradient, the same result for any unit of length;
+    - `itp1` and `icr1` of the new vertices (tets with `face`, triangles
+      with `element`), and after settets the new vertices on an interface
+      are split;
+    - `roughness` on a sheet: the pset, not vertices 1 to N;
+    - `addpts` with `face` or `edge`: a vertex that is already there is
+      not added again (flat cells);
+    - crashes and memory overruns: `aspect`, `lambda`, `cel` and `spawn`
+      on triangles, `edge_list` on triangles, refine2d on other meshes.
+      `aspect`, `lambda` and `cel` now work on triangles.
+- **refine says when it does nothing:** one line, `refine: did nothing,
+  ...`, or `ERROR refine: did nothing, ...` for a command that cannot be
+  carried out (an unknown method or type, one that does not go with the
+  mesh). Two of these did something before: **a cell attribute as the
+  field**, as in `refine / constant / itetclr / ...` (its values were
+  read by vertex number; the manual's own amr example, now with imt1),
+  and an amr number that means nothing (`amr 7` lost every hex).
+  See [REFINE](../docs/commands/REFINE.md).
 - **Negative coefficients from nearly co-spherical vertices** (dump /
   control_volume, dump / fehm, dump / stor, cv_dual): the seeds of a
   conforming Voronoi mesh are co-spherical only to the last bits of
@@ -480,3 +509,4 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-11-24 | | dump / control_volume / paraview: a cell's face points in one flat buffer (memory linear in the most tets at a vertex); suite case cylinder_axis |
 | 2026-11-24 | | cv_dual: the circumcenter of a nearly flat tet in double-double (connect / exact with points on common spheres); suite case mirror_seeds |
 | 2026-12-01 | | cv_dual: tets flat to round-off pass the mesh check (sign in double-double), an interior flat tet on a circle passes as a tie, and a tet face normal comes from the face order (Delaunay check); suite cases round_off, flat_tie, sliver_pair |
+| 2026-12-26 | | refine: 18 bugs (wrong or overlapping cells, psets with edge and face, itp1, crashes on triangles), aspect / lambda / cel on triangles, a "did nothing" message; suite test_refine |
