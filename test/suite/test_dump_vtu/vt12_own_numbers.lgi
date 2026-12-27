@@ -1,0 +1,21 @@
+#####################################################################
+# vt12_own_numbers.lgi
+#
+# The mesh has attributes named vertex and cell already (as a mesh
+# taken out of a bigger one may, with its old numbers): they are
+# written, and take the place of the numbers. Without attributes the
+# numbers are back.
+#
+# check: arrays own.vtu vertex imt1,itp1,icr1,isn1,vertex
+# check: arrays own.vtu cell itetclr,cell
+# check: array own.vtu vertex vertex Int32 1 100
+# check: array own.vtu cell cell Int32 1 200
+# check: array off.vtu vertex vertex Int32 1 count
+# check: array off.vtu cell cell Int32 1 count
+#####################################################################
+read / avs / hybrid.inp / mo
+cmo / addatt / mo / vertex / vint / scalar / nnodes / / / / 100
+cmo / addatt / mo / cell / vint / scalar / nelements / / / / 200
+dump / vtu / own.vtu / mo
+dump / vtu / off.vtu / mo / vertex_att, off / cell_att, off
+finish

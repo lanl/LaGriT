@@ -1,0 +1,22 @@
+#####################################################################
+# vt07_prism.lgi
+#
+# Prisms (triangles extruded), binary and ascii: every volume
+# positive, 6 together, and equal to evol. Prisms are the type whose
+# order differs between VTK versions: this is VTK 9.7's.
+#
+# check: same vt07.vtu vt07.inp
+# check: equal vt07.vtu vt07a.vtu
+# check: cells vt07.vtu prism 12
+# check: size vt07.vtu 6 evol
+#####################################################################
+cmo / create / motri / / / triplane
+createpts / xyz / 4,3,1 / 0. 0. 0. / 3. 2. 0. / 1,1,1
+cmo / setatt / motri / imt / 1
+connect
+extrude / mo / motri / const / 1. / volume / 0. 0. 1.
+cmo / addatt / mo / volume / evol
+dump / vtu / vt07.vtu / mo
+dump / vtu / vt07a.vtu / mo / vtu_format, ascii
+dump / avs / vt07.inp / mo
+finish

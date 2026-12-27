@@ -105,6 +105,7 @@ test_avs_io:run_avs_io_tests.sh:5:io
 test_extract_surfmesh:run_extract_surfmesh_tests.sh:1:extract,2d,3d
 test_stor_utm:run_stor_utm_tests.sh:2:io,stor,2d,3d
 test_dump_coord:run_dump_coord_tests.sh:1:io,fehm,2d,3d
+test_dump_vtu:run_dump_vtu_tests.sh:2:io,errors,2d,3d
 test_hextotet:run_hextotet_tests.sh:1:3d
 test_set_logic:run_set_logic_tests.sh:1:sets
 test_cmo_commands:run_cmo_commands_tests.sh:1:cmo,errors

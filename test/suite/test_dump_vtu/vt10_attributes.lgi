@@ -1,0 +1,39 @@
+#####################################################################
+# vt10_attributes.lgi
+#
+# Attributes: integers and reals on vertices and cells; a vector on
+# each (dump / avs refuses vectors); a log attribute (written as the
+# log, as dump / avs does). Left out: VCHAR, and an attribute whose
+# ioflag has no a. Integers are Int32, or Int64 when a value needs it.
+#
+# check: arrays vt10.vtu vertex vertex,imt1,itp1,icr1,isn1,xval,big,small,vvec,lg
+# check: arrays vt10.vtu cell cell,itetclr,kval,anorm
+# check: equal vt10.vtu vt10a.vtu
+# check: array vt10.vtu vertex vertex Int32 1 count
+# check: array vt10.vtu cell cell Int32 1 count
+# check: array vt10.vtu vertex xval Float64 1 x
+# check: array vt10.vtu vertex big Int64 1 3000000000
+# check: array vt10.vtu vertex small Int32 1 -7
+# check: array vt10.vtu vertex vvec Float64 3 point
+# check: array vt10.vtu vertex lg Float64 1 2.302585092994046
+# check: array vt10.vtu cell kval Int32 1 5
+# check: array vt10.vtu cell anorm Float64 3 areavector
+#####################################################################
+cmo / create / mo / / / triplane
+createpts / xyz / 4,3,1 / 0. 0. 0. / 3. 2. 0. / 1,1,1
+cmo / setatt / mo / imt / 1
+connect
+trans / 1,0,0 / 0. 0. 0. / 0.1 0.2 0.3
+cmo / addatt / mo / xval / vdouble / scalar / nnodes
+cmo / copyatt / mo mo / xval xic
+cmo / addatt / mo / big / vint / scalar / nnodes / / / / 3000000000
+cmo / addatt / mo / small / vint / scalar / nnodes / / / / -7
+cmo / addatt / mo / vector / vvec / xic yic zic
+cmo / addatt / mo / lg / vdouble / scalar / nnodes / log / / / 10.0
+cmo / addatt / mo / hidden / vdouble / scalar / nnodes / / / l
+cmo / addatt / mo / words / vchar / scalar / nnodes
+cmo / addatt / mo / kval / vint / scalar / nelements / / / / 5
+cmo / addatt / mo / area_normal / xyz / anorm
+dump / vtu / vt10.vtu / mo
+dump / vtu / vt10a.vtu / mo / vtu_format, ascii
+finish

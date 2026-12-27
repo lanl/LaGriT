@@ -1,0 +1,40 @@
+#####################################################################
+# vt11_options.lgi
+#
+# The options and the short forms. vertex_att, off and cell_att, off
+# leave the attributes out; the vertex numbers, the cell numbers and
+# itetclr stay. The current mesh object when none is named, .vtu
+# added to a name without it, options in any order.
+#
+# check: arrays opt1.vtu vertex vertex
+# check: arrays opt1.vtu cell cell,itetclr,ca
+# check: arrays opt2.vtu vertex vertex,imt1,itp1,icr1,isn1,va
+# check: arrays opt2.vtu cell cell,itetclr
+# check: arrays opt3.vtu vertex vertex
+# check: arrays opt3.vtu cell cell,itetclr
+# check: arrays opt4.vtu vertex vertex
+# check: format opt1.vtu binary
+# check: format opt3.vtu binary
+# check: format opt4.vtu ascii
+# check: format short.vtu binary
+# check: same short.vtu all.inp
+# check: same current.vtu all.inp
+# check: same added.vtu all.inp
+# check: same on.vtu all.inp
+# check: bytes short.vtu current.vtu
+# check: bytes short.vtu added.vtu
+# check: bytes short.vtu on.vtu
+#####################################################################
+read / avs / hybrid.inp / mo
+cmo / addatt / mo / va / vint / scalar / nnodes / / / / 4
+cmo / addatt / mo / ca / vdouble / scalar / nelements / / / / 0.1
+dump / avs / all.inp / mo
+dump / vtu / opt1.vtu / mo / vertex_att, off
+dump / vtu / opt2.vtu / mo / cell_att, off
+dump / vtu / opt3.vtu / mo / cell_att, off / vertex_att, off
+dump / vtu / opt4.vtu / mo / vtu_format, ascii / vertex_att, off
+dump / vtu / on.vtu / mo / vertex_att, on / cell_att, on / vtu_format, binary
+dump / short.vtu / mo
+dump / vtu / current.vtu
+dump / vtu / added / mo
+finish

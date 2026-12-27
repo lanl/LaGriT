@@ -1,0 +1,19 @@
+#####################################################################
+# vt03_tri.lgi
+#
+# Triangles (4 x 3 points in the plane z = 0, connected), binary and
+# ascii: counterclockwise, area 6.
+#
+# check: same vt03.vtu vt03.inp
+# check: equal vt03.vtu vt03a.vtu
+# check: cells vt03.vtu tri 12
+# check: size vt03.vtu 6
+#####################################################################
+cmo / create / mo / / / triplane
+createpts / xyz / 4,3,1 / 0. 0. 0. / 3. 2. 0. / 1,1,1
+cmo / setatt / mo / imt / 1
+connect
+dump / vtu / vt03.vtu / mo
+dump / vtu / vt03a.vtu / mo / vtu_format, ascii
+dump / avs / vt03.inp / mo
+finish

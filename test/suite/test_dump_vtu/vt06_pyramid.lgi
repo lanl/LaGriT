@@ -1,0 +1,17 @@
+#####################################################################
+# vt06_pyramid.lgi
+#
+# Pyramids (a cube of 6, one per face, a material each), binary and
+# ascii: every volume positive, 8 together, and equal to evol.
+#
+# check: same vt06.vtu vt06.inp
+# check: equal vt06.vtu vt06a.vtu
+# check: cells vt06.vtu pyr 6
+# check: size vt06.vtu 8 evol
+#####################################################################
+read / avs / pyramids.inp / mo
+cmo / addatt / mo / volume / evol
+dump / vtu / vt06.vtu / mo
+dump / vtu / vt06a.vtu / mo / vtu_format, ascii
+dump / avs / vt06.inp / mo
+finish

@@ -1,0 +1,62 @@
+#####################################################################
+# vt17_gallery.lgi
+#
+# One file to look at in ParaView: a mesh of every cell type, side by
+# side, joined by addmesh / merge into one mesh object. The cell
+# attribute case says which is which: 1 lines, 2 triangles, 3 quads,
+# 4 tets, 5 pyramids, 6 prisms, 7 hexes, 8 the hybrid mesh.
+#
+# check: same gallery.vtu gallery.inp
+# check: list_unique gallery.vtu cell case 1 2 3 4 5 6 7 8
+#####################################################################
+cmo / create / motri / / / triplane
+createpts / xyz / 4,3,1 / 0. 0. 0. / 3. 2. 0. / 1,1,1
+cmo / setatt / motri / imt / 1
+connect
+extract / surfmesh / 1,0,0 / moline / motri / external
+extrude / mopri / motri / const / 1. / volume / 0. 0. 1.
+cmo / create / moquad / / / quad
+quadxy / 4 3 / 0. 0. 0. / 3. 0. 0. / 3. 2. 0. / 0. 2. 0.
+createpts / brick / xyz / 4 3 1 / 1,0,0 / connect
+cmo / create / motet / / / tet
+createpts / xyz / 4,3,3 / 0. 0. 0. / 3. 2. 2. / 1,1,1
+cmo / setatt / motet / imt / 1
+connect
+read / avs / pyramids.inp / mopyr
+cmo / create / mohex / / / hex
+createpts / brick / xyz / 4,3,3 / 0. 0. 0. / 3. 2. 2. / 1,1,1
+read / avs / hybrid.inp / mohyb
+cmo / select / moline
+cmo / addatt / moline / case / vint / scalar / nelements / / / / 1
+trans / 1,0,0 / 0. 0. 0. / 0. 0. 0.
+cmo / select / motri
+cmo / addatt / motri / case / vint / scalar / nelements / / / / 2
+trans / 1,0,0 / 0. 0. 0. / 4. 0. 0.
+cmo / select / moquad
+cmo / addatt / moquad / case / vint / scalar / nelements / / / / 3
+trans / 1,0,0 / 0. 0. 0. / 8. 0. 0.
+cmo / select / motet
+cmo / addatt / motet / case / vint / scalar / nelements / / / / 4
+trans / 1,0,0 / 0. 0. 0. / 12. 0. 0.
+cmo / select / mopyr
+cmo / addatt / mopyr / case / vint / scalar / nelements / / / / 5
+trans / 1,0,0 / 0. 0. 0. / 0. 4. 0.
+cmo / select / mopri
+cmo / addatt / mopri / case / vint / scalar / nelements / / / / 6
+trans / 1,0,0 / 0. 0. 0. / 4. 4. 0.
+cmo / select / mohex
+cmo / addatt / mohex / case / vint / scalar / nelements / / / / 7
+trans / 1,0,0 / 0. 0. 0. / 8. 4. 0.
+cmo / select / mohyb
+cmo / addatt / mohyb / case / vint / scalar / nelements / / / / 8
+trans / 1,0,0 / 0. 0. 0. / 12. 4. 0.
+addmesh / merge / moall / moline / motri
+addmesh / merge / moall / moall / moquad
+addmesh / merge / moall / moall / motet
+addmesh / merge / moall / moall / mopyr
+addmesh / merge / moall / moall / mopri
+addmesh / merge / moall / moall / mohex
+addmesh / merge / moall / moall / mohyb
+dump / vtu / gallery.vtu / moall
+dump / avs / gallery.inp / moall
+finish

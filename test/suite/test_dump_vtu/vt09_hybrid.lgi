@@ -1,0 +1,17 @@
+#####################################################################
+# vt09_hybrid.lgi
+#
+# A hybrid mesh: a hex with a pyramid on top, a prism beside it and a
+# tet on the prism's end, a material each. Volumes 1, 1/4, 1/2 and
+# 1/8, together 1.875.
+#
+# check: same vt09.vtu hybrid.inp
+# check: same vt09.vtu vt09.inp
+# check: equal vt09.vtu vt09a.vtu
+# check: size vt09.vtu 1.875
+#####################################################################
+read / avs / hybrid.inp / mo
+dump / vtu / vt09.vtu / mo
+dump / vtu / vt09a.vtu / mo / vtu_format, ascii
+dump / avs / vt09.inp / mo
+finish

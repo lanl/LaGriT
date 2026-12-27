@@ -1,0 +1,32 @@
+#####################################################################
+# vt16_errors.lgi
+#
+# Commands that are wrong: an ERROR (or a WARNING for a mesh object
+# with no vertices), no file, and LaGriT goes on: the last command
+# writes its file.
+#
+# check: nofile bad1.vtu bad2.vtu bad3.vtu bad4.vtu bad5.vtu bad6.vtu bad7.vtu empty.vtu
+# check: text "The four numbers of"
+# check: text "vtu_format is binary or ascii"
+# check: text "vertex_att is on or off"
+# check: text "cell_att is on or off"
+# check: text "unknown keyword format"
+# check: text "cannot find selected mesh object nomo"
+# check: text "cannot write the file nofolder.d"
+# check: text "a file name is needed"
+# check: text "mesh object moempty has no vertices"
+# check: same good.vtu hybrid.inp
+#####################################################################
+read / avs / hybrid.inp / mo
+dump / vtu / bad1.vtu / mo / 1 1 0 0
+dump / vtu / bad2.vtu / mo / vtu_format, text
+dump / vtu / bad3.vtu / mo / vertex_att
+dump / vtu / bad4.vtu / mo / cell_att, 0
+dump / vtu / bad5.vtu / mo / format, ascii
+dump / vtu / bad6.vtu / nomo
+dump / vtu / nofolder.d / mo
+dump / vtu
+cmo / create / moempty
+dump / vtu / empty.vtu / moempty
+dump / vtu / good.vtu / mo
+finish
