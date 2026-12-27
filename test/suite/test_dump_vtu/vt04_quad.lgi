@@ -1,0 +1,19 @@
+#####################################################################
+# vt04_quad.lgi
+#
+# Quads (4 x 3 points), binary and ascii: counterclockwise, area 6.
+#
+# check: same vt04.vtu vt04.inp
+# check: equal vt04.vtu vt04a.vtu
+# check: cells vt04.vtu quad 6
+# check: size vt04.vtu 6
+#####################################################################
+cmo / create / mo / / / quad
+quadxy / 4 3 / 0. 0. 0. / 3. 0. 0. / 3. 2. 0. / 0. 2. 0.
+createpts / brick / xyz / 4 3 1 / 1,0,0 / connect
+cmo / setatt / mo / imt / 1
+cmo / setatt / mo / itetclr / 1
+dump / vtu / vt04.vtu / mo
+dump / vtu / vt04a.vtu / mo / vtu_format, ascii
+dump / avs / vt04.inp / mo
+finish

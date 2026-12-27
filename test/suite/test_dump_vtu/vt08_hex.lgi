@@ -1,0 +1,21 @@
+#####################################################################
+# vt08_hex.lgi
+#
+# Hexes (4 x 3 x 3 points), binary and ascii: every volume positive,
+# 12 together, and equal to evol. Two materials.
+#
+# check: same vt08.vtu vt08.inp
+# check: equal vt08.vtu vt08a.vtu
+# check: cells vt08.vtu hex 12
+# check: size vt08.vtu 12 evol
+#####################################################################
+cmo / create / mo / / / hex
+createpts / brick / xyz / 4,3,3 / 0. 0. 0. / 3. 2. 2. / 1,1,1
+cmo / setatt / mo / imt / 1
+cmo / setatt / mo / itetclr / 1
+cmo / setatt / mo / itetclr / 1,6,1 / 2
+cmo / addatt / mo / volume / evol
+dump / vtu / vt08.vtu / mo
+dump / vtu / vt08a.vtu / mo / vtu_format, ascii
+dump / avs / vt08.inp / mo
+finish

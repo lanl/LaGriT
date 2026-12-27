@@ -300,8 +300,8 @@ C     to arrays of the new larger size, and update numtypes
 C     similarly. Then, add the new file extensions and read options
 C     that you want to support into the arrays.
       integer numtypes
-      character*8 filetypes(7)
-      character*32 fileoptions(7)
+      character*8 filetypes(8)
+      character*32 fileoptions(8)
       integer typeindex
       character*132 filename
       character*64 cmoname
@@ -325,7 +325,9 @@ C
       fileoptions(6) = 'gocad'
       filetypes(7) = 'exo'
       fileoptions(7) = 'exo'
-      numtypes = 7
+      filetypes(8) = 'vtu'
+      fileoptions(8) = 'vtu'
+      numtypes = 8
 
 C
 C
@@ -775,6 +777,14 @@ C
          if(if_cmo_exist.eq.0) then
             call dumpgmv_hybrid(ifile(1:lenfile),cmo,iomode)
             ierror_return = 0
+         endif
+C
+C     DUMP / vtu (VTK XML unstructured grid, for ParaView; dumpvtu.f90)
+      elseif(ioption(1:leno).eq.'vtu') then
+C
+         if(if_cmo_exist.eq.0) then
+            call dumpvtu(ifile(1:lenfile),cmo,cmsgin,msgtype,nwds,
+     *                   ierror_return)
          endif
 C
 C     DUMPINV  

@@ -1,0 +1,20 @@
+#####################################################################
+# vt05_tet.lgi
+#
+# Tets (4 x 3 x 3 points, connected), binary and ascii: every volume
+# positive, 12 together. The attribute evol, LaGriT's own volume of
+# each cell, is the volume of the cell in the file.
+#
+# check: same vt05.vtu vt05.inp
+# check: equal vt05.vtu vt05a.vtu
+# check: size vt05.vtu 12 evol
+#####################################################################
+cmo / create / mo / / / tet
+createpts / xyz / 4,3,3 / 0. 0. 0. / 3. 2. 2. / 1,1,1
+cmo / setatt / mo / imt / 1
+connect
+cmo / addatt / mo / volume / evol
+dump / vtu / vt05.vtu / mo
+dump / vtu / vt05a.vtu / mo / vtu_format, ascii
+dump / avs / vt05.inp / mo
+finish

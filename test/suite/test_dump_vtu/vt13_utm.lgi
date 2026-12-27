@@ -1,0 +1,22 @@
+#####################################################################
+# vt13_utm.lgi
+#
+# Tets at UTM coordinates (x 7e5, y 3.2e6), moved by amounts that
+# are not short decimals: every coordinate in the binary and the
+# ascii file is the same 8-byte number, and the one in dump / avs.
+#
+# check: same vt13.vtu vt13.inp
+# check: same vt13a.vtu vt13.inp
+# check: equal vt13.vtu vt13a.vtu
+#####################################################################
+cmo / create / mo / / / tet
+createpts / rtz / 7,7,3 / 0. 0. 0. / 1. 360. 1. / 1,1,1
+filter / 1,0,0
+rmpoint / compress
+cmo / setatt / mo / imt / 1
+connect
+trans / 1,0,0 / 0. 0. 0. / 712345.678901 3234567.890123 1523.456789
+dump / vtu / vt13.vtu / mo
+dump / vtu / vt13a.vtu / mo / vtu_format, ascii
+dump / avs / vt13.inp / mo
+finish

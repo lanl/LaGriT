@@ -1,0 +1,14 @@
+#####################################################################
+# vt14_extremes.lgi
+#
+# Reals at the ends of the number range, 5e-324 to 1.8e308: the
+# exponents of three digits, which Fortran would write without the E,
+# read back as the same numbers.
+#
+# check: equal vt14.vtu vt14a.vtu
+# check: list vt14.vtu vertex vr 1e-300 -1e300 1e100 -9.99999999999995e99 5e-324 1.7976931348623157e308 0.1 -2.2250738585072014e-308
+#####################################################################
+read / avs / extremes.inp / mo
+dump / vtu / vt14.vtu / mo
+dump / vtu / vt14a.vtu / mo / vtu_format, ascii
+finish

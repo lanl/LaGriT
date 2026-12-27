@@ -1,0 +1,18 @@
+#####################################################################
+# vt01_points.lgi
+#
+# A mesh object with vertices and no cells (4 x 3 x 3 points): one
+# point cell is written for each vertex, so that ParaView draws them.
+#
+# check: same vt01.vtu vt01.inp
+# check: same vt01a.vtu vt01.inp
+# check: equal vt01.vtu vt01a.vtu
+# check: text "a point cell written for every vertex"
+#####################################################################
+cmo / create / mo
+createpts / xyz / 4,3,3 / 0. 0. 0. / 3. 2. 2. / 1,1,1
+cmo / setatt / mo / imt / 1
+dump / vtu / vt01.vtu / mo
+dump / vtu / vt01a.vtu / mo / vtu_format, ascii
+dump / avs / vt01.inp / mo
+finish

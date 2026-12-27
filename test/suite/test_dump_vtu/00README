@@ -1,0 +1,45 @@
+test_dump_vtu -- dump / vtu, meshes for ParaView (Dec 2026)
+=======================================================================
+
+QUICK START
+
+  sh run_dump_vtu_tests.sh [path-to-lagrit]     17 decks, about 1 s
+  open summary.html
+  in ParaView: open work/gallery.vtu, color by case
+
+WHAT IS TESTED
+
+  dump / vtu / file / mo / [vtu_format, binary | ascii]
+       / [vertex_att, on | off] / [cell_att, on | off]
+  dump / file.vtu / mo
+
+THE DECKS
+
+  vt01_points       vertices and no cells: a point cell for each
+  vt02 - vt08       one cell type each: line, tri, quad, tet, pyramid,
+                    prism, hex; binary and ascii
+  vt09_hybrid       a hex, a pyramid, a prism and a tet
+  vt10_attributes   integers (4 and 8 bytes), reals, vectors, a log
+                    attribute; what is left out
+  vt11_options      every option, the short forms, the current mesh
+                    object, a name without .vtu
+  vt12_own_numbers  a mesh with its own attributes vertex and cell
+  vt13_utm          coordinates near 7e5, 3.2e6: every one exact
+  vt14_extremes     reals from 5e-324 to 1.8e308
+  vt15_many         150 attributes
+  vt16_errors       wrong commands: an ERROR, no file, LaGriT goes on
+  vt17_gallery      every cell type side by side in one file, for
+                    ParaView; the cell attribute case tells them apart
+
+  pyramids.inp, hybrid.inp and extremes.inp are read by the decks.
+
+WHAT IS CHECKED (check_dump_vtu.py)
+
+  The .vtu files are read by vtu_read.py of test_cv_dual_paraview,
+  written from VTK's file format. Each is compared with the same mesh
+  from dump / avs (17 digits): every coordinate exactly, every cell,
+  every attribute. The binary and the ascii file of a mesh hold
+  exactly the same values. The volume of every cell, computed from the
+  file with VTK's order of the vertices, is positive, equals LaGriT's
+  own (cmo / addatt / volume), and all of them add up to the known
+  total. The pictures in summary.html are drawn from the .vtu files.

@@ -1,0 +1,19 @@
+#####################################################################
+# vt02_line.lgi
+#
+# Line segments: the edges of a triangle mesh (extract / surfmesh),
+# binary and ascii.
+#
+# check: same vt02.vtu vt02.inp
+# check: equal vt02.vtu vt02a.vtu
+# check: cells vt02.vtu line 10
+#####################################################################
+cmo / create / motri / / / triplane
+createpts / xyz / 4,3,1 / 0. 0. 0. / 3. 2. 0. / 1,1,1
+cmo / setatt / motri / imt / 1
+connect
+extract / surfmesh / 1,0,0 / mo / motri / external
+dump / vtu / vt02.vtu / mo
+dump / vtu / vt02a.vtu / mo / vtu_format, ascii
+dump / avs / vt02.inp / mo
+finish

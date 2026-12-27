@@ -7,7 +7,7 @@ tags: write output files
 
 --------------------------------------------
 
-This command produces an output file from a Mesh Object. Some of the standard graphics packages are supported including AVS, GMV, and TECPLOT. See alphabetic list below for descriptions and syntax.
+This command produces an output file from a Mesh Object. Some of the standard graphics packages are supported including AVS, GMV, ParaView (VTU), and TECPLOT. See alphabetic list below for descriptions and syntax.
 
 ## SYNTAX 
 
@@ -16,7 +16,7 @@ This command produces an output file from a Mesh Object. Some of the standard gr
 <pre>
 <b>dump</b> / file_type / file_name /[cmo_name]/
 
-<b>dump</b> / file<b>.inp .gmv .lagrit .lg .exo .ts</b> / [cmo_name]/
+<b>dump</b> / file<b>.inp .gmv .lagrit .lg .exo .ts .vtu</b> / [cmo_name]/
 </pre>
 
 The **`dump`** command is followed by a keyword `file_type` to indicate the type of file to write. 'cmo_name' is the mesh object to write. 
@@ -29,6 +29,7 @@ The second line shows the short form where `file_type` is recognized by the file
 |   |   |  | | |
 | :------ | :---------- | :---------- | :---------- | :---------- | 
 |&nbsp;&nbsp; **AVS** [**.inp** or **.avs**](#avs) |&nbsp;&nbsp; **GMV** [**.gmv**](#gmv)  |&nbsp;&nbsp; **Exodusii** [**.exo**](#exodus) |&nbsp;&nbsp; **GoCAD** [**.ts**](#gocad) |&nbsp;&nbsp; **LaGriT** [**.lagrit** or **.lg**](#lagrit) | 
+|&nbsp;&nbsp; **VTU** [**.vtu**](#vtu) |   |   |   |   |
 
 
 ### ADDITIONAL FILE TYPES
@@ -407,6 +408,56 @@ Output is ascii. This output format does not support output of a mesh with nodes
 
 <br>
 
+### **`VTU`** <a name="vtu"></a>
+
+<pre>
+<b>dump / vtu</b> / file_name / [cmo_name] / [<b>vtu_format</b>, <u><b>binary</b></u> or <b>ascii</b>] &
+     / [<b>vertex_att</b>, <u><b>on</b></u> or <b>off</b>] / [<b>cell_att</b>, <u><b>on</b></u> or <b>off</b>]
+
+<b>dump</b> / file_name<b>.vtu</b> / [cmo_name]
+</pre>
+
+Writes the mesh object as a VTK XML unstructured grid (`.vtu`), ParaView's own format for such meshes. ParaView also reads the AVS files of **`dump/avs`**; a binary `.vtu` holds the same mesh in a file less than half the size, is written more than ten times faster and opens faster (see the table below). LaGriT does not read `.vtu` files: keep an AVS or LaGriT file of a mesh you want to read again.
+
+All cell types are written (points, lines, triangles, quads, tets, pyramids, prisms, hexes), alone or together in a hybrid mesh. A mesh object that has vertices and no cells is written with one point cell per vertex, so that ParaView draws it.
+
+The options are pairs of a keyword and a value, in any order after the mesh object:
+
+* **`vtu_format`**, `binary` (default) or `ascii`. Both hold exactly the same numbers. `ascii` can be read and edited as text (reals with 17 significant digits); the file is about twice as large.
+* **`vertex_att`**, `on` (default) or `off`: write the vertex attributes, or leave them out.
+* **`cell_att`**, `on` (default) or `off`: write the cell attributes, or leave them out.
+
+The extension `.vtu` is added to a file name without it, since ParaView chooses its reader by the extension.
+
+**Vertex and cell numbers.** ParaView counts points and cells from 0, LaGriT counts vertices and cells from 1: the vertex ParaView calls Point ID 0 is LaGriT's vertex 1. So that a vertex or cell picked in ParaView can be found in LaGriT without adding 1, the file always holds LaGriT's own numbers too, as the point array `vertex` and the cell array `cell`. Use these, not ParaView's IDs, in a LaGriT command (for example `cmo / printatt / mo / -all- / 25,25,1` for vertex 25). They also stay right after a clip or threshold in ParaView, which numbers its points and cells anew. If the mesh object has a written attribute named `vertex` or `cell` already, that attribute is written in place of the numbers.
+
+**Attributes.** The cell array `itetclr` (the material) is always written. The other attributes are those **`dump/avs`** writes: `ioflag` contains `a`, and the type is VINT or VDOUBLE (not VCHAR). An attribute with `log` or `asinh` interpolation is written as its log or asinh, as **`dump/avs`** does. Vector attributes, which **`dump/avs`** does not take, are written as vectors, ready for ParaView's Glyph filter. Integers are written in 4 bytes when all values of the attribute fit, else in 8; reals in 8.
+
+**Prisms in older versions of ParaView.** The vertices of a cell are in LaGriT's order, which is VTK's for every cell type since VTK 9.7. Earlier versions of VTK took the vertices of a prism in the opposite order: a ParaView built with one of them draws the prisms correctly, but gives them negative volumes (filter Cell Size).
+
+Time to write and size of the file for tet meshes with five vertex attributes (four integer, one real), one real cell attribute and the material (a Linux computer, one core; the times differ between computers, the sizes do not):
+
+| | 103,823 vertices, 584,016 tets | 1,030,301 vertices, 6,000,000 tets |
+|:---|:---|:---|
+| **`dump/avs`** | 1.3 s, 63 MB | 13.8 s, 680 MB |
+| **`dump/vtu`** (binary) | 0.09 s, 27 MB | 0.9 s, 276 MB |
+| **`dump/vtu`**, `vtu_format, ascii` | 0.7 s, 52 MB | 7.6 s, 564 MB |
+
+Examples:
+
+```
+dump / vtu / mesh.vtu / mo_mesh
+dump / mesh.vtu / mo_mesh
+dump / vtu / mesh.vtu / mo_mesh / vtu_format, ascii
+dump / vtu / mesh.vtu / mo_mesh / vertex_att, off / cell_att, off
+```
+
+Complete input files, for every cell type and option, are in the test suite: [test/suite/test_dump_vtu](https://github.com/lanl/LaGriT/tree/master/test/suite/test_dump_vtu). Its `vt17_gallery.lgi` writes one file with every cell type side by side.
+
+For the control volumes (Voronoi cells) of a mesh as `.vtu` files see [**`dump/control_volume`** ... / **`paraview`**](dump/DUMP_CONTROL_VOLUME.md).
+
+<br>
+
 ### **`ZONE`** <a name="zone"></a>
 
 <pre>
@@ -514,6 +565,10 @@ These zone_outside files are part of a set of files written when the zone or feh
     dump / avs /file_name.inp/cmo_name/0 0 2 2 (output node and element attributes without node numbers as first column of output)
     dump / avs2 /file_name.inp/cmo_name/1 1 1 0 (output node coordinates, element connectivity and node attributes, 13 digits)
     dump / avs3 /file_name.inp/cmo_name (the same as dump / avs: 17 digits)
+
+    dump / vtu /file_name.vtu/cmo_name (binary file for ParaView: mesh, attributes, LaGriT's vertex and cell numbers)
+    dump / file_name.vtu / cmo_name (the same)
+    dump / vtu /file_name.vtu/cmo_name/vtu_format,ascii/vertex_att,off (as text, no vertex attributes)
 
     dump / fehm /file_root/cmo_name/ (write ascii compressed STOR file and full set of fehm input files)
     dump / stor /file_root/cmo_name/ (write ascii compressed STOR file)
