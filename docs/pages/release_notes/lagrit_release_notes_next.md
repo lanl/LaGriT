@@ -130,6 +130,14 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   ERRORs). See
   [HFIELD](../docs/commands/HFIELD.md). Test: test_hfield.
 
+- **Manual page [REFINE Examples](../docs/commands/REFINE_examples.md):** six
+  complete input files to copy and run, at real places: an outline to a
+  triangle mesh (San Francisco Bay), a field (Cape Cod), wells and a thin
+  layer (Albuquerque), a quadtree along a river (Rio Grande), an octree at a
+  surface (Pajarito fault), an ore body in tets (Bingham Canyon). Each ends
+  with a Delaunay mesh and its Voronoi cells. New suite test_refine_examples
+  runs them from the page.
+
 ### Fixes
 
 - **refine:** every method, refine type and mesh type was compared with
@@ -523,6 +531,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-11-24 | | dump / control_volume / paraview: a cell's face points in one flat buffer (memory linear in the most tets at a vertex); suite case cylinder_axis |
 | 2026-11-24 | | cv_dual: the circumcenter of a nearly flat tet in double-double (connect / exact with points on common spheres); suite case mirror_seeds |
 | 2026-12-01 | | cv_dual: tets flat to round-off pass the mesh check (sign in double-double), an interior flat tet on a circle passes as a tie, and a tet face normal comes from the face order (Delaunay check); suite cases round_off, flat_tie, sliver_pair |
+| 2026-12-27 | | docs: REFINE Examples, six complete input files; REFINE, how to keep a refined mesh Delaunay; suite test_refine_examples |
 | 2026-12-26 | | refine: 18 bugs (wrong or overlapping cells, psets with edge and face, itp1, crashes on triangles), aspect / lambda / cel on triangles, a "did nothing" message; suite test_refine |
 | 2026-12-26 | | refine / edge on triangles: a triangle cut more than once, the pieces found by their vertices, not by position; test_refine uneven_tri_edge |
 | 2026-12-27 | | docs: COMPUTE, where the examples are in the test suite, links to definitions of the medial axis and the PLC |
