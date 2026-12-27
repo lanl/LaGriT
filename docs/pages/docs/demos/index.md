@@ -29,5 +29,7 @@ title: LaGriT Examples and Demos
 [pset]: https://lagrit.lanl.gov/docs/demos/pset/test/html/image/pset2_tn.gif "pset"
 [rivara]: https://lagrit.lanl.gov/docs/demos/refine_rivara/test/html/image/rivara2_tn.gif "rivara"
 
+[**`refine`** examples](../commands/REFINE_examples.md): complete input files that refine triangles, quads, hexes and tets
+
 [Other Examples](http://meshing.lanl.gov/proj/#EXAMPLES_open)
 

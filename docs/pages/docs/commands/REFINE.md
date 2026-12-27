@@ -11,6 +11,8 @@ tags: refine, junction, addpts, rivara, interface
 The refine command is used to create more elements. The method in which these new elements are formed is based on the `refine_method`
  chosen. The refine criteria used in these methods are defined at [Grid Refinement](../REFINE1.md) Section.
 
+Complete input files to copy and run: [REFINE Examples](REFINE_examples.md).
+
 ## SYNTAX
 
 <pre>
@@ -30,6 +32,15 @@ The refine command is used to create more elements. The method in which these ne
 A `refine` command that leaves the mesh as it was says so in one line:
 `refine: did nothing, no edge meets the criterion`, or `ERROR refine: did
 nothing, ...` with the reason if the command cannot be carried out.
+
+**Delaunay.** `refine` splits cells and does not keep a mesh Delaunay. If a
+control volume code will use the mesh, make it Delaunay again after refining:
+in 2D with [`recon / 0`](RECON.md) after every `refine`, and `recon / 1` at
+the very end; in 3D with `recon / 0` after every `refine`, and
+[`connect`](CONNECT1.md) at the end. It is often better to refine a bit at a
+time, with [`smooth`](SMOOTH.md) and `recon / 0` between, than to refine to
+the final size at once. [REFINE Examples](REFINE_examples.md) shows this with
+complete input files.
 
 
 ### Refine Methods 
