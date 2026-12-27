@@ -6,6 +6,7 @@ standard library only). Each deck dumps its source mesh (NAME_in.inp)
 and the extracted boundary (NAME_out.inp); its header holds
 
   # check : NAME | 2d or 3d | MEASURE
+  # check : NAME | faces | 0          (es05: see check_faces)
 
 A deck PASSES when LaGriT finished, and
   - every vertex of the boundary is the source vertex its attribute
@@ -63,6 +64,48 @@ def measure(V, C):
             w = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
             s += 0.5 * math.sqrt(sum(x * x for x in w))
     return s
+
+
+def cell_attributes(p):
+    """the cell attributes of an AVS file: {name: [values]}"""
+    L = open(p).read().split("\n")
+    nn, nc, nnd, ncd = map(int, L[0].split()[:4])
+    k = 1 + nn + nc + ((1 + int(L[1 + nn + nc].split()[0]) + nn) if nnd else 0)
+    na = int(L[k].split()[0])
+    names = [L[k + 1 + j].split(",")[0].strip() for j in range(na)]
+    rows = [L[k + 1 + na + i].split()[1:] for i in range(nc)]
+    return {n: [int(float(r[j])) for r in rows] for j, n in enumerate(names)}
+
+
+def check_faces(work, name):
+    """every tet has its own color: extract / surfmesh must give every
+    face of the tets once, and a facecol of its own to every pair of
+    colors. Returns (fails, words for the table)."""
+    fails = []
+    V, C, _ = read_avs(os.path.join(work, name + "_in.inp"))
+    B = os.path.join(work, name + "_out.inp")
+    BV, BC, batt = read_avs(B)
+    a = cell_attributes(B)
+    ids = [int(i) - 1 for i in batt["idnode0"]]
+    want = {}
+    for i, (t, c) in enumerate(C):
+        for k in range(4):
+            want.setdefault(tuple(sorted(c[:k] + c[k + 1:])), []).append(i + 1)
+    got = {}
+    for j, (t, c) in enumerate(BC):
+        key = tuple(sorted(ids[v] for v in c))
+        if key in got:
+            fails.append("face %s is there twice" % (key,))
+        got[key] = sorted(x for x in (a["itetclr0"][j], a["itetclr1"][j]) if x)
+    wrong = sum(got.get(k) != sorted(C_ids) for k, C_ids in want.items())
+    if wrong or len(got) != len(want):
+        fails.append("%d of %d faces missing or with wrong colors" % (wrong, len(want)))
+    pairs = set(zip(a["itetclr0"], a["itetclr1"]))
+    triples = set(zip(a["itetclr0"], a["itetclr1"], a["facecol"]))
+    if not len(pairs) == len(triples) == len(set(a["facecol"])):
+        fails.append("%d pairs of colors, but %d values of facecol" % (len(pairs), len(set(a["facecol"]))))
+    return fails, "%d tets, each its own color: %d faces, %d values of facecol" % (
+        len(C), len(BC), len(set(a["facecol"])))
 
 
 def header(deck):
@@ -144,7 +187,11 @@ def main(work, logdir):
             fails.append("cannot read %s_in.inp or %s_out.inp: %s" % (name, name, e))
             V = C = BV = BC = []
             batt = {}
-        if BV:
+        if dim == "faces" and BV:
+            more, what = check_faces(work, name)
+            fails += more
+            pic = "(no picture: every face of every tet)"
+        elif BV:
             ids = batt.get("idnode0")
             if ids is None:
                 fails.append("no attribute idnode0 in the boundary mesh")

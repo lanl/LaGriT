@@ -1,0 +1,24 @@
+#####################################################################
+# es05_many_colors.lgi
+#
+# Every tet has its own color, so extract / surfmesh gives every face
+# of every tet. More than 10,000 different pairs of colors wrote past
+# the end of an array (LaGriT V3.4.0 and earlier), into memory of other
+# commands: improve_tets at the end then crashed.
+#
+# check : es05 | faces | 0
+#####################################################################
+cmo / create / mo / / / tet
+createpts / xyz / 26,26,26 / 0. 0. 0. / 1. 1. 1. / 1,1,1
+cmo / setatt / mo / imt / 1
+connect / noadd
+cmo / addatt / mo / id_tet / VINT / scalar / nelements
+cmo / set_id / mo / element / id_tet
+cmo / copyatt / mo mo / itetclr id_tet
+resetpts / itp
+dump / avs / es05_in.inp / mo
+extract / surfmesh / 1,0,0 / mo_s / mo
+dump / avs / es05_out.inp / mo_s
+# improve_tets keeps a pointer in the memory that was written over
+improve_tets / mo / passes / 1 / progress / off
+finish

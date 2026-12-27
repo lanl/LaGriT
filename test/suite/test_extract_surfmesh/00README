@@ -3,7 +3,7 @@ test_extract_surfmesh -- extract / surfmesh (Nov 2026)
 
 QUICK START
 
-  sh run_extract_surfmesh_tests.sh [path-to-lagrit]     4 decks, 1 s
+  sh run_extract_surfmesh_tests.sh [path-to-lagrit]     5 decks, 2 s
   open summary.html
 
 WHAT IT TESTS
@@ -16,6 +16,8 @@ WHAT IT TESTS
             z = 0)
   es03_yz   triangles in the plane x = 0.5 (the same)
   es04_tet  tets in the unit cube: the boundary has area 6
+  es05_many_colors  every tet its own color, 190,000 faces: more than
+            10,000 pairs of colors wrote past the end of an array
 
 WHAT IS CHECKED (check_extract_surfmesh.py)
 
@@ -24,3 +26,5 @@ WHAT IS CHECKED (check_extract_surfmesh.py)
   add up to the domain's perimeter or area; every source vertex on
   the edge of the domain is on the boundary. Each picture shows the
   mesh (grey) and the boundary extracted (red).
+  es05: every face of every tet is there once, with the colors of its
+  two tets, and every pair of colors has its own facecol.

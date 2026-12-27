@@ -154,15 +154,21 @@ C      ** as the face element type.  (Move into local_element.h/blockcom.f?)
      &        (ipidface0,idface0), (ipidface1,idface1)
       integer itetn(*), itetoffn(*), itettypn(*), icr1n(*),
      &        icontabn(*), cpmap(*), fmap(*), itetclrn(*), imtn(*),
-     &        clr0(*), clr1(*), facecol(*), uniqcols(10000),
+     &        clr0(*), clr1(*), facecol(*),
      &        idnode0(*), idelem0(*), idelem1(*),
      &        idface0(*), idface1(*)
+C
+C     The different pairs of colors, and a hash table to find them
+      pointer (ippairclr0,pairclr0), (ippairclr1,pairclr1),
+     &        (ipkhash,khash)
+      integer pairclr0(*), pairclr1(*), khash(*)
+      integer nhash, ihash
  
       integer i, j, k, kk, m, n, idx, ilen, ityp, nnnpe, nnfpe, nnepe
       integer jnbr, jfnbr
       integer nncells, nnnodes, minft, maxft, nfpe, nconbnd, node
       integer nnodes, ncells, topo_dim, geom_dim, mbndry, ncon50
-      integer tmpcol, ncols, found, imode
+      integer ncols, imode
       integer natts
       
 
@@ -288,6 +294,15 @@ C           (jnbr tested first: itetclr(0) does not exist)
         call writloga ('default', 0, logmess, 0, ierror)
         return
       end if
+ 
+C      ** Work arrays for the face colors: no more pairs than faces
+      nhash = 2*nncells + 1
+      call mmgetblk('pairclr0',isubname,ippairclr0,nncells,1,ierror)
+      call mmgetblk('pairclr1',isubname,ippairclr1,nncells,1,ierror)
+      call mmgetblk('khash',isubname,ipkhash,nhash,1,ierror)
+      do i = 1, nhash
+        khash(i) = 0
+      enddo
  
 C      ** Determine the type of the extracted mesh.
       if (minft.eq.ifelmlin .and. maxft.eq.ifelmlin) then
@@ -485,34 +500,31 @@ C
               endif
  
 C
-C     Derive a face color based on clr0 and clr1. Assumes that clr0 & clr1 are
-C     at the most 15 bit integers (then if we LEFT SHIFT clr1 by 15 bits and
-C     OR it with clr0 we will get a 30 bit integer). This will still not ensure
-C     uniqueness of all model face numbers - one can have 2 disconnected patches
-C     of faces pointing to the same two regions in the same order.
+C     Derive a face color from clr0 and clr1: each different pair gets
+C     the next number, in the order the pairs are found. This does not
+C     make the numbers of all model faces unique: 2 disconnected patches
+C     of faces can lie between the same two regions in the same order.
 C
- 
-              tmpcol = clr1(n)
-              tmpcol = tmpcol*(2**15)
-              tmpcol = tmpcol+clr0(n)
- 
-              found = 0
-              do kk = 1, ncols
-                 if (uniqcols(kk) .eq. tmpcol) then
-                    found = 1
-                    goto 99
+C     khash holds the number of a pair (0 = empty) at a place computed
+C     from its colors, or at the next free place after that.
+C
+              ihash = mod(31*abs(clr1(n)) + abs(clr0(n)), nhash) + 1
+ 98           kk = khash(ihash)
+              if (kk .ne. 0) then
+                 if (pairclr0(kk) .ne. clr0(n) .or.
+     &               pairclr1(kk) .ne. clr1(n)) then
+                    ihash = mod(ihash, nhash) + 1
+                    goto 98
                  endif
-              enddo
- 
- 99           if (found .eq. 1) then
-                 facecol(n) = kk
-                 itetclrn(n) = kk
               else
                  ncols = ncols + 1
-                 uniqcols(ncols) = tmpcol
-                 facecol(n) = ncols
-                 itetclrn(n) = ncols
+                 kk = ncols
+                 khash(ihash) = kk
+                 pairclr0(kk) = clr0(n)
+                 pairclr1(kk) = clr1(n)
               endif
+              facecol(n) = kk
+              itetclrn(n) = kk
             endif
           endif
         enddo
