@@ -229,6 +229,15 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   brick mesh the tets are the same as before. test_hextotet has 4 new
   decks.
 
+- **extract / surfmesh with more than 10,000 different pairs of colors**
+  (itetclr on the two sides of a face; every tet its own color, for
+  example) wrote past the end of a fixed array, into the memory of other
+  commands: a later improve_tets crashed. The array now has the size
+  that the mesh needs, and a pair is found with a hash table instead of
+  a search of the whole list. Two pairs could also get the same facecol
+  when a color was above 32,767; each pair now has its own. test_extract_surfmesh
+  es05.
+
 - **extract / surfmesh of a 2D mesh in the x-z or y-z plane** (GitHub
   #4) set z to 0 on the boundary lines; all three coordinates are now
   copied. New suite test_extract_surfmesh.
