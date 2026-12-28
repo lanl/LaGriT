@@ -1,0 +1,67 @@
+test_conforming_voronoi -- createpts / conforming_voronoi (Dec 2026)
+=======================================================================
+
+QUICK START
+
+  sh run_conforming_voronoi_tests.sh [path-to-lagrit]   22 decks, 35 s
+  open summary.html
+
+WHAT IT TESTS
+
+  createpts / conforming_voronoi / mo_seeds / mo_plc
+            / hfield, name | h, size
+            [/ imt_id_ghost, n] [/ seed, n] [/ sharp_angle, degrees]
+  places vertices whose Voronoi cells follow the surfaces (3D) or lines
+  (2D) of a model, and then connect, compute / cv_check and dump / fehm
+  on these vertices.
+
+  cv01 to cv06   2D, the six problems of the FEHM test set of Nov 2026:
+                 one material, two and three layers, a dip, a lens, a well
+  cv07           the size from an hfield, 2D and 3D
+  cv08           2D, two lenses almost touching
+  cv09, cv10     2D, the first two examples of the manual page
+  cv11 to cv14   3D, flat surfaces: a cube, a dip, three layers, a fault
+                 with a block
+  cv15, cv16     3D, curved ones: a sphere, a disk with a well
+  cv17           with condition / thin_units and without
+  cv18           seed
+  cv19           the ERRORs, and the WARNING
+  cv20           3D, the third example of the manual page
+  cv21           3D, ridges, and sharp_angle
+  cv22           sharp corners and edges
+  cases.txt says more about each.
+
+WHAT IS CHECKED (check_cvor.py)
+
+  With separate code, for every mesh:
+
+  volumes    of each material: the model's, to 1e-6 where all its
+             surfaces are flat (mostly to round-off)
+  flow       steady flow, solved with the areas and distances in the
+             .stor file and compared with the exact head. Flat contacts
+             between materials: exact, whatever their dip, mostly to
+             round-off and always to 1e-5. That is only possible if every
+             face is on the contact and square to the line between its two
+             vertices. Lens, sphere, well: the error, and that it gets
+             smaller with the cells
+  cells      2D: every Voronoi cell is computed again from the vertices
+  exclude    the .stor file without the ghosts is that part of the one
+             with them
+  cv_check   no face more than 5% off
+  report     LaGriT's numbers are those of the vertices it wrote
+
+  The vertices themselves are not compared with stored ones: a computer
+  that rounds differently finds others, as good. (The number of cells
+  must be within 15%.) The suite passed with 20 other seeds too.
+
+  When the suite was written, 47 mistakes were put into
+  src/createpts_cvor_lg.f90 and src/cvor_balls.c one at a time: 35 made at
+  least one case fail or run for ever. The other 12 change no result that
+  is wrong: they make 3 to 5% more cells, or slightly other ones.
+
+FILES
+
+  cvorlib.py      the models, Voronoi cells, the flow solver
+  make_cvor.py    writes the models and the decks (work/)
+  check_cvor.py   the checks, the pictures (logs/*.svg), summary.html
+  cases.txt       what each case does

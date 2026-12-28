@@ -52,7 +52,8 @@ static int task(const string &cmd) {
 static string g_cb_err;
 
 // h at n points: the user's .mlgi on a vertex-only mesh object
-static int hFromMlgi(std::size_t n, const double *x, const double *y, const double *z, double *h,
+// (also for createpts / conforming_voronoi: cvor_octree.cpp)
+int hFromMlgi(std::size_t n, const double *x, const double *y, const double *z, double *h,
                      bool variable, double h_spacing, const string &mlgi) {
     if (!variable) {
         for (std::size_t i = 0; i < n; i++) h[i] = h_spacing;

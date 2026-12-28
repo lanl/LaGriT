@@ -31,7 +31,7 @@ There is one option so far, `thin_units`: where a unit is thinner than a distanc
 
 <a name="conforming_voronoi" style="scroll-margin-top: 90px;"></a>
 
-**Conforming Voronoi cells.** The Voronoi cell of a mesh vertex is all the space that is nearer to it than to any other vertex. Control volume codes such as FEHM compute on these cells, and each cell has the properties of one unit. In an ordinary mesh the cells at the surface between two units are partly in one unit and partly in the other. In a conforming Voronoi mesh the faces of the cells lie on that surface, so every cell is in one unit only. To get this, the vertices near a surface are placed in pairs, one on each side at the same distance: the face between the two cells is then on the surface. (See [VoroCrust](https://arxiv.org/abs/1902.08767) for the idea, and [`compute / cv_check`](COMPUTE.md#cv_check), which measures how well a mesh conforms.)
+**Conforming Voronoi cells.** The Voronoi cell of a mesh vertex is all the space that is nearer to it than to any other vertex. Control volume codes such as FEHM compute on these cells, and each cell has the properties of one unit. In an ordinary mesh the cells at the surface between two units are partly in one unit and partly in the other. In a conforming Voronoi mesh the faces of the cells lie on that surface, so every cell is in one unit only. To get this, the vertices near a surface are placed in pairs, one on each side at the same distance: the face between the two cells is then on the surface. ([`createpts / conforming_voronoi`](createpts/createpts_conforming_voronoi.md) makes them, and its page shows what they are good for; [`compute / cv_check`](COMPUTE.md#cv_check), measures how well a mesh conforms.)
 
 **Why thin rock is expensive.** The two vertices of a pair must be nearer to their piece of surface than to anything else in the model. So where a unit is thin, the cells in it and on both sides of it can only be about as large as it is thick. Over the same area, half the thickness takes about four times as many cells. Where a unit pinches out its thickness goes to zero, and the number of cells has no limit. The smaller the angle at which two surfaces meet, the longer the thin part is.
 
@@ -88,7 +88,7 @@ Each time the end is half as thick the number of cells nearly doubles, and nearl
 2. `extract / surfmesh`, then `compute / plc_check / t_min`: is there anything too thin?
 3. `condition / thin_units`.
 4. `extract / surfmesh` and `compute / plc_check / t_min` again, on the new mesh.
-5. Place the Voronoi vertices from these surfaces, `connect`, and write the FEHM files. (LaGriT does not have a command yet that places the vertices; one is planned, `createpts / conforming_voronoi`.)
+5. Place the Voronoi vertices from these surfaces with [`createpts / conforming_voronoi`](createpts/createpts_conforming_voronoi.md), then `connect / exact / noadd` and `dump / fehm`. [Example 3](createpts/createpts_conforming_voronoi.md#example_pinch) of that page is the whole way, from the stack of sheets to the FEHM files. Its [Example 1](createpts/createpts_conforming_voronoi.md#example_layers) does it for a 2D section.
 
 [Return to the top](#top)
 

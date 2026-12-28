@@ -10,8 +10,7 @@ folder work (WORK, if that is another one). The decks are in
 make_condition.py there.
 
 Not made here: condition_voronoi.svg, the Voronoi cells of the same two
-models. Its vertices came from the prototype (Python) of a command that
-is not in LaGriT yet (Dec 2026).
+models (make_conforming_voronoi_figures.py).
 """
 import os
 import sys

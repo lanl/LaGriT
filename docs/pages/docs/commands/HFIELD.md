@@ -11,7 +11,9 @@ tags: hfield, poisson_disk, variable resolution, h field, spacing
 edges of a mesh should have, from a few *sources*: things the mesh
 should be fine near, or inside. [createpts / poisson_disk](createpts/createpts_poisson.md)
 takes the name (`hfield, hf_name`) where it takes a control file, so a
-variable resolution mesh needs no control file. **hfield / eval**
+variable resolution mesh needs no control file.
+[createpts / conforming_voronoi](createpts/createpts_conforming_voronoi.md)
+takes it too, as the largest size of the Voronoi cells. **hfield / eval**
 writes h at the vertices of any mesh object, to check a field or to
 use it for something else.
 

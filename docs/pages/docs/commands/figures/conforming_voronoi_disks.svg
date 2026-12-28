@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="480" viewBox="0 0 760 480">
+<rect width="100%" height="100%" fill="white"/>
+<text x="20.00" y="21.00" font-size="15" text-anchor="start" fill="#222" font-family="Helvetica, Arial, sans-serif" font-weight="bold">Disks with their centers on the contact. Where two of them cross: a pair of vertices</text>
+<polygon points="20.00,131.20 739.84,131.20 739.84,34.40 20.00,34.40" fill="#ffd166" fill-opacity="0.45" stroke="none" stroke-width="1.00"/>
+<polygon points="20.00,228.00 739.84,228.00 739.84,131.20 20.00,131.20" fill="#8ecae6" fill-opacity="0.45" stroke="none" stroke-width="1.00"/>
+<circle cx="112.40" cy="131.20" r="70.40" fill="none" stroke="#1f5f8b" stroke-width="1.30"/>
+<circle cx="112.40" cy="131.20" r="2.50" fill="#1f5f8b" stroke="none" stroke-width="1.00"/>
+<circle cx="204.80" cy="131.20" r="70.40" fill="none" stroke="#1f5f8b" stroke-width="1.30"/>
+<circle cx="204.80" cy="131.20" r="2.50" fill="#1f5f8b" stroke="none" stroke-width="1.00"/>
+<circle cx="297.20" cy="131.20" r="70.40" fill="none" stroke="#1f5f8b" stroke-width="1.30"/>
+<circle cx="297.20" cy="131.20" r="2.50" fill="#1f5f8b" stroke="none" stroke-width="1.00"/>
+<circle cx="389.60" cy="131.20" r="70.40" fill="none" stroke="#1f5f8b" stroke-width="1.30"/>
+<circle cx="389.60" cy="131.20" r="2.50" fill="#1f5f8b" stroke="none" stroke-width="1.00"/>
+<circle cx="482.00" cy="131.20" r="70.40" fill="none" stroke="#1f5f8b" stroke-width="1.30"/>
+<circle cx="482.00" cy="131.20" r="2.50" fill="#1f5f8b" stroke="none" stroke-width="1.00"/>
+<circle cx="574.40" cy="131.20" r="70.40" fill="none" stroke="#1f5f8b" stroke-width="1.30"/>
+<circle cx="574.40" cy="131.20" r="2.50" fill="#1f5f8b" stroke="none" stroke-width="1.00"/>
+<circle cx="666.80" cy="131.20" r="70.40" fill="none" stroke="#1f5f8b" stroke-width="1.30"/>
+<circle cx="666.80" cy="131.20" r="2.50" fill="#1f5f8b" stroke="none" stroke-width="1.00"/>
+<line x1="20.00" y1="131.20" x2="739.84" y2="131.20" stroke="#c0392b" stroke-width="2.00" stroke-opacity="1.00"/>
+<circle cx="158.60" cy="78.08" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="251.00" cy="78.08" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="343.40" cy="78.08" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="435.80" cy="78.08" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="528.20" cy="78.08" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="620.60" cy="78.08" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="158.60" cy="184.32" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="251.00" cy="184.32" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="343.40" cy="184.32" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="435.80" cy="184.32" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="528.20" cy="184.32" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="620.60" cy="184.32" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<text x="20.00" y="256.00" font-size="15" text-anchor="start" fill="#222" font-family="Helvetica, Arial, sans-serif" font-weight="bold">The Voronoi cells of the pairs: the contact is the face between them</text>
+<polygon points="20.00,366.20 112.40,366.20 112.40,269.40 20.00,269.40" fill="#ffd166" fill-opacity="1.00" stroke="#4a5a66" stroke-width="0.80"/>
+<polygon points="112.40,366.20 204.80,366.20 204.80,269.40 112.40,269.40" fill="#ffd166" fill-opacity="1.00" stroke="#4a5a66" stroke-width="0.80"/>
+<polygon points="204.80,366.20 297.20,366.20 297.20,269.40 204.80,269.40" fill="#ffd166" fill-opacity="1.00" stroke="#4a5a66" stroke-width="0.80"/>
+<polygon points="297.20,366.20 389.60,366.20 389.60,269.40 297.20,269.40" fill="#ffd166" fill-opacity="1.00" stroke="#4a5a66" stroke-width="0.80"/>
+<polygon points="389.60,366.20 482.00,366.20 482.00,269.40 389.60,269.40" fill="#ffd166" fill-opacity="1.00" stroke="#4a5a66" stroke-width="0.80"/>
+<polygon points="482.00,366.20 574.40,366.20 574.40,269.40 482.00,269.40" fill="#ffd166" fill-opacity="1.00" stroke="#4a5a66" stroke-width="0.80"/>
+<polygon points="574.40,366.20 666.80,366.20 666.80,269.40 574.40,269.40" fill="#ffd166" fill-opacity="1.00" stroke="#4a5a66" stroke-width="0.80"/>
+<polygon points="666.80,366.20 739.84,366.20 739.84,269.40 666.80,269.40" fill="#ffd166" fill-opacity="1.00" stroke="#4a5a66" stroke-width="0.80"/>
+<polygon points="20.00,463.00 112.40,463.00 112.40,366.20 20.00,366.20" fill="#8ecae6" fill-opacity="1.00" stroke="#4a5a66" stroke-width="0.80"/>
+<polygon points="112.40,463.00 204.80,463.00 204.80,366.20 112.40,366.20" fill="#8ecae6" fill-opacity="1.00" stroke="#4a5a66" stroke-width="0.80"/>
+<polygon points="204.80,463.00 297.20,463.00 297.20,366.20 204.80,366.20" fill="#8ecae6" fill-opacity="1.00" stroke="#4a5a66" stroke-width="0.80"/>
+<polygon points="297.20,463.00 389.60,463.00 389.60,366.20 297.20,366.20" fill="#8ecae6" fill-opacity="1.00" stroke="#4a5a66" stroke-width="0.80"/>
+<polygon points="389.60,463.00 482.00,463.00 482.00,366.20 389.60,366.20" fill="#8ecae6" fill-opacity="1.00" stroke="#4a5a66" stroke-width="0.80"/>
+<polygon points="482.00,463.00 574.40,463.00 574.40,366.20 482.00,366.20" fill="#8ecae6" fill-opacity="1.00" stroke="#4a5a66" stroke-width="0.80"/>
+<polygon points="574.40,463.00 666.80,463.00 666.80,366.20 574.40,366.20" fill="#8ecae6" fill-opacity="1.00" stroke="#4a5a66" stroke-width="0.80"/>
+<polygon points="666.80,463.00 739.84,463.00 739.84,366.20 666.80,366.20" fill="#8ecae6" fill-opacity="1.00" stroke="#4a5a66" stroke-width="0.80"/>
+<line x1="20.00" y1="366.20" x2="739.84" y2="366.20" stroke="#c0392b" stroke-width="2.00" stroke-opacity="1.00"/>
+<circle cx="158.60" cy="313.08" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="251.00" cy="313.08" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="343.40" cy="313.08" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="435.80" cy="313.08" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="528.20" cy="313.08" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="620.60" cy="313.08" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="158.60" cy="419.32" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="251.00" cy="419.32" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="343.40" cy="419.32" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="435.80" cy="419.32" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="528.20" cy="419.32" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+<circle cx="620.60" cy="419.32" r="4.00" fill="#222" stroke="none" stroke-width="1.00"/>
+</svg>

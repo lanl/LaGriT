@@ -1,0 +1,23 @@
+# test_conforming_voronoi cases: name | what it does
+cv01_one       | 2D, one material. The six 2D problems (cv01 to cv06) are those of the FEHM test set of November 2026. Steady flow, solved with the .stor file's areas and distances and compared with the exact head: here a straight line.
+cv02_layers2   | 2D, two layers, the lower one 10 times less conductive. Flow along and across them at once: the head is a straight line in each layer. Exact, because every cell is in one layer.
+cv03_layers3   | 2D, three layers, conductivities 1, 10 and 0.1. Every third line cell runs the other way (with itetclr0 and itetclr1 swapped).
+cv04_dip       | 2D, an interface that dips by 20 degrees. The flow lines break there (the tangent law), and the head is still exact to round-off. For comparison the same problem on a grid, where the interface is a staircase, and on one with a row of vertices on the interface. And at UTM coordinates.
+cv05_lens      | 2D, a circular lens, 10 times more conductive, in uniform flow (exact answer: a circle in an endless plane). Three sizes: the error gets smaller with the cells.
+cv06_well      | 2D, radial flow to a well of radius 0.5 in a box of 100 x 50 (the Thiem solution, ln r). The cells get small toward the well by themselves. Three sizes.
+cv07_hfield    | The size of the cells from an hfield that grows from a point: in 2D and in a cube.
+cv08_circles   | 2D, two lenses that are only 0.2 apart: the cells between them are small, those elsewhere are not.
+cv09_layers    | 2D, the first example of the manual page, word for word: a section with four layers made with sin and cos. Two of them pinch out; condition gives them blunt ends.
+cv10_tunnel    | 2D, the second one: a tunnel with a lining, and a dipping contact between two rocks.
+cv11_cube      | 3D, a cube: every face on the cube, the volume exact, the head a straight line.
+cv12_dip3      | 3D, an interface that dips by 11 degrees between two materials: volumes and heads exact to round-off. And at UTM coordinates.
+cv13_layers3   | 3D, three layers, two of them wedges. Every third triangle is turned round (with itetclr0 and itetclr1 swapped).
+cv14_fault     | 3D, a fault that lifts an interface, and a block inside (the model of test_plc_check): three exact volumes. imt_id_ghost, 9.
+cv15_sphere    | 3D, a sphere, 10 times more conductive, in uniform flow. Two sizes.
+cv16_ring      | 3D, radial flow to a well through a disk of rock (Thiem).
+cv17_pinch     | The whole way: sheets stacked, filled and cut into tets; condition / thin_units; the surfaces; seeds; connect; cv_check; the FEHM files. The same layer without condition needs about five times as many cells.
+cv18_repeat    | The same seed gives the same vertices, another one others.
+cv19_errors    | Twenty-three commands that must fail, each with its own message; LaGriT goes on, a surface with two triangles inside out gives a WARNING, and a correct command after them works.
+cv20_pinch_out | 3D, the third example of the manual page: a layer that pinches out obliquely in a stack of sheets, to the FEHM files.
+cv21_column    | 3D, a column with eight sides and sharp_angle, 50: its wall is one patch, and the edges on it (45 degrees) are ridges. They stay sharp, and the volume is exact. The same with the default, 25: ten patches.
+cv22_sharp     | A triangle with a corner of 20 degrees (2D), and a wedge with such an edge (3D).

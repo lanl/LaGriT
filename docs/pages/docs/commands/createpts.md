@@ -14,6 +14,8 @@ This command adds points to a mesh object. For some special cases, it will also 
 
 **[createpts/brick](createpts/CRTPTBRICK.md)** Create points in a rectangular distribution and create finite element hexahedral or quad connectivity.
 
+**[createpts/conforming_voronoi](createpts/createpts_conforming_voronoi.md)** Create the vertices of a mesh whose Voronoi cells follow the surfaces of a model (3D) or its lines (2D), for control volume codes such as FEHM.
+
 **[createpts/interp](createpts/createpts_interp.md)** Creates points by linear interpolation between two point sets.
 
 

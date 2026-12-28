@@ -3381,6 +3381,25 @@ C
       end
 C
 C SUBROUTINE BEGIN ####################################################
+      subroutine poi_use_hfield(hlow)
+C #####################################################################
+C
+C     PURPOSE - The name that poi_run_h_field gets next is an hfield's,
+C     its floor raised to hlow (0: its own). For the commands that share
+C     the octree with poisson_disk: createpts / conforming_voronoi.
+C
+C #####################################################################
+      implicit none
+      include 'poi_hfield.h'
+      real*8 hlow
+C
+      ipoi_hfield = 1
+      hpoi_hfloor_min = hlow
+C
+      return
+      end
+C
+C SUBROUTINE BEGIN ####################################################
       subroutine poi_run_h_field(cname)
 C #####################################################################
 C

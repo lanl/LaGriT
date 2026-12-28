@@ -39,6 +39,7 @@ header_subtitle: Alphabetic listing of every command, with links to each command
 * [**`COORDSYS`**](docs/commands/COORDSY.md) (change coordinate system)
 * [**`COPYPTS`**](docs/commands/COPYPTS.md) (copy points into mesh object)
 * [**`CREATEPTS`**](docs/commands/createpts.md) (create point distribution)
+* [**`CREATEPTS/CONFORMING_VORONOI`**](docs/commands/createpts/createpts_conforming_voronoi.md) (vertices whose Voronoi cells follow the surfaces of a model)
 * [**`CREATE_GRAPH`**](docs/commands/create_graph.md) (create adjacency graph)
 * [**`CRUSH_THIN_TETS`**](docs/commands/crush_thin_tets.md) (reduce number of thin tets)
 <br>
