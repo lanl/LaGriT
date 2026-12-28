@@ -1,0 +1,45 @@
+#####################################################################
+# at06_integrate_sum.lgi
+#
+# math / integrate on tets: f times the volume of the cell, for a field
+# on the vertices (mean of the 4) and on the cells; into a new cell
+# attribute, one made before (real and integer), and into one number of
+# each type (REAL, INT, VDOUBLE, VINT). Before Dec 2026 the last two
+# wrote past the end of the array and LaGriT stopped. math / sum of the
+# cell values must be the same number.
+#####################################################################
+cmo / create / m / / / tet
+createpts / xyz / 4,3,3 / 0. 0. 0. / 3. 2. 5. / 1 1 1
+cmo / setatt / m / imt / 1
+connect
+cmo / setatt / m / itetclr / 1
+resetpts / itp
+cmo / addatt / m / f / VDOUBLE / scalar / nnodes
+cmo / addatt / m / v / VDOUBLE / scalar / nelements
+cmo / addatt / m / cellf / VDOUBLE / scalar / nelements
+cmo / addatt / m / r_cell / VDOUBLE / scalar / nelements
+cmo / addatt / m / i_cell / VINT / scalar / nelements
+math / multiply / m / f / 1,0,0 / m / xic / m / zic
+cmo / addatt / m / volume / vol
+cmo / addatt / m / avgnode / cellx / xic
+math / multiply / m / cellf / 1,0,0 / m / cellx / 2.
+cmo / addatt / m / t_real / REAL / scalar / scalar / constant / permanent
+cmo / addatt / m / t_int / INT / scalar / scalar / constant / permanent
+cmo / addatt / m / t_vdouble / VDOUBLE / scalar / scalar
+cmo / addatt / m / t_vint / VINT / scalar / scalar
+cmo / addatt / m / t_sum / REAL / scalar / scalar / constant / permanent
+math / integrate / m / r_new / 1,0,0 / m / f
+math / integrate / m / r_cell / 1,0,0 / cellf
+math / integrate / m / i_cell / 1,0,0 / m / f
+math / integrate / m / t_real / 1,0,0 / m / f
+math / integrate / m / t_int / 1,0,0 / m / f
+math / integrate / m / t_vdouble / 1,0,0 / m / f
+math / integrate / m / t_vint / 1,0,0 / m / f
+math / sum / m / t_sum / 1,0,0 / m / r_new
+cmo / printatt / m / t_real
+cmo / printatt / m / t_int
+cmo / printatt / m / t_vdouble
+cmo / printatt / m / t_vint
+cmo / printatt / m / t_sum
+dump / avs / at06.inp / m
+finish

@@ -1,0 +1,33 @@
+#####################################################################
+# at05_math_errors.lgi
+#
+# What math cannot do is an ERROR, said once, and the sink is not
+# changed (it holds 5): an unknown operation, modulo of reals (one line
+# for every vertex before Dec 2026), a source that is too short, an
+# array into one number. Divide by zero is a WARNING with the number of
+# values left alone: here x = 0 at one vertex of 11.
+#####################################################################
+cmo / create / m / / / tet
+createpts / xyz / 11,1,1 / -1. 0. 0. / 1. 0. 0. / 1 1 1
+cmo / addatt / m / e_op / VDOUBLE / scalar / nnodes
+cmo / addatt / m / e_mod / VDOUBLE / scalar / nnodes
+cmo / addatt / m / e_short / VDOUBLE / scalar / nnodes
+cmo / addatt / m / e_zero / VDOUBLE / scalar / nnodes
+cmo / addatt / m / one / REAL / scalar / scalar / constant / permanent
+cmo / setatt / m / e_op / 5.
+cmo / setatt / m / e_mod / 5.
+cmo / setatt / m / e_short / 5.
+cmo / setatt / m / e_zero / 5.
+cmo / create / little / / / tet
+createpts / xyz / 4,1,1 / 0. 0. 0. / 3. 0. 0. / 1 1 1
+cmo / select / m
+math / add / m / xic / 6,6,1 / m / xic / 1.
+math / subtract / m / xic / 6,6,1 / m / xic / 1.
+cmo / setatt / m / xic / 6,6,1 / 0.
+math / sine / m / e_op / 1,0,0 / m / xic
+math / modulo / m / e_mod / 1,0,0 / m / xic / 2.
+math / add / m / e_short / 1,0,0 / little / xic / 1.
+math / divide / m / e_zero / 1,0,0 / m / e_zero / m / xic
+math / add / m / one / 1,0,0 / m / xic / 1.
+dump / avs / at05.inp / m
+finish

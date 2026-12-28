@@ -1,0 +1,31 @@
+#####################################################################
+# at07_vertices_to_cells.lgi
+#
+# cmo / addatt / sumnode, avgnode, minnode, maxnode: cell attributes from
+# a vertex attribute, real (f, between 100 and 103) and integer (k), on a
+# quad mesh. Before Dec 2026 minnode and maxnode of a real attribute were
+# compared with a variable that was never set, and gave wrong values.
+#####################################################################
+cmo / create / m / / / quad
+quadxy / 9,7 / 0. 0. 0. / 4. 0. 0. / 4. 3. 0. / 0. 3. 0.
+createpts / brick / xyz / 9,7,1 / 1,0,0 / connect
+cmo / setatt / m / imt / 1
+cmo / setatt / m / itetclr / 1
+cmo / addatt / m / f / VDOUBLE / scalar / nnodes
+cmo / addatt / m / g / VDOUBLE / scalar / nnodes
+cmo / addatt / m / k / VINT / scalar / nnodes
+math / sin / m / f / 1,0,0 / m / xic
+math / cos / m / g / 1,0,0 / m / yic
+math / add / m / f / 1,0,0 / m / f / m / g
+math / add / m / f / 1,0,0 / m / f / 101.
+math / multiply / m / k / 1,0,0 / m / f / 10.
+cmo / addatt / m / sumnode / f_sum / f
+cmo / addatt / m / avgnode / f_avg / f
+cmo / addatt / m / minnode / f_min / f
+cmo / addatt / m / maxnode / f_max / f
+cmo / addatt / m / sumnode / k_sum / k
+cmo / addatt / m / avgnode / k_avg / k
+cmo / addatt / m / minnode / k_min / k
+cmo / addatt / m / maxnode / k_max / k
+dump / avs / at07.inp / m
+finish

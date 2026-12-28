@@ -182,6 +182,7 @@ c     create attribute if does not exist
          else
              write(logmess,'(a)')
      *       'sink attribute must be INT or REAL '
+             call writloga('default',0,logmess,0,ierrw)
              write(logmess,'(a,a,a,a,a,a)')
      *       '  cmo = ',cmosnk(1:icharlnf(cmosnk)),
      *       '  att = ',attsnk(1:icharlnf(attsnk)),

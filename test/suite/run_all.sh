@@ -110,6 +110,7 @@ test_read_vtu:run_read_vtu_tests.sh:3:io,errors,2d,3d
 test_hextotet:run_hextotet_tests.sh:1:3d
 test_set_logic:run_set_logic_tests.sh:1:sets
 test_cmo_commands:run_cmo_commands_tests.sh:1:cmo,errors
+test_attributes:run_attributes_tests.sh:1:cmo,interpolate,errors
 test_hfield:run_hfield_tests.sh:15:poisson,2d,3d
 test_edge_lengths:run_edge_lengths_tests.sh:1:quality,2d,3d
 test_input_lines:run_input_lines_tests.sh:2:parser

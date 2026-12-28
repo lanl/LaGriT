@@ -1,0 +1,48 @@
+#####################################################################
+# at09_interpolate.lgi
+#
+# interpolate: the functions linear, log and asinh between two vertices
+# of a line of cells (f = 1, 10, 100, 1000), the points outside flagged
+# with plus1, a number, or the nearest value; voronoi with a tie decided by
+# tiemin and tiemax; keepatt keeps the search attribute, delatt does not.
+# A word interpolate does not know is an ERROR (it was taken as a
+# function, without a message) and the sink is not changed.
+#####################################################################
+cmo / create / m / / / quad
+quadxy / 4,2 / 0. 0. 0. / 3. 0. 0. / 3. 1. 0. / 0. 1. 0.
+createpts / brick / xyz / 4,2,1 / 1,0,0 / connect
+cmo / setatt / m / imt / 1
+cmo / setatt / m / itetclr / 1
+hextotet / 2 / mt / m
+cmo / release / m
+cmo / copy / m / mt
+cmo / addatt / m / f / VDOUBLE / scalar / nnodes
+math / exp10 / m / f / 1,0,0 / m / xic
+cmo / create / s / / / tet
+createpts / xyz / 36,1,1 / 0. 0. 0. / 3.5 0. 0. / 1 1 1
+cmo / addatt / s / g_lin / VDOUBLE / scalar / nnodes
+cmo / addatt / s / g_log / VDOUBLE / scalar / nnodes
+cmo / addatt / s / g_asinh / VDOUBLE / scalar / nnodes
+cmo / addatt / s / g_plus / VDOUBLE / scalar / nnodes
+cmo / addatt / s / g_num / VDOUBLE / scalar / nnodes
+cmo / addatt / s / g_near / VDOUBLE / scalar / nnodes
+cmo / addatt / s / g_tmin / VDOUBLE / scalar / nnodes
+cmo / addatt / s / g_tmax / VDOUBLE / scalar / nnodes
+cmo / addatt / s / g_vlog / VDOUBLE / scalar / nnodes
+cmo / addatt / s / g_bad / VDOUBLE / scalar / nnodes
+cmo / setatt / s / g_bad / 5.
+interpolate / continuous / s / g_lin / 1,0,0 / m / f / linear
+interpolate / continuous / s / g_log / 1,0,0 / m / f / log
+interpolate / continuous / s / g_asinh / 1,0,0 / m / f / asinh
+interpolate / continuous / s / g_plus / 1,0,0 / m / f / plus1
+interpolate / continuous / s / g_num / 1,0,0 / m / f / -7. / keepatt
+cmo / printatt / s / el_gtg / minmax
+interpolate / continuous / s / g_near / 1,0,0 / m / f / nearest f
+interpolate / voronoi / s / g_tmin / 1,0,0 / m / f / tiemin / delatt
+interpolate / voronoi / s / g_tmax / 1,0,0 / m / f / tiemax
+interpolate / voronoi / s / g_vlog / 1,0,0 / m / f / tiemax log
+interpolate / continuous / s / g_bad / 1,0,0 / m / f / tiemx
+cmo / printatt / s / el_gtg / minmax
+cmo / printatt / s / pt_gtg / minmax
+dump / avs / at09.inp / s
+finish

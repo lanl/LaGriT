@@ -121,7 +121,7 @@ c
       integer npts_src2, ntets_src2
       integer length,icmotype,cmonmlen,error
       integer msglen,fnlen
-      integer i,nfuns,secondop
+      integer i,nfuns,secondop,ndivzero,imax
 C
       integer icscode,ierrw,ivalue,
      * len,ilen_sink,ilen_src,ilen_src2,
@@ -153,6 +153,9 @@ c#######################################################################
 c     set the memory management path name to be the subroutine name.
 c
       isubname='math'
+C     1 until the work is done: every return with a message is an error
+      ierror = 1
+      ndivzero = 0
       cmo_sink  = 'notset'
       cmo_src  =  'notset'
       cmo_src2 =  'notset'
@@ -287,7 +290,7 @@ c     parse for mathmatical function
       endif
       if (op.eq.'undefine') then
 	 write(logmess,9001) cmsgin(2)(1:msglen)
- 9001    format(a, ': illegal option or unsupported function in MATH ')
+ 9001    format('ERROR math: unknown operation: ',a)
          call writloga('default',0,logmess,0,ierrw)
          go to 9999
       endif
@@ -415,13 +418,13 @@ c     attribute neither nodes, elements, nor scalar (ilen_sink .ne. (1,2,3))
          ipt1=1
          ipt2=1
          ipt3=1
+         length=ipt2-ipt1+1
+         call mmgetblk('mpary1',isubname,ipmpary1,length,1,icscode)
          mpno=0
          do it=ipt1,ipt2,ipt3
             mpno=mpno+1
             mpary1(mpno)=it
          enddo
-         length=ipt2-ipt1+1
-         call mmgetblk('mpary1',isubname,ipmpary1,length,1,icscode)
       endif
 c
 c     ******************************************************************
@@ -430,6 +433,10 @@ c
       isconstant1=.false.
       isconstant2=.false.
       secondop=0
+      ilen_src=0
+      ilen_src2=0
+      ityp_src=0
+      ityp_src2=0
 c  check if first operand a constant
       if(nwds.ge.8.and.msgtype(8).ne.3) then
          secondop=9
@@ -534,6 +541,35 @@ c          error in input
 c
 C     Perform the remaining operations and functions
 c
+ 200  continue
+c
+c     A source array must reach as far as the vertices or cells chosen
+c     in the sink (they can belong to different mesh objects).
+c     ilen_src, ilen_src2: 1 nnodes, 2 nelements, 0 constant
+c
+      if(ilen_sink.le.2) then
+         imax=0
+         do j1=1,mpno
+            imax=max(imax,mpary1(j1))
+         enddo
+         if((ilen_src.eq.1.and.imax.gt.npts_src).or.
+     *      (ilen_src.eq.2.and.imax.gt.ntets_src).or.
+     *      (ilen_src2.eq.1.and.imax.gt.npts_src2).or.
+     *      (ilen_src2.eq.2.and.imax.gt.ntets_src2)) then
+            write(logmess,'(a,i12)') 'ERROR math: a source attribute'//
+     *         ' is too short: the range goes up to',imax
+            call writloga('default',0,logmess,0,ierrw)
+            go to 9999
+         endif
+      elseif(ilen_sink.eq.3.and.
+     *       (ilen_src.eq.1.or.ilen_src.eq.2.or.
+     *        ilen_src2.eq.1.or.ilen_src2.eq.2)) then
+         write(logmess,'(a)') 'ERROR math: the sink is one number,'//
+     *      ' the source an array (see math / sum)'
+         call writloga('default',0,logmess,0,ierrw)
+         go to 9999
+      endif
+c
 c     ******************************************************************
 c     Sink   type   = INT or VINT
 c     Sink   length = scalar
@@ -543,7 +579,6 @@ c     Source type   = VINT   2
 c     INT; it doesn't make sense to implement the functions sin, cos,
 c     log, etc. on them. It does make sense to implement 10**i
 c     ******************************************************************
- 200  continue
       itpsink=0
       itpsrc1=0
       itpsrc2=0
@@ -603,6 +638,7 @@ c     ******************************************************************
          endif
          call set_math_value(ivalue,value,itpsink,
      *   op,isrc1arg,xsrc1arg,itpsrc1,isrc2arg,xsrc2arg,itpsrc2,ierror)
+         if(ierror.ne.0) go to 9040
          call cmo_set_attinfo(attr_sink,cmo_sink,
      *            ivalue,value,cvalue,itpsink,icscode)
 	 goto 9999
@@ -619,6 +655,7 @@ c     ******************************************************************
       if (mpno.le.0) then
          write(logmess,'(a)') 'No attribute values selected'
          call writloga('default',0,logmess,0,ierrw)
+         ierror = 0
          go to 9999
       endif
 c
@@ -683,6 +720,12 @@ c
          endif
          call set_math_value(isinkarg,xsinkarg,itpsink,
      *   op,isrc1arg,xsrc1arg,itpsrc1,isrc2arg,xsrc2arg,itpsrc2,ierror)
+c        divide by zero: this one keeps its value; the others go on
+         if(ierror.eq.2) then
+            ndivzero=ndivzero+1
+         elseif(ierror.ne.0) then
+            go to 9040
+         endif
          if(ityp_sink.eq.1) then
             ifield_sink((i1-1)*irank_sink+l)=isinkarg
          elseif(ityp_sink.eq.2) then
@@ -692,6 +735,11 @@ c
       enddo
  
 c     We finished OK; set error value
+      if(ndivzero.gt.0) then
+         write(logmess,'(a,i12)') 'WARNING math: divide by zero, '//
+     *      'values of the sink not changed: ',ndivzero
+         call writloga('default',0,logmess,0,ierrw)
+      endif
       ierror = 0
 c
 c     release any local memory allocated for this routine.
@@ -700,6 +748,20 @@ c     also error returns transfer to this statement
  9050 write(logmess,9051)
  9051 format (' error in math command arguments')
       call writloga('default',0,logmess,0,ierrw)
+      go to 9999
+c
+c     What set_math_value could not do (its ierror)
+ 9040 if(ierror.eq.2) then
+         write(logmess,'(a)') 'ERROR math: divide by zero'
+      elseif(ierror.eq.3) then
+         write(logmess,'(a)') 'ERROR math: modulo is for integers: '//
+     *      'sink, source and value'
+      else
+         write(logmess,'(a,a)') 'ERROR math: wrong arguments for ',
+     *      cmsgin(2)(1:msglen)
+      endif
+      call writloga('default',0,logmess,0,ierrw)
+      ierror = 1
 c
  9999 call mmrelprt(isubname,icscode)
 c
@@ -815,7 +877,9 @@ C   get type, length and rank
 C   imt, itp, icr, isn: the names of imt1, itp1, icr1, isn1, as in
 C   cmo / setatt (GitHub #31: math crashed on imt; its parameters
 C   are found, but it has no array of its own)
-      if (ierror.eq.0) then
+C   A number of the mesh object (type INT, REAL or CHARACTER) has no
+C   array either, and is all right
+      if (ierror.eq.0 .and. ctype(1:1).eq.'V') then
          call mmgetpr(attr_name,mo,ipxfield,icscode)
          if (icscode.ne.0) ierror=1
       endif
@@ -897,8 +961,8 @@ c  if sink vector is scalar then src can be scalar
       elseif (typ_sink .eq. 3 .and.typ_src.ge.3) then
 c  else we have an error
       else
-          write(logmess,'(a)')
-     *        'Source and sink attributes are not compatible'
+          write(logmess,'(a)') 'ERROR math: '//
+     *        'source and sink attributes are not compatible'
           call writloga('default',0,logmess,0,ierrw)
           error = 1
           return
@@ -913,14 +977,16 @@ c  set the sink output from the source input.
 c  type is 1 = integer
 c  type is 2 = real
 c  type is 0 = nonexistent
+c  ierror: 0 done; 1 wrong operation or arguments; 2 divide by zero;
+c     3 modulo of reals. The sink is not changed if it is not 0. The
+c     caller prints the message (this is called for every vertex).
       implicit none
       include 'consts.h'
       real*8 xsink,xsrc1,xsrc2
       integer isink,isrc1,isrc2,sink_type,src1_type,src2_type,ierror
-     *  ,ier
-      character*128 logmess
       character *(*) op
 c
+      ierror=0
       if(sink_type.eq.0.or.(src1_type.eq.0.and.
      *   src2_type.eq.0)) go to 9040
       if(sink_type.eq.1) then
@@ -942,7 +1008,6 @@ c
             elseif(op(1:3).eq.'abs') then
                isink=abs(isrc1)
             else
-               ierror=1
                go to 9040
             endif
          elseif(src1_type.eq.2.and.src2_type.eq.0) then
@@ -963,7 +1028,6 @@ c
             elseif(op(1:3).eq.'abs') then
                isink=nint(abs(xsrc1))
             else
-               ierror=1
                go to 9040
             endif
          elseif(src1_type.eq.1.and.src2_type.eq.1) then
@@ -981,18 +1045,17 @@ c
                isink=max(isrc1,isrc2)
             elseif(op(1:1).eq.'/') then
                if(isrc2.eq.0) then
-                  ierror=1
                   go to 9050
                endif
                isink=isrc1/isrc2
             elseif(op(1:5).eq.'floor') then
-               if(isrc1.lt.isrc2) isink=isrc2
+               isink=max(isrc1,isrc2)
             elseif(op(1:4).eq.'ceil') then
-               if(isrc1.gt.isrc2) isink=isrc2
+               isink=min(isrc1,isrc2)
             elseif(op(1:3).eq.'mod') then
+               if(isrc2.eq.0) go to 9050
                isink=MOD(isrc1,isrc2)
             else
-               ierror=1
                go to 9040
             endif
          elseif(src1_type.eq.1.and.src2_type.eq.2) then
@@ -1009,20 +1072,17 @@ c
             elseif(op(1:1).eq.')') then
                isink=nint(max(dble(isrc1),xsrc2))
             elseif(op(1:1).eq.'/') then
-               if(isrc2.eq.0) then
-                  ierror=1
+               if(xsrc2.eq.zero) then
                   go to 9050
                endif
                isink=nint(isrc1/xsrc2)
             elseif(op(1:5).eq.'floor') then
-               if(isrc1.lt.xsrc2) isink=nint(xsrc2)
+               isink=nint(max(dble(isrc1),xsrc2))
             elseif(op(1:4).eq.'ceil') then
-               if(isrc1.gt.isrc2) isink=nint(xsrc2)
+               isink=nint(min(dble(isrc1),xsrc2))
             elseif(op(1:3).eq.'mod') then
-               ierror=1
                go to 9060
             else
-               ierror=1
                go to 9040
             endif
          elseif(src1_type.eq.2.and.src2_type.eq.1) then
@@ -1040,28 +1100,25 @@ c
                isink=max(nint(xsrc1),isrc2)
             elseif(op(1:1).eq.'/') then
                if(isrc2.eq.0) then
-                  ierror=1
                   go to 9050
                endif
                isink=nint(xsrc1/isrc2)
             elseif(op(1:5).eq.'floor') then
-               if(xsrc1.lt.isrc2) isink=isrc2
+               isink=nint(max(xsrc1,dble(isrc2)))
             elseif(op(1:4).eq.'ceil') then
-               if(xsrc1.gt.isrc2) isink=isrc2
+               isink=nint(min(xsrc1,dble(isrc2)))
             elseif(op(1:3).eq.'mod') then
-               ierror=1
                go to 9060
             else
-               ierror=1
                go to 9040
             endif
          elseif(src1_type.eq.2.and.src2_type.eq.2) then
             if(op(1:1).eq.'+') then
-               isink=nint(xsrc2+xsrc2)
+               isink=nint(xsrc1+xsrc2)
             elseif(op(1:1).eq.'-') then
-               isink=nint(xsrc2-xsrc2)
+               isink=nint(xsrc1-xsrc2)
             elseif(op(1:1).eq.'*') then
-               isink=nint(xsrc2*xsrc2)
+               isink=nint(xsrc1*xsrc2)
             elseif(op(1:1).eq.'^') then
                isink=nint(xsrc1**xsrc2)
             elseif(op(1:1).eq.'(') then
@@ -1069,24 +1126,20 @@ c
             elseif(op(1:1).eq.')') then
                isink=nint(max(xsrc1,xsrc2))
             elseif(op(1:1).eq.'/') then
-               if(isrc2.eq.0) then
-                  ierror=1
+               if(xsrc2.eq.zero) then
                   go to 9050
                endif
                isink=nint(xsrc1/xsrc2)
             elseif(op(1:5).eq.'floor') then
-               if(xsrc1.lt.xsrc2) xsink=xsrc2
+               isink=nint(max(xsrc1,xsrc2))
             elseif(op(1:4).eq.'ceil') then
-               if(xsrc1.gt.xsrc2) xsink=xsrc2
+               isink=nint(min(xsrc1,xsrc2))
             elseif(op(1:3).eq.'mod') then
-               ierror=1
                go to 9060
             else
-               ierror=1
                go to 9040
             endif
          else
-            ierror=1
             go to 9040
          endif
       elseif(sink_type.eq.2) then
@@ -1108,7 +1161,6 @@ c
             elseif(op(1:3).eq.'abs') then
                xsink=dble(abs(isrc1))
             else
-               ierror=1
                go to 9040
             endif
          elseif(src1_type.eq.2.and.src2_type.eq.0) then
@@ -1129,7 +1181,6 @@ c
             elseif(op(1:3).eq.'abs') then
                xsink=abs(xsrc1)
             else
-               ierror=1
                go to 9040
             endif
          elseif(src1_type.eq.1.and.src2_type.eq.1) then
@@ -1147,19 +1198,16 @@ c
                xsink=max(isrc1,isrc2)
             elseif(op(1:1).eq.'/') then
                if(isrc2.eq.0) then
-                  ierror=1
                   go to 9050
                endif
-               xsink=isrc1*isrc2
+               xsink=dble(isrc1)/dble(isrc2)
             elseif(op(1:5).eq.'floor') then
-               if(isrc1.lt.isrc2) xsink=isrc2
+               xsink=max(isrc1,isrc2)
             elseif(op(1:4).eq.'ceil') then
-               if(isrc1.gt.isrc2) xsink=isrc2
+               xsink=min(isrc1,isrc2)
             elseif(op(1:3).eq.'mod') then
-               ierror=1
                go to 9060
             else
-               ierror=1
                go to 9040
             endif
          elseif(src1_type.eq.2.and.src2_type.eq.1) then
@@ -1177,19 +1225,16 @@ c
                xsink=max(xsrc1,dble(isrc2))
             elseif(op(1:1).eq.'/') then
                if(isrc2.eq.0) then
-                  ierror=1
                   go to 9050
                endif
                xsink=xsrc1/isrc2
             elseif(op(1:5).eq.'floor') then
-               if(xsrc1.lt.isrc2) xsink=isrc2
+               xsink=max(xsrc1,dble(isrc2))
             elseif(op(1:4).eq.'ceil') then
-               if(xsrc1.gt.isrc2) xsink=isrc2
+               xsink=min(xsrc1,dble(isrc2))
             elseif(op(1:3).eq.'mod') then
-               ierror=1
                go to 9060
             else
-               ierror=1
                go to 9040
             endif
          elseif(src1_type.eq.1.and.src2_type.eq.2) then
@@ -1207,19 +1252,16 @@ c
                xsink=max(dble(isrc1),xsrc2)
             elseif(op(1:1).eq.'/') then
                if(xsrc2.eq.0) then
-                  ierror=1
                   go to 9050
                endif
                xsink=isrc1/xsrc2
             elseif(op(1:5).eq.'floor') then
-               if(isrc1.lt.xsrc2) xsink=xsrc2
+               xsink=max(dble(isrc1),xsrc2)
             elseif(op(1:4).eq.'ceil') then
-               if(isrc1.gt.xsrc2) xsink=xsrc2
+               xsink=min(dble(isrc1),xsrc2)
             elseif(op(1:3).eq.'mod') then
-               ierror=1
                go to 9060
             else
-               ierror=1
                go to 9040
             endif
          elseif(src1_type.eq.2.and.src2_type.eq.2) then
@@ -1237,42 +1279,30 @@ c
                xsink=max(xsrc1,xsrc2)
             elseif(op(1:1).eq.'/') then
                if(xsrc2.eq.zero) then
-                  ierror=1
                   go to 9050
                endif
                xsink=xsrc1/xsrc2
             elseif(op(1:5).eq.'floor') then
-               if(xsrc1.lt.xsrc2) xsink=xsrc2
+               xsink=max(xsrc1,xsrc2)
             elseif(op(1:4).eq.'ceil') then
-               if(xsrc1.gt.xsrc2) xsink=xsrc2
+               xsink=min(xsrc1,xsrc2)
             elseif(op(1:3).eq.'mod') then
-               ierror=1
                go to 9060
             else
-               ierror=1
                go to 9040
             endif
          else
-            ierror=1
             go to 9040
          endif
       else
-         ierror=1
          go to 9040
       endif
       go to 9999
- 9040 write(logmess,9041)
- 9041 format(' Illegal option or arguments to math')
-      call writloga('default',0,logmess,0,ier)
+ 9040 ierror=1
       go to 9999
- 9050 write(logmess,9051)
- 9051 format(' Divide by zero')
-      call writloga('default',0,logmess,0,ier)
+ 9050 ierror=2
       go to 9999
- 9060 write(logmess,9061)
- 9061 format(' Wrong type for MODULO, must be integers')
-      call writloga('default',0,logmess,0,ier)
-      go to 9999
+ 9060 ierror=3
  9999 continue
       return
       end

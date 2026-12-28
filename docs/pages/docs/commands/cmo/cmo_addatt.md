@@ -137,11 +137,11 @@ That is for node i connected to nodes j_1, j_2, ...j_n, the attribute will conta
 
 
 <a name="xyz_rtp"></a>
-**xyz_rtp** / [ `[att_node_r att_node_theta att_node_phi` ]<br> creates three node attributes and fills them with the node coordinate, x y z in spherical coordinates, radius, theta, phi. (Defaults are c_r, c_theta, c_phi). 
+**xyz_rtp** / [ `att_node_r att_node_phi att_node_theta` ]<br> creates three node attributes and fills them with the node coordinate, x y z in spherical coordinates, in the order radius, phi, theta. Phi is the angle in the xy plane from the x axis, theta the angle from the z axis, both in radians. (Defaults are c_r, c_phi, c_theta). 
 
 
 <a name="xyz_rtz"></a>
-**xyz_rtz** / [ `c_r, c_theta, c_z` ]<br> creates three node attributes and fills them with the node coordinate, x y z in cylindrical coordinates, radius, theta, z. (Defaults are c_r, c_theta, c_z).
+**xyz_rtz** / [ `c_r, c_theta, c_z` ]<br> creates three node attributes and fills them with the node coordinate, x y z in cylindrical coordinates, radius, theta, z. Theta is the angle in the xy plane from the x axis, in radians. (Defaults are c_r, c_theta, c_z).
 
 
 

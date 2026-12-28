@@ -922,10 +922,12 @@ C.... keyword xyz_rtp or xyz_rtz
          enddo
  
          if (irank.eq.0) then
-           if (fill_type(1:icharlnf(fill_type)).eq.'rtp') then
+           if (fill_type(1:icharlnf(fill_type)).eq.'xyz_rtp') then
+C            in the order they are filled (angle3v): phi in the xy
+C            plane, theta from the z axis
              att_list(1) = "c_r"
-             att_list(2) = "c_theta"
-             att_list(3) = "c_phi"
+             att_list(2) = "c_phi"
+             att_list(3) = "c_theta"
            else
              att_list(1) = "c_r"
              att_list(2) = "c_theta"
@@ -1802,8 +1804,8 @@ C             real attributes for min max
                        xmin = valsrc(ipt)
                        xmax = valsrc(ipt)
                     endif
-                    if (valsrc(ipt).lt.imin) xmin = valsrc(ipt)
-                    if (valsrc(ipt).gt.imax) xmax = valsrc(ipt)
+                    if (valsrc(ipt).lt.xmin) xmin = valsrc(ipt)
+                    if (valsrc(ipt).gt.xmax) xmax = valsrc(ipt)
                 enddo
                 if (fill_type(1:flen).eq. 'minnode') then
                    value(idx) = xmin
