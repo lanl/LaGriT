@@ -1,0 +1,17 @@
+#####################################################################
+# ht11_hex_pieces.lgi
+#
+# Separate pieces: two blocks apart, and two blocks that touch with
+# vertices of their own. Before Dec 2026 only the block of hex 1 was
+# split right; the tets of the other did not fill it.
+#
+# split : ht11_two.inp hex_two.inp 5
+# split : ht11_apart.inp hex_unmerged.inp 5
+#####################################################################
+read / avs / hex_two.inp / mh_ht11_two
+hextotet / 5 / mt_ht11_two / mh_ht11_two
+dump / avs / ht11_two.inp / mt_ht11_two
+read / avs / hex_unmerged.inp / mh_ht11_apart
+hextotet / 5 / mt_ht11_apart / mh_ht11_apart
+dump / avs / ht11_apart.inp / mt_ht11_apart
+finish

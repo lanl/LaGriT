@@ -1,0 +1,18 @@
+#####################################################################
+# ht10_hex_turned.lgi
+#
+# 3 x 3 x 3 hexes that do not number their vertices the same way: each
+# is turned at random. The 5 tets of a hex must still match those of its
+# neighbors (before Dec 2026 they did not: neighbors just got opposite
+# splits). Option 6 cuts every hex the same way and is not tested here.
+#
+# split : ht10_t5.inp hex_turned.inp 5
+# split : ht10_t24.inp hex_turned.inp 24
+#####################################################################
+read / avs / hex_turned.inp / mh_ht10_t5
+hextotet / 5 / mt_ht10_t5 / mh_ht10_t5
+dump / avs / ht10_t5.inp / mt_ht10_t5
+read / avs / hex_turned.inp / mh_ht10_t24
+hextotet / 24 / mt_ht10_t24 / mh_ht10_t24
+dump / avs / ht10_t24.inp / mt_ht10_t24
+finish

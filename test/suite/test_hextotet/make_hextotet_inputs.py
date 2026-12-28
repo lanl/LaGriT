@@ -19,6 +19,18 @@ own position) and two cell materials.
                    16 prisms; material 2 in the upper layer
   pyr_cube.inp     the unit cube as 6 pyramids, apex at the centre,
                    one on each face; material 2 for the z faces
+  hex_turned.inp   3 x 3 x 3 hexes, the vertex numbering of each hex
+                   turned at random (one of the 24 ways a cube can be
+                   turned; seed 3), so neighbors do not number their
+                   vertices the same way
+  hex_two.inp      two separate blocks of 3 x 3 x 3 hexes
+  hex_unmerged.inp two such blocks side by side; the vertices where
+                   they meet are there twice
+  hex_joined.inp   the same with those vertices once
+  hex_tiny.inp     2 x 2 x 2 hexes of 1e-6
+  hex_ring3.inp    3 hexes around one edge (a hexagon)
+  hex_ring8.inp    8 hexes in a closed ring around a hole
+  hex_ring7.inp    7: no 5-tet split fits on every face
   quad_grid.inp    3 x 2 quads of 1 x 0.5 in the plane z = 0;
                    material 2 for x > 1.5
 
@@ -28,6 +40,7 @@ bottom face, each counter-clockwise seen from above; pyramid apex
 first, then the base counter-clockwise seen from the apex; quad
 counter-clockwise.
 """
+import math
 import os
 import random
 import sys
@@ -136,11 +149,84 @@ def quads():
     return V, cells, mats
 
 
+def block(n, x0, first, size=1.0):
+    """n x n x n hexes from x = x0 on; vertex numbers from first on"""
+    V = [[x0 + i * size, j * size, k * size] for k in range(n + 1)
+         for j in range(n + 1) for i in range(n + 1)]
+
+    def num(i, j, k):
+        return first + i + (n + 1) * (j + (n + 1) * k)
+    C = []
+    for k in range(n):
+        for j in range(n):
+            for i in range(n):
+                C.append(("hex", [num(i, j, k + 1), num(i + 1, j, k + 1), num(i + 1, j + 1, k + 1),
+                                  num(i, j + 1, k + 1), num(i, j, k), num(i + 1, j, k),
+                                  num(i + 1, j + 1, k), num(i, j + 1, k)]))
+    return V, C
+
+
+def turned():
+    """a block whose hexes are each turned at random"""
+    # two quarter turns of a cube, as places in the list of 8 vertices
+    a, b = (1, 2, 3, 0, 5, 6, 7, 4), (3, 2, 6, 7, 0, 1, 5, 4)
+    ways = {tuple(range(8))}
+    while True:
+        more = ways | {tuple(p[k] for k in t) for p in ways for t in (a, b)}
+        if more == ways:
+            break
+        ways = more
+    ways, rnd = sorted(ways), random.Random(3)
+    V, C = block(3, 0.0, 1)
+    return V, [("hex", [ids[k] for k in ways[rnd.randrange(24)]]) for _, ids in C]
+
+
+def join(V, C):
+    """vertices at the same place once, the last of them kept, as
+    rmvolume does"""
+    last = {tuple(p): i for i, p in enumerate(V)}
+    keep = sorted(last.values())
+    number = {i: k + 1 for k, i in enumerate(keep)}
+    return ([V[i] for i in keep],
+            [(t, [number[last[tuple(V[i - 1])]] for i in ids]) for t, ids in C])
+
+
+def ring(n):
+    """n hexes in a closed ring around a hole"""
+    V = [[r * math.cos(2 * math.pi * k / n), r * math.sin(2 * math.pi * k / n), float(z)]
+         for z in (0, 1) for r in (1, 2) for k in range(n)]
+    C = []
+    for k in range(n):
+        q = (k + 1) % n
+        low = [k + 1, k + n + 1, q + n + 1, q + 1]
+        C.append(("hex", [i + 2 * n for i in low] + low))
+    return V, C
+
+
+def ring3():
+    """3 hexes around one edge: a hexagon cut in 3"""
+    P = [(0.0, 0.0)] + [(math.cos(math.pi * k / 3), math.sin(math.pi * k / 3)) for k in range(6)]
+    V = [[x, y, float(z)] for z in (0, 1) for x, y in P]
+    C = []
+    for k in (1, 3, 5):
+        low = [1, k + 1, k % 6 + 2, (k + 1) % 6 + 2]
+        C.append(("hex", [i + 7 for i in low] + low))
+    return V, C
+
+
 def main(work):
     V, C, cen = brick(2)
     write_avs(os.path.join(work, "hex_2mat.inp"), V, C, [2 if c[2] > 0.5 else 1 for c in cen])
     V, C, cen = brick(3, jitter=0.15, seed=214)
     write_avs(os.path.join(work, "hex_jitter.inp"), V, C, [2 if c[0] > 0.5 else 1 for c in cen])
+    V1, C1 = block(3, 0.0, 1)
+    V2, C2 = block(3, 10.0, len(V1) + 1)
+    V3, C3 = block(3, 3.0, len(V1) + 1)
+    for name, (V, C) in (("turned", turned()), ("two", (V1 + V2, C1 + C2)),
+                         ("unmerged", (V1 + V3, C1 + C3)), ("joined", join(V1 + V3, C1 + C3)),
+                         ("tiny", block(2, 0.0, 1, 1e-6)), ("ring3", ring3()),
+                         ("ring8", ring(8)), ("ring7", ring(7))):
+        write_avs(os.path.join(work, "hex_%s.inp" % name), V, C, [1 + i % 2 for i in range(len(C))])
     V, C, M = prisms()
     write_avs(os.path.join(work, "prism_2mat.inp"), V, C, M)
     V, C, M = pyramids()

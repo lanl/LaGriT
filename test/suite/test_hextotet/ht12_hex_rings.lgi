@@ -1,0 +1,25 @@
+#####################################################################
+# ht12_hex_rings.lgi
+#
+# Hexes around an edge or a hole: 3 around one edge, and 8 in a closed
+# ring. A ring of 7 around a hole has no 5-tet split that fits on every
+# face: a WARNING says on how many it does not, and option 24 works.
+#
+# split : ht12_ring3.inp hex_ring3.inp 5
+# split : ht12_ring8.inp hex_ring8.inp 5
+# split : ht12_ring7.inp hex_ring7.inp 24
+# refused : WARNING: hextotet/5: faces where the tets do not match:          1
+#####################################################################
+read / avs / hex_ring3.inp / mh_ht12_ring3
+hextotet / 5 / mt_ht12_ring3 / mh_ht12_ring3
+dump / avs / ht12_ring3.inp / mt_ht12_ring3
+read / avs / hex_ring8.inp / mh_ht12_ring8
+hextotet / 5 / mt_ht12_ring8 / mh_ht12_ring8
+dump / avs / ht12_ring8.inp / mt_ht12_ring8
+read / avs / hex_ring7.inp / mh_ht12_ring7
+hextotet / 24 / mt_ht12_ring7 / mh_ht12_ring7
+dump / avs / ht12_ring7.inp / mt_ht12_ring7
+read / avs / hex_ring7.inp / mh_odd
+hextotet / 5 / mt_odd / mh_odd
+cmo / status / mt_odd / brief
+finish

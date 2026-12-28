@@ -281,7 +281,10 @@ C
       pointer (ipzhex, zhex)
       real*8  xhex(*), yhex(*), zhex(*)
 C
+C     Middle tet (the 5th) of split 1 and of split 2: also in table
+C     middle of hextotet5_split_lg.f
       integer ihex5tet(4,5,2)
+      integer nbad5
       data ihex5tet / 1, 2, 4, 5,
      *                3, 2, 7, 4,
      *                6, 2, 5, 7,
@@ -358,9 +361,8 @@ C
  
       integer itp, icr, ign, ict, ict1, jp1, imt, imtel1,
      *        jhex, imtel2, n1, n2, n3, n4, n5, n6, jcc,
-     *        index, i, j, k, l, m, jt, jf, jh, it,
-     *        i1, i2, i3, j1, ih, ih1, ih2, ih3,
-     *        ip1, ip2, ip3, ip4, jp2, jp3, jp4
+     *        index, i, j, k, l, m, jt, jf, it,
+     *        i1, i2, i3, j1, ih, ih1
  
       integer lalias(15)
  
@@ -370,8 +372,7 @@ C
       real*8 rout, distmin, xr, yr, zr
       real*8 distmax, xfacdist, xfacvol, dist,
      *       volmax, volmin, volhex,
-     *       d15, d16, d24, d26, d34, d35,
-     *       xfacei, yfacei, zfacei, xfacej, yfacej, zfacej
+     *       d15, d16, d24, d26, d34, d35
  
       real*8 xicvol(maxnen), yicvol(maxnen), zicvol(maxnen)
  
@@ -1954,129 +1955,26 @@ C              (Format 9080 lived in that code; other options use it.)
 C        ioption =  5 ==>  5 TETS PER HEX, NO NEW POINTS
          elseif(ioption.eq.5) then
             if(ih1.eq.1) then
-               do ih2=1,numhex
-                  do i=1,nelmnef(itettyp(ih2))
-                     if(jhexnn1(jhexoff(ih2)+i).eq.mbndry) then
-                        jh=0
-                        jf=0
-                     elseif(jhexnn1(jhexoff(ih2)+i).gt.0 .and.
-     *                      jhexnn1(jhexoff(ih2)+i).lt.mbndry) then
-                        jh=1+(jhexnn1(jhexoff(ih2)+i)-1)/
-     *                           nefhex
-                        jf=jhexnn1(jhexoff(ih2)+i) -
-     *                        nefhex*(jh-1)
-                     elseif(jhexnn1(jhexoff(ih2)+i).gt.mbndry) then
-                        jh=1+(jhexnn1(jhexoff(ih2)+i)-mbndry-1)/
-     *                          nefhex
-                        jf=jhexnn1(jhexoff(ih2)+i) -
-     *                        nefhex*(jh-1) -
-     *                           mbndry
-                     endif
-                     if(jh.le.0.or.jh.gt.numhex) then
-                        ip1=ihexnn1(ihexoff(ih2)+
-     *                              ielmface1(1,i,ihextyp(ih2)))
-                        ip2=ihexnn1(ihexoff(ih2)+
-     *                              ielmface1(2,i,ihextyp(ih2)))
-                        ip3=ihexnn1(ihexoff(ih2)+
-     *                              ielmface1(3,i,ihextyp(ih2)))
-                        ip4=ihexnn1(ihexoff(ih2)+
-     *                              ielmface1(4,i,ihextyp(ih2)))
-                        xfacei=0.25d+00*(xic(ip1)+xic(ip2)+
-     *                                   xic(ip3)+xic(ip4))
-                        yfacei=0.25d+00*(yic(ip1)+yic(ip2)+
-     *                                   yic(ip3)+yic(ip4))
-                        zfacei=0.25d+00*(zic(ip1)+zic(ip2)+
-     *                                   zic(ip3)+zic(ip4))
-                        do ih3=1,numhex
-                           do j=1,nelmnef(ihextyp(ih3))
-                              jp1=ihexnn1(ihexoff(ih3) +
-     *                                    ielmface1(1,j,ihextyp(ih3)))
-                              jp2=ihexnn1(ihexoff(ih3) +
-     *                                    ielmface1(2,j,ihextyp(ih3)))
-                              jp3=ihexnn1(ihexoff(ih3) +
-     *                                    ielmface1(3,j,ihextyp(ih3)))
-                              jp4=ihexnn1(ihexoff(ih3) +
-     *                                    ielmface1(4,j,ihextyp(ih3)))
-                              xfacej=0.25d+00*(xic(jp1)+xic(jp2)+
-     *                                         xic(jp3)+xic(jp4))
-                              yfacej=0.25d+00*(yic(jp1)+yic(jp2)+
-     *                                         yic(jp3)+yic(jp4))
-                              zfacej=0.25d+00*(zic(jp1)+zic(jp2)+
-     *                                         zic(jp3)+zic(jp4))
-                              dist=(xfacej-xfacei)**2+
-     *                             (yfacej-yfacei)**2+
-     *                             (zfacej-zfacei)**2
-                              if(ih2.ne.ih3.and.dist.lt.xfacdist) then
-                                 jhexnn1(jhexoff(ih2)+i)=
-     *                               nelmnef(ihextyp(ih3))*(ih3-1)+j
-                                 jhexnn1(jhexoff(ih3)+j)=
-     *                               nelmnef(ihextyp(ih2))*(ih2-1)+i
-                              endif
-                           enddo
-                        enddo
-                     endif
-                  enddo
-               enddo
+C              The split of every hex, so that tets match across the
+C              faces hexes share. xfacdist is negative without
+C              rmvolume: then no vertices are merged later, and only
+C              the faces that jtet has as shared count.
                length=numhex
                call mmgetblk("ihexclr5",isubname,ipihexclr5,length,2,
      *                       icscode)
-               do ih=1,numhex
-                  ihexclr5(ih)=0
-               enddo
-               ihexclr5(1)=1
- 400           continue
-                  icount=0
-                  do ih=1,numhex
-                     if(ihexclr5(ih).eq.0) then
-                        do i=1,nelmnef(ihextyp(ih))
-                           if(jhexnn1(jhexoff(ih)+i).eq.mbndry) then
-                              jh=0
-                              jf=0
-                           elseif(jhexnn1(jhexoff(ih)+i).gt.0 .and.
-     *                            jhexnn1(jhexoff(ih)+i).lt.mbndry) then
-                              jh=1+(jhexnn1(jhexoff(ih)+i)-1)/
-     *                             nefhex
-                              jf=jhexnn1(jhexoff(ih)+i) -
-     *                              nefhex*(jh-1)
-                           elseif(jhexnn1(jhexoff(ih)+i).gt.mbndry) then
-                              jh=1+(jhexnn1(jhexoff(ih)+i)-mbndry-1)/
-     *                                nefhex
-                              jf=jhexnn1(jhexoff(ih)+i) -
-     *                              nefhex*(jh-1) -
-     *                                 mbndry
-                           endif
-                           if(jh.gt.0.and.jh.le.numhex) then
-                              if(ihexclr5(ih).ne.0) then
-                                 if(ihexclr5(jh).eq.ihexclr5(ih)) then
-                                    write(wlog,9060) ih,i,jh,
-     *                                                  ihexclr5(ih),
-     *                                                  ihexclr5(jh)
-                                    call writloga('default',0,wlog,
-     *                                            0,iwerr)
- 9060                               format("Hex5 color error: ",5i10)
-                                 endif
-                              else
-                                 if(ihexclr5(jh).eq.1) then
-                                    icount=icount+1
-                                    ihexclr5(ih)=2
-                                 elseif(ihexclr5(jh).eq.2) then
-                                    icount=icount+1
-                                    ihexclr5(ih)=1
-                                 endif
-                              endif
-                           endif
-                        enddo
-                     endif
-                  enddo
-               if(icount.gt.0) goto 400
-C**************call mmrelblk("ihexclr5",isubname,ipihexclr5,icscode)
-               do ih=1,numhex
-                  if(ihexclr5(ih).le.0) then
-                     write(wlog,9070) ih,ihexclr5(ih)
-                     call writloga('default',0,wlog,0,iwerr)
- 9070                format("Hex5 with no color: ",2i10)
-                  endif
-               enddo
+               call hextotet5_split_lg(numhex,nefhex,mbndry,ihextyp,
+     *            ihexoff,jhexoff,ihexnn1,jhexnn1,xic2,yic2,zic2,
+     *            xfacdist,ihexclr5,nbad5)
+               if(nbad5.gt.0) then
+                  write(wlog,9060) nbad5
+ 9060             format("WARNING: hextotet/5: faces where the tets ",
+     *               "do not match: ",i10)
+                  call writloga('default',0,wlog,0,iwerr)
+                  write(wlog,9070)
+ 9070             format("WARNING: 5 tets per hex do not fit this ",
+     *               "mesh; hextotet / 24 does.")
+                  call writloga('default',0,wlog,0,iwerr)
+               endif
             endif
             do i=1,5
                ntet=ntet+1
