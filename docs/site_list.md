@@ -54,6 +54,8 @@
 
 [**COMPUTE**](pages/docs/commands/COMPUTE)
 
+[**CONDITION**](pages/docs/commands/CONDITION)
+
 [**CONNECT1**](pages/docs/commands/CONNECT1)
 
 [~~COORDSY~~](pages/docs/commands/COORDSY)
