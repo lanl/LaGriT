@@ -3,9 +3,10 @@ plc_check in COMPUTE.md. Python 3 standard library.
 
   python3 -I make_plc_check_figure.py input DIR
       writes DIR/surface.inp, DIR/broken.inp and DIR/example.lgi, the
-      example of COMPUTE.md: run lagrit < example.lgi in DIR
+      examples of COMPUTE.md: run lagrit < example.lgi in DIR
   python3 -I make_plc_check_figure.py draw DIR
-      writes plc_check_example.svg here, from what the example wrote
+      writes plc_check_example.svg and plc_check_t_min.svg here, from what
+      the example wrote
 
 surface.inp: blocks of three materials with a fault at x = 2 that lifts
 the interface between materials 1 and 2 by 0.25, and a block of material
@@ -36,6 +37,9 @@ dump / avs / patches.inp / mo_plc
 * the same surface with two mistakes
 read / avs / broken.inp / mo_broken
 compute / plc_check / mo_broken
+* is anything thinner, closer or shorter than 0.3?
+compute / plc_check / mo_plc / t_min, 0.3 / thin, mo_thin
+dump / avs / thin.inp / mo_thin
 finish
 """
 COLORS = ['#8ecae6', '#ffd166', '#a8dba8', '#f4a6a6', '#c8b6ff', '#ffb77a',
@@ -111,6 +115,27 @@ def draw(d):
         s.line(px, py + 8, px, 372, color='#a00000', width=1.0)
         s.text(px, 388, t, size=13, color='#a00000', anchor='middle')
     s.save(os.path.join(HERE, 'plc_check_example.svg'))
+
+    # t_min: the points of mo_thin on the interface and the block
+    s = Svg(560, 420)
+    P, T, a, b = fault()
+    pr = Projector(P, 40, 44, 480, 330)
+    s.text(16, 24, 'Closer than t_min = 0.3 (red)', size=15, bold=True)
+    out = L.analyze(P, [t for i, t in enumerate(T) if 0 in (a[i], b[i])])
+    k = [i for i in range(len(T)) if 0 not in (a[i], b[i])]
+    triangles(s, pr, P, [T[i] for i in k],
+              lambda i: '#ffd166' if 3 in (a[k[i]], b[k[i]]) else '#cdd9e5')
+    for u, v in out['feat']:
+        s.line(*pr(P[u]), *pr(P[v]), color='#777', width=1.0)
+    Q, _, X, _ = C.read_avs(os.path.join(d, 'thin.inp'))
+    for p, i in zip(Q, X['id_place']):
+        if i:
+            s.circle(*pr(p), 1.1, fill='#d00000', stroke='none', width=0)
+        else:
+            s.circle(*pr(p), 4.5, fill='#fff', stroke='#d00000', width=2)
+    s.text(16, 408, 'dots: too close; circles: feature lines that are too '
+           'short', size=12, color='#a00000')
+    s.save(os.path.join(HERE, 'plc_check_t_min.svg'))
 
 
 if __name__ == '__main__':

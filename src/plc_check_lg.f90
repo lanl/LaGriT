@@ -4,6 +4,7 @@
 !   compute / plc_check / mo_plc
 !           [/ lines, mo_lines] [/ corners, mo_corners]
 !           [/ patch, patch_name] [/ sharp_angle, angle]
+!           [/ t_min, distance] [/ thin, mo_thin]
 !
 ! Checks a triangle surface with materials on its two sides (a PLC)
 ! before anyone meshes from it, and finds its smooth patches, feature
@@ -47,6 +48,19 @@
 ! patch       the cell attribute patch_name of mo_plc: the number of
 !             each triangle's patch. Without it mo_plc is not changed.
 !
+! t_min       is anything thinner, closer or shorter than distance? The
+!             rule and the test are in plc_thin_lg.f90. It ends with
+!             "Fit to mesh" or "NOT fit to mesh"; that is no PROBLEM,
+!             and never an ERROR.
+! thin        (with t_min) the points that are too close, with
+!               gap        the distance to what is too near
+!               opens_at   the angle there, degrees; -1: no angle, the
+!                          two do not touch near it
+!               surf_area  the area of surface the point stands for
+!               id_place   the number of the place it belongs to; 0: the
+!                          point is on a feature line that is too short
+!                          (gap: its length)
+!
 ! Edges, patches and volumes: plc_surface_lg.f90, as for cv_check.
 !-----------------------------------------------------------------------
 subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
@@ -54,6 +68,7 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
                              surface_features, surface_volumes, root, &
                              number_roots
    use cv_check_lg, only: tree_t, tree_make, tree_near, tree_free
+   use plc_thin_lg, only: thin_t, thin_find
    use dump_control_volume_lg, only: to_writloga
    implicit none
    integer :: nwds, ierror
@@ -71,11 +86,14 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    real*8, parameter :: flat = 1.0d-10
    ! how many places of each kind of problem are printed
    integer, parameter :: nshow = 3
+   ! how many places that are too close, and lines that are too short
+   integer, parameter :: nworst = 8
 
    type(surface_t) :: s
-   character(len=32) :: plc, lines, corners, patch, current
+   type(thin_t) :: th
+   character(len=32) :: plc, lines, corners, patch, thin, current
    character(len=132) :: ln, why
-   real*8 :: angle, pi
+   real*8 :: angle, tmin, pi
    ! per triangle: it has no area
    logical, allocatable :: noarea(:)
    ! per feature edge: the smallest angle there, the number of its
@@ -113,6 +131,14 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    call check_materials()
    call find_lines()
    call report_features()
+   if (tmin > 0.0d0) then
+      call thin_find(s, line, nline, tmin, th, ierr)
+      if (ierr /= 0) then
+         call fail('t_min: the search tree could not be made')
+         return
+      end if
+      call report_thin()
+   end if
    if (nprob == 0) call to_writloga('  no problem found')
    do i = 1, nprob
       call to_writloga('  PROBLEM: '//trim(problems(i)))
@@ -121,6 +147,7 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    if (lines /= ' ') call make_lines()
    if (corners /= ' ') call make_corners()
    if (patch /= ' ') call make_patch()
+   if (thin /= ' ') call make_thin()
    ierror = 0
 
 contains
@@ -130,16 +157,19 @@ contains
       call to_writloga('ERROR compute / plc_check: '//text)
    end subroutine fail
 
-   ! The command's words into plc, lines, corners, patch, angle (names
-   ! blank if not given).
+   ! The command's words into plc, lines, corners, patch, thin (blank if
+   ! not given), angle and tmin (0 if not given).
    subroutine read_command(ier)
       integer, intent(out) :: ier
       integer :: k, e
+      real*8 :: v
       character(len=32) :: key, name
       ier = 1
       lines = ' '
       corners = ' '
       patch = ' '
+      thin = ' '
+      tmin = 0.0d0
       angle = 30.0d0
       if (nwds < 3) then
          call fail('mo_plc is needed:')
@@ -147,7 +177,8 @@ contains
                           '[/ lines, mo_lines]')
          call to_writloga('          [/ corners, mo_corners] '// &
                           '[/ patch, patch_name]')
-         call to_writloga('          [/ sharp_angle, angle]')
+         call to_writloga('          [/ sharp_angle, angle] '// &
+                          '[/ t_min, distance [/ thin, mo_thin]]')
          return
       end if
       if (msgtype(3) /= 3) then
@@ -164,7 +195,7 @@ contains
          end if
          key = cmsgin(k)
          select case (key)
-         case ('lines', 'corners', 'patch')
+         case ('lines', 'corners', 'patch', 'thin')
             ! a name follows
             name = ' '
             if (k < nwds) then
@@ -177,12 +208,24 @@ contains
             if (key == 'lines') lines = name
             if (key == 'corners') corners = name
             if (key == 'patch') patch = name
-         case ('sharp_angle')
-            angle = 0.0d0
+            if (key == 'thin') thin = name
+         case ('sharp_angle', 't_min')
+            ! a number follows
+            v = 0.0d0
             if (k < nwds) then
-               if (msgtype(k + 1) == 1) angle = dble(imsgin(k + 1))
-               if (msgtype(k + 1) == 2) angle = xmsgin(k + 1)
+               if (msgtype(k + 1) == 1) v = dble(imsgin(k + 1))
+               if (msgtype(k + 1) == 2) v = xmsgin(k + 1)
             end if
+            if (key == 't_min') then
+               tmin = v
+               if (tmin <= 0.0d0) then
+                  call fail('t_min needs a distance, over 0')
+                  return
+               end if
+               k = k + 2
+               cycle
+            end if
+            angle = v
             if (angle <= 0.0d0 .or. angle >= 180.0d0) then
                call fail('sharp_angle needs degrees, over 0 and under 180')
                return
@@ -204,6 +247,15 @@ contains
       end if
       if (lines /= ' ' .and. lines == corners) then
          call fail('lines and corners need two names')
+         return
+      end if
+      if (thin /= ' ' .and. tmin <= 0.0d0) then
+         call fail('thin needs t_min')
+         return
+      end if
+      if (thin /= ' ' .and. (thin == plc .or. thin == lines .or. &
+                             thin == corners)) then
+         call fail('thin needs a name of its own')
          return
       end if
       if (patch /= ' ') then
@@ -659,6 +711,114 @@ contains
                  s%edge(2, k))
    end subroutine report_features
 
+   ! What is too close or too short: the worst places, and "Fit to mesh"
+   ! or not.
+   subroutine report_thin()
+      integer :: j, k, l, ns
+      logical, allocatable :: done(:)
+      character(len=40) :: a, b
+      write (ln, '(a,es11.4)') '  is anything thinner, closer or '// &
+         'shorter than', tmin
+      call to_writloga(ln)
+      write (ln, '(4x,a,i0,a,f8.3,a)') 'places that are too close: ', &
+         th%np, ',', 100.0d0*th%share, ' % of the surface'
+      call to_writloga(ln)
+      ! the largest first, and of the same size the smallest gap
+      allocate (done(max(th%np, nline)))
+      done = .false.
+      do j = 1, min(th%np, nworst)
+         l = 0
+         do k = 1, th%np
+            if (done(k)) cycle
+            if (l == 0) l = k
+            if (th%parea(k) > th%parea(l)) l = k
+            if (th%parea(k) == th%parea(l) .and. &
+                th%gap(th%pmin(k)) < th%gap(th%pmin(l))) l = k
+         end do
+         done(l) = .true.
+         k = th%pmin(l)
+         call around_group(th%pair(1, k), a)
+         call around_group(th%pair(2, k), b)
+         write (ln, '(6x,a,3es14.6,a,es9.2)') 'at', th%x(:, k), &
+            ', gap', th%gap(k)
+         call to_writloga(ln)
+         write (ln, '(8x,4a,es9.2)') trim(a), ' to ', trim(b), &
+            ', area', th%parea(l)
+         if (th%popen(l) >= 0.0d0) &
+            write (ln, '(8x,4a,es9.2,a,f6.2,a)') trim(a), ' to ', &
+            trim(b), ', area', th%parea(l), ', open at', th%popen(l), &
+            ' deg'
+         call to_writloga(ln)
+      end do
+      ns = count(th%length < tmin)
+      call count_line('feature lines that are too short', ns)
+      done = .false.
+      do j = 1, min(ns, nworst)
+         l = 0
+         do k = 1, nline
+            if (done(k)) cycle
+            if (l == 0) l = k
+            if (th%length(k) < th%length(l)) l = k
+         end do
+         done(l) = .true.
+         call around_group(s%npatch + l, a)
+         write (ln, '(6x,a,3es14.6,a,es9.2)') 'at', th%mid(:, l), &
+            ', length', th%length(l)
+         call to_writloga(ln)
+         call to_writloga('        '//trim(a))
+      end do
+      if (th%np + ns == 0) then
+         call to_writloga('  Fit to mesh.')
+      else
+         call to_writloga('  NOT fit to mesh.')
+      end if
+   end subroutine report_thin
+
+   ! "surface 1|2" or "line 0|1|2": what group g is (a patch, then the
+   ! lines), and the materials there, up to six
+   subroutine around_group(g, text)
+      integer, intent(in) :: g
+      character(len=*), intent(out) :: text
+      character(len=12) :: one
+      integer :: mats(6), n, k, q, m, i1, q1, q2
+      text = 'surface'
+      if (g > s%npatch) text = 'line'
+      if (.not. s%labels) return
+      ! the triangles to ask: one of the patch, or those on an edge of
+      ! the line
+      if (g <= s%npatch) then
+         k = findloc(s%patch, g, 1)
+         q1 = k
+         q2 = k
+      else
+         k = s%fedge(findloc(line, g - s%npatch, 1))
+         q1 = s%eoff(k) + 1
+         q2 = s%eoff(k + 1)
+      end if
+      n = 0
+      do q = 2*q1, 2*q2 + 1
+         k = q/2
+         if (g > s%npatch) k = s%etri(k)
+         m = s%c0(k)
+         if (mod(q, 2) == 1) m = s%c1(k)
+         if (n == 6 .or. any(mats(1:n) == m)) cycle
+         ! into its place in the sorted list
+         i1 = n + 1
+         do while (i1 > 1)
+            if (mats(i1 - 1) < m) exit
+            mats(i1) = mats(i1 - 1)
+            i1 = i1 - 1
+         end do
+         mats(i1) = m
+         n = n + 1
+      end do
+      do k = 1, n
+         write (one, '(i0)') mats(k)
+         if (k == 1) text = trim(text)//' '//one
+         if (k > 1) text = trim(text)//'|'//one
+      end do
+   end subroutine around_group
+
    ! ---- the mesh objects
 
    ! A new mesh object of nv vertices and nc cells (replaced if there),
@@ -788,6 +948,59 @@ contains
          ' points, the corners'
       call to_writloga(ln)
    end subroutine make_corners
+
+   ! mo_thin: the points that are too close, then one for each feature
+   ! line that is too short (no attribute "area": that is a keyword of
+   ! cmo / addatt)
+   subroutine make_thin()
+      pointer (ipx, xt), (ipy, yt), (ipz, zt), (ipi, imtt)
+      pointer (ipg, gap), (ipo, opens), (ipa, area), (ipl, idp)
+      real*8 :: xt(*), yt(*), zt(*), gap(*), opens(*), area(*)
+      integer :: imtt(*), idp(*)
+      integer :: j, k, ilen, ityp, ier
+      call hf_quiet(1_8)
+      call new_object(thin, 'tet', th%n + count(th%length < tmin), 0)
+      call add(thin, 'gap', 'VDOUBLE', 'nnodes')
+      call add(thin, 'opens_at', 'VDOUBLE', 'nnodes')
+      call add(thin, 'surf_area', 'VDOUBLE', 'nnodes')
+      call add(thin, 'id_place', 'VINT', 'nnodes')
+      call cmo_get_info('xic', thin, ipx, ilen, ityp, ier)
+      call cmo_get_info('yic', thin, ipy, ilen, ityp, ier)
+      call cmo_get_info('zic', thin, ipz, ilen, ityp, ier)
+      call cmo_get_info('imt1', thin, ipi, ilen, ityp, ier)
+      call cmo_get_info('gap', thin, ipg, ilen, ityp, ier)
+      call cmo_get_info('opens_at', thin, ipo, ilen, ityp, ier)
+      call cmo_get_info('surf_area', thin, ipa, ilen, ityp, ier)
+      call cmo_get_info('id_place', thin, ipl, ilen, ityp, ier)
+      do j = 1, th%n
+         xt(j) = th%x(1, j)
+         yt(j) = th%x(2, j)
+         zt(j) = th%x(3, j)
+         imtt(j) = 1
+         gap(j) = th%gap(j)
+         opens(j) = th%open(j)
+         area(j) = th%area(j)
+         idp(j) = th%place(j)
+      end do
+      j = th%n
+      do k = 1, nline
+         if (th%length(k) >= tmin) cycle
+         j = j + 1
+         xt(j) = th%mid(1, k)
+         yt(j) = th%mid(2, k)
+         zt(j) = th%mid(3, k)
+         imtt(j) = 1
+         gap(j) = th%length(k)
+         opens(j) = -1.0d0
+         area(j) = 0.0d0
+         idp(j) = 0
+      end do
+      call put_back()
+      call hf_quiet(0_8)
+      write (ln, '(a,i0,a)') '  '//trim(thin)//': ', j, &
+         ' points, where it is too close or too short'
+      call to_writloga(ln)
+   end subroutine make_thin
 
    ! the cell attribute patch of mo_plc
    subroutine make_patch()

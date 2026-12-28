@@ -3,14 +3,14 @@ test_plc_check -- compute / plc_check (Dec 2026)
 
 QUICK START
 
-  sh run_plc_check_tests.sh [path-to-lagrit]     12 decks, about 3 s
+  sh run_plc_check_tests.sh [path-to-lagrit]     14 decks, about 3 s
   open summary.html
 
 WHAT IT TESTS
 
   compute / plc_check / mo_plc / [lines, mo_lines]
           / [corners, mo_corners] / [patch, patch_name]
-          / [sharp_angle, angle]
+          / [sharp_angle, angle] / [t_min, distance] / [thin, mo_thin]
   checks a surface of triangles with a material on each side (a PLC)
   before anyone meshes from it, and finds its smooth patches, feature
   lines and corners.
@@ -24,6 +24,7 @@ WHAT IT TESTS
   pc10           the options; what is changed and what is not
   pc11           the ERRORs
   pc12           two rare surfaces
+  pc13, pc14     t_min: thin, close and short places
   cases.txt says more about each.
 
 WHAT IS CHECKED (check_plc_check.py)
@@ -34,11 +35,13 @@ WHAT IS CHECKED (check_plc_check.py)
   materials), and everything must be the same: each number and place in
   the report, the PROBLEM lines, every line cell with its nfacets,
   min_angle (to 1e-5 degrees) and id_line, every corner with its nlines,
-  the patch of every triangle. Some answers are also given by hand.
+  the patch of every triangle. Some answers are also given by hand; those
+  of t_min all are (places, areas, gaps, short lines).
 
   When the suite was written, 19 mistakes were put into
   src/plc_check_lg.f90 and src/plc_surface_lg.f90 one at a time: each
-  made at least one case fail.
+  made at least one case fail. The same with 19 in src/plc_thin_lg.f90 and
+  the report of t_min.
 
 FILES
 

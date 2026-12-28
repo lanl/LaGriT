@@ -40,6 +40,21 @@ def fault(o=(0.0, 0.0, 0.0)):
                                                2.75, 3)], mat)
 
 
+def layers(*z):
+    """A box of 1 x 1 with a unit between every two of the heights z."""
+    s = [i / 4 for i in range(5)]
+    return C.voxel_surface(s, s, list(z), lambda x, y, t: sum(
+        t > q for q in z))
+
+
+THIN = """read / avs / {n}.inp / plc
+compute / plc_check / plc / t_min, {t} / thin, th
+dump / avs / {n}_thin.inp / th
+cmo / delete / plc
+cmo / delete / th
+"""
+
+
 def main(work):
     def deck(name, text):
         with open(os.path.join(work, name + '.lgi'), 'w') as f:
@@ -181,6 +196,35 @@ cmo / status / brief
     deck('pc12_rare', ALL.format(n='pc12_ridge', more='') +
          ALL.format(n='pc12_twice', more=''))
 
+    # pc13: t_min. A layer 0.1 thick; wedges a little under and over the 15
+    # degrees at which two parts may open; a tube, a patch that faces itself
+    for n in 'abc':
+        put('pc13_layer_' + n, layers(0.0, 1.0, 1.1, 2.0))
+    put('pc13_wedge_14', lab(L.wedge(14.0)))
+    put('pc13_wedge_16', lab(L.wedge(16.0)))
+    put('pc13_tube_a', lab(L.prism(20, h=6.0)))
+    put('pc13_tube_b', lab(L.prism(20, h=6.0)))
+    # the tube with every third triangle turned over, its materials with it
+    V, F, c, d = lab(L.prism(20, h=6.0))
+    k = [i % 3 == 0 for i in range(len(F))]
+    put('pc13_tube_c', (V, [(t[0], t[2], t[1]) if q else t
+                            for t, q in zip(F, k)],
+                        [1 if q else 0 for q in k],
+                        [0 if q else 1 for q in k]))
+    put('pc13_pillow', lab(L.pillow()))
+    deck('pc13_t_min', ''.join(THIN.format(n='pc13_' + n, t=t) for n, t in (
+        ('layer_a', 0.2), ('layer_b', 0.1001), ('layer_c', 0.0999),
+        ('wedge_14', 0.1), ('wedge_16', 0.1), ('tube_a', 1.5),
+        ('tube_b', 2.1), ('tube_c', 2.1), ('pillow', 0.3))))
+
+    # pc14: the fault and the block, also at UTM coordinates and without
+    # materials
+    put('pc14_fault', fault())
+    put('pc14_utm', fault((5e5, 3.6e6, 1024.0)))
+    put('pc14_plain', fault()[:2])
+    deck('pc14_t_min_fault', ''.join(
+        THIN.format(n='pc14_' + n, t=0.3) for n in ('fault', 'utm', 'plain')))
+
     # pc11: commands that must fail, and LaGriT goes on
     deck('pc11_errors', """read / avs / pc10.inp / plc
 cmo / create / empty / / / tri
@@ -205,6 +249,11 @@ compute / plc_check / plc / sharp_angle, 0
 compute / plc_check / plc / sharp_angle, 180.
 compute / plc_check / plc / patch, itet
 compute / plc_check / plc / patch, xic
+compute / plc_check / plc / t_min
+compute / plc_check / plc / t_min, 0.
+compute / plc_check / plc / thin, th
+compute / plc_check / plc / t_min, 0.1 / thin
+compute / plc_check / plc / t_min, 0.1 / thin, plc
 compute / plc_check / plc / lines, ln
 """)
 
