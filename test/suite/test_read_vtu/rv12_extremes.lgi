@@ -1,0 +1,25 @@
+#####################################################################
+# rv12_extremes.lgi
+#
+# Reals from 5e-324 to 1.8e308, written by dump / vtu (binary and ascii), read by
+# read / vtu and written again: byte for byte the first file.
+# The mesh object is also the one read / avs makes from an AVS file.
+#
+# check: bytes rv12_first.vtu rv12_second.vtu
+# check: bytes rv12_first.vtu rv12_seconda.vtu
+# check: notext WARNING: read
+# check: bytes rv12_first.inp rv12_second.inp
+# check: bytes rv12_second.inp rv12_third.inp
+#####################################################################
+read / avs / extremes.inp / mo
+dump / vtu / rv12_first.vtu / mo
+dump / vtu / rv12_firsta.vtu / mo / vtu_format, ascii
+read / vtu / rv12_first.vtu / mo_bin
+dump / vtu / rv12_second.vtu / mo_bin
+read / vtu / rv12_firsta.vtu / mo_asc
+dump / vtu / rv12_seconda.vtu / mo_asc
+dump / avs / rv12_first.inp / mo
+dump / avs / rv12_second.inp / mo_bin
+read / avs / rv12_first.inp / mo_avs
+dump / avs / rv12_third.inp / mo_avs
+finish

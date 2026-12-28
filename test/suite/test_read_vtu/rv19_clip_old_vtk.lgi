@@ -1,0 +1,13 @@
+#####################################################################
+# rv19_clip_old_vtk.lgi
+#
+# The same clip with VTK 9.4, which takes prisms the other way round:
+# some of its new cells have a negative volume. They are read as they
+# are, and a WARNING gives their number.
+#
+# check: grid clip_old.vtu clipo_out.vtu
+# check: negative clipo_out.vtu
+#####################################################################
+read / vtu / clip_old.vtu / mo
+dump / vtu / clipo_out.vtu / mo
+finish

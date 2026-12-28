@@ -1,0 +1,13 @@
+#####################################################################
+# rv17_voxels.lgi
+#
+# VTK's voxels and pixels (an image as an unstructured grid; 4 voxels
+# and 2 pixels): read as hexes and quads, whose third and fourth
+# vertices change places. Every size is positive.
+#
+# check: types voxels_out.vtu hex 4 quad 2
+# check: size voxels_out.vtu 6
+#####################################################################
+read / vtu / voxels.vtu / mo
+dump / vtu / voxels_out.vtu / mo
+finish

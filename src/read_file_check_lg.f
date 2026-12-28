@@ -13,8 +13,8 @@ C         read / avs / ../dir/file.inp / mo splits at each / into
 C         read, avs, .., dir, file.inp, mo; the file name is '..'.
 C       2 the command has more words than the format takes (avs 7,
 C         lagrit 5, gmv and gmvfreeformat 5 (a 5th word, ascii, is in
-C         old decks and is ignored), gocad 4); also what a path gives
-C         when no word of it is a folder. Other formats are not
+C         old decks and is ignored), gocad 4, vtu 4); also what a
+C         path gives when no word of it is a folder. Other formats are not
 C         checked.
 C
 C     A file that does not exist is left to each reader, as before.
@@ -75,6 +75,9 @@ C        a 5th word (ascii or binary) is used in old decks; ignored
       elseif(cformat(1:lfmt).eq.'gocad') then
          maxw = 4
          csyn = 'file / [mo_name]'
+      elseif(cformat(1:lfmt).eq.'vtu') then
+         maxw = 4
+         csyn = 'file / mo_name'
       endif
       if(maxw.gt.0 .and. nwds.gt.maxw) then
          ierr = 1

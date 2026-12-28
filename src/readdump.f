@@ -238,8 +238,8 @@ C     to arrays of the new larger size, and update numtypes
 C     similarly. Then, add the new file extensions and read options
 C     that you want to support into the arrays.
       integer numtypes
-      character*8 filetypes(6)
-      character*32 fileoptions(6)
+      character*8 filetypes(7)
+      character*32 fileoptions(7)
       integer typeindex
       character*132 filename
       character*8 fileext
@@ -263,7 +263,9 @@ C begin
       fileoptions(5) = 'gmv'
       filetypes(6) = 'ts'
       fileoptions(6) = 'gocad'
-      numtypes = 6
+      filetypes(7) = 'vtu'
+      fileoptions(7) = 'vtu'
+      numtypes = 7
 C
 C     Define the subroutine name for memory management and errors.
 C
@@ -737,6 +739,26 @@ C           current one and read into it)
      *                ierror_return)
 C        (after an ERROR the mesh object is empty: no setsize, whose
 C        WARNING about zero nodes would only repeat it)
+         if (ierror_return.eq.0) call setsize()
+C
+C     Read a VTK XML unstructured grid, .vtu (readvtu.f90)
+C
+      elseif(ioption(1:len1).eq.'vtu') then
+C
+         cmo=' '
+         if (nwds.ge.4) cmo=cmsgin(4)
+         if (cmo(1:5).eq.'-def-' .or. cmo.eq.' ') then
+            write(logmess,'(a)')
+     *      'ERROR read/vtu: give the mesh object: '//
+     *      'read / vtu / file / mo_name'
+            call writloga('default',1,logmess,0,ierr)
+            write(logmess,'(a)') 'ERROR read/vtu: nothing read'
+            call writloga('default',0,logmess,1,ierr)
+            ierror_return=1
+            go to 9000
+         endif
+         call cmo_set_name(cmo,ierror)
+         call readvtu(ifile(1:lenfile),cmo,ierror_return)
          if (ierror_return.eq.0) call setsize()
 C
       elseif(ioption(1:len1).eq.'iges_grid') then

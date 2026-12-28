@@ -618,6 +618,94 @@ C
          enddo
          nelemavs=numtet1
          numtet=nelemavs
+      endif
+C
+C     The vertex materials and types, jtet, dudded vertices.
+C
+      call avs_finish_mesh(cmonam,npoints,numtet,isetimt1,isetitp1)
+C
+      goto 9999
+C
+C     A line that cannot be read, or the end of the file too early.
+C
+ 9990 continue
+      write(logmess,'(a,a)')
+     *   'ERROR read/avs: a line cannot be read, or the file ends, in ',
+     *   csect(1:len_trim(csect))
+      call writloga('default',1,logmess,0,ierr)
+C
+C     Errors after the file is opened: close it and empty the mesh
+C     object (it may hold part of the file).
+C
+ 9992 continue
+      close(iunit)
+      call cmo_set_info('nnodes',cmonam,0,1,1,ier)
+      call cmo_set_info('nelements',cmonam,0,1,1,ier)
+      write(logmess,'(a,a,a)') 'ERROR read/avs: nothing read; ',
+     *   cmonam(1:icharlnf(cmonam)),' is empty'
+      call writloga('default',0,logmess,1,ierr)
+      ierror=1
+ 9999 continue
+      call mmrelprt(isubname,icscode)
+      return
+      end
+C
+      subroutine avs_finish_mesh(cmonam, npoints, numtet, isetimt1,
+     *   isetitp1)
+C
+C     read / avs and read / vtu: finish mesh object cmonam (the current
+C     one) once its npoints vertices, its numtet cells and their
+C     attributes are in place:
+C       imt1, if the file did not give it (isetimt1 = 0): the material
+C       of a cell at the vertex; one more than the largest material at
+C       a vertex of no cell
+C       jtet (geniee)
+C       itp1, if the file did not give it (isetitp1 = 0): from the
+C       boundary faces and the faces between materials
+C       itp1 = 21 (dudded) at a vertex of no cell
+C     and write the mesh object's status.
+C
+      implicit none
+C
+      include "chydro.h"
+      include "local_element.h"
+C
+      character*(*) cmonam
+      integer npoints, numtet, isetimt1, isetitp1
+C
+      pointer (ipimt1, imt1)
+      pointer (ipitp1, itp1)
+      pointer (ipitet, itet1)
+      pointer (ipjtet, jtet1)
+      pointer (ipitetclr, itetclr)
+      pointer (ipitettyp, itettyp)
+      pointer (ipitetoff, itetoff)
+      pointer (ipjtetoff, jtetoff)
+      integer imt1(*), itp1(*), itet1(*), jtet1(*), itetclr(*),
+     *        itettyp(*), itetoff(*), jtetoff(*)
+      pointer (ipireal1, ireal1)
+      integer ireal1(*)
+      pointer (ipidone, idone)
+      integer idone(*)
+C
+      character*132 logmess
+      character*32 isubname
+      character*200 cbuff
+      integer mbndry, nef, ilen, itp, ier, ierror, icscode, ierrdum,
+     *  i, j, i1, it, jt, node1, length, imt1min, imt1max
+C
+      isubname='avs_finish_mesh'
+      call cmo_get_info('imt1',cmonam,ipimt1,ilen,itp,ier)
+      call cmo_get_info('itp1',cmonam,ipitp1,ilen,itp,ier)
+C
+      if(numtet.gt.0) then
+         call cmo_get_info('itetclr',cmonam,ipitetclr,ilen,itp,ier)
+         call cmo_get_info('itettyp',cmonam,ipitettyp,ilen,itp,ier)
+         call cmo_get_info('itetoff',cmonam,ipitetoff,ilen,itp,ier)
+         call cmo_get_info('jtetoff',cmonam,ipjtetoff,ilen,itp,ier)
+         call cmo_get_info('itet',cmonam,ipitet,ilen,itp,ier)
+         call cmo_get_info('jtet',cmonam,ipjtet,ilen,itp,ier)
+         call cmo_get_info('faces_per_element',cmonam,nef,ilen,itp,ier)
 C
          if(isetimt1.eq.0) then
             imt1min=99999999
@@ -687,7 +775,6 @@ C
                   if (jtet1(jtetoff(it)+i).gt.0.and.
      *                   jtet1(jtetoff(it)+i).lt.mbndry) then
                      jt=1+(jtet1(jtetoff(it)+i)-1)/nef
-                     jf=jtet1(jtetoff(it)+i)-nef*(it-1)
                      if(itetclr(it).ne.itetclr(jt)) then
                         do j=1,ielmface0(i,itettyp(it))
                            node1=itet1(itetoff(it)+
@@ -710,7 +797,7 @@ C
 C
       endif
 C
-      if(nelemavs.gt.0) then
+      if(numtet.gt.0) then
          length=npoints
          call mmgetblk('idone',isubname,ipidone,length,2,icscode)
 C
@@ -757,29 +844,24 @@ C      call dotaskx3d(cbuff,ierror)
        cbuff='cmo/status/brief ; finish '
        call dotaskx3d(cbuff,ierror)
 C
-      goto 9999
-C
-C     A line that cannot be read, or the end of the file too early.
-C
- 9990 continue
-      write(logmess,'(a,a)')
-     *   'ERROR read/avs: a line cannot be read, or the file ends, in ',
-     *   csect(1:len_trim(csect))
-      call writloga('default',1,logmess,0,ierr)
-C
-C     Errors after the file is opened: close it and empty the mesh
-C     object (it may hold part of the file).
-C
- 9992 continue
-      close(iunit)
-      call cmo_set_info('nnodes',cmonam,0,1,1,ier)
-      call cmo_set_info('nelements',cmonam,0,1,1,ier)
-      write(logmess,'(a,a,a)') 'ERROR read/avs: nothing read; ',
-     *   cmonam(1:icharlnf(cmonam)),' is empty'
-      call writloga('default',0,logmess,1,ierr)
-      ierror=1
- 9999 continue
       call mmrelprt(isubname,icscode)
+      return
+      end
+C
+      subroutine vtu_cell_shape(ityp, nen, nef, nee)
+C
+C     read / vtu: the vertices, faces and edges of cell type ityp, or
+C     of the hybrid type if ityp is -1 (here because local_element.h
+C     is fixed-form Fortran, which readvtu.f90 cannot include).
+C
+      implicit none
+      include "local_element.h"
+      integer ityp, nen, nef, nee, i
+      i=ityp
+      if (i.eq.-1) i=ifelmhyb
+      nen=nelmnen(i)
+      nef=nelmnef(i)
+      nee=nelmnee(i)
       return
       end
 C

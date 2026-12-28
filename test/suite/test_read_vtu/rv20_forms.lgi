@@ -1,0 +1,20 @@
+#####################################################################
+# rv20_forms.lgi
+#
+# The short form read / file.vtu / mo, a name without .vtu, and the
+# extension in capitals.
+#
+# check: bytes f1.vtu f2.vtu
+# check: bytes f1.vtu f3.vtu
+# check: bytes f1.vtu f4.vtu
+#####################################################################
+read / avs / hybrid.inp / mo
+dump / vtu / f1.vtu / mo
+dump / vtu / CAPS.VTU / mo
+read / f1.vtu / m2
+dump / f2.vtu / m2
+read / vtu / f1 / m3
+dump / f3.vtu / m3
+read / CAPS.VTU / m4
+dump / f4.vtu / m4
+finish

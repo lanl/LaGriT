@@ -1,0 +1,22 @@
+#####################################################################
+# rv16_names.lgi
+#
+# Array names LaGriT cannot use are changed: blanks, /, quotes and a
+# leading digit, more than 32 letters. Skipped with a WARNING: a name
+# the mesh object has already (xic would overwrite the coordinates;
+# pressure on the cells after pressure on the vertices), 2 or 9 values
+# each, words.
+#
+# check: arrays names_out.vtu vertex vertex,imt1,itp1,icr1,isn1,Point_Area_m,a_1st,a_b____c_,a_name_that_is_longer_than_LaGri,pressure
+# check: arrays names_out.vtu cell cell,itetclr,Normals
+# check: points names.vtu names_out.vtu
+# check: text "the array "Point Area/m" is the attribute Point_Area_m"
+# check: text "the array "xic" is skipped"
+# check: text "the array "pressure" is skipped"
+# check: text "the array "two" is skipped: it has 2 values each"
+# check: text "the array "tensor" is skipped: it has 9 values each"
+# check: text "the array "words" is skipped: it is not made of numbers"
+#####################################################################
+read / vtu / names.vtu / mo
+dump / vtu / names_out.vtu / mo
+finish
