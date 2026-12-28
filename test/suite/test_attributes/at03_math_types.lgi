@@ -1,0 +1,109 @@
+#####################################################################
+# at03_math_types.lgi
+#
+# Integers and reals mixed. The first letter of an attribute is its own
+# type, the next two are the types of the operands: i integer, x real;
+# ixx_add is an integer attribute = real + real, rounded to the nearest.
+# Before Dec 2026 ixx add, subtract and multiply used the second operand
+# twice, and xii_divide multiplied. i_modulo: integers only.
+#####################################################################
+cmo / create / m / / / tet
+createpts / xyz / 9,1,1 / 0. 0. 0. / 8. 0. 0. / 1 1 1
+cmo / addatt / m / ia / VINT / scalar / nnodes
+cmo / addatt / m / ib / VINT / scalar / nnodes
+cmo / addatt / m / i_modulo / VINT / scalar / nnodes
+cmo / addatt / m / i_modatt / VINT / scalar / nnodes
+cmo / addatt / m / iii_add / VINT / scalar / nnodes
+cmo / addatt / m / iix_add / VINT / scalar / nnodes
+cmo / addatt / m / ixi_add / VINT / scalar / nnodes
+cmo / addatt / m / ixx_add / VINT / scalar / nnodes
+cmo / addatt / m / iii_subtract / VINT / scalar / nnodes
+cmo / addatt / m / iix_subtract / VINT / scalar / nnodes
+cmo / addatt / m / ixi_subtract / VINT / scalar / nnodes
+cmo / addatt / m / ixx_subtract / VINT / scalar / nnodes
+cmo / addatt / m / iii_multiply / VINT / scalar / nnodes
+cmo / addatt / m / iix_multiply / VINT / scalar / nnodes
+cmo / addatt / m / ixi_multiply / VINT / scalar / nnodes
+cmo / addatt / m / ixx_multiply / VINT / scalar / nnodes
+cmo / addatt / m / iii_divide / VINT / scalar / nnodes
+cmo / addatt / m / iix_divide / VINT / scalar / nnodes
+cmo / addatt / m / ixi_divide / VINT / scalar / nnodes
+cmo / addatt / m / ixx_divide / VINT / scalar / nnodes
+cmo / addatt / m / iii_min / VINT / scalar / nnodes
+cmo / addatt / m / iix_min / VINT / scalar / nnodes
+cmo / addatt / m / ixi_min / VINT / scalar / nnodes
+cmo / addatt / m / ixx_min / VINT / scalar / nnodes
+cmo / addatt / m / iii_max / VINT / scalar / nnodes
+cmo / addatt / m / iix_max / VINT / scalar / nnodes
+cmo / addatt / m / ixi_max / VINT / scalar / nnodes
+cmo / addatt / m / ixx_max / VINT / scalar / nnodes
+cmo / addatt / m / iii_floor / VINT / scalar / nnodes
+cmo / addatt / m / iix_floor / VINT / scalar / nnodes
+cmo / addatt / m / ixi_floor / VINT / scalar / nnodes
+cmo / addatt / m / ixx_floor / VINT / scalar / nnodes
+cmo / addatt / m / iii_ceiling / VINT / scalar / nnodes
+cmo / addatt / m / iix_ceiling / VINT / scalar / nnodes
+cmo / addatt / m / ixi_ceiling / VINT / scalar / nnodes
+cmo / addatt / m / ixx_ceiling / VINT / scalar / nnodes
+cmo / addatt / m / xa / VDOUBLE / scalar / nnodes
+cmo / addatt / m / xb / VDOUBLE / scalar / nnodes
+cmo / addatt / m / xii_add / VDOUBLE / scalar / nnodes
+cmo / addatt / m / xii_subtract / VDOUBLE / scalar / nnodes
+cmo / addatt / m / xii_multiply / VDOUBLE / scalar / nnodes
+cmo / addatt / m / xii_divide / VDOUBLE / scalar / nnodes
+cmo / addatt / m / xii_min / VDOUBLE / scalar / nnodes
+cmo / addatt / m / xii_max / VDOUBLE / scalar / nnodes
+cmo / addatt / m / xii_floor / VDOUBLE / scalar / nnodes
+cmo / addatt / m / xii_ceiling / VDOUBLE / scalar / nnodes
+cmo / setatt / m / ia / 1,3,1 / 7
+cmo / setatt / m / ia / 4,6,1 / -5
+cmo / setatt / m / ia / 7,9,1 / 12
+cmo / setatt / m / ib / 1,9,3 / 2
+cmo / setatt / m / ib / 2,9,3 / 3
+cmo / setatt / m / ib / 3,9,3 / -4
+math / add / m / xa / 1,0,0 / m / xic / 0.3
+math / subtract / m / xb / 1,0,0 / m / xic / 5.6
+math / add / m / iii_add / 1,0,0 / m / ia / m / ib
+math / add / m / iix_add / 1,0,0 / m / ia / m / xb
+math / add / m / ixi_add / 1,0,0 / m / xa / m / ib
+math / add / m / ixx_add / 1,0,0 / m / xa / m / xb
+math / add / m / xii_add / 1,0,0 / m / ia / m / ib
+math / subtract / m / iii_subtract / 1,0,0 / m / ia / m / ib
+math / subtract / m / iix_subtract / 1,0,0 / m / ia / m / xb
+math / subtract / m / ixi_subtract / 1,0,0 / m / xa / m / ib
+math / subtract / m / ixx_subtract / 1,0,0 / m / xa / m / xb
+math / subtract / m / xii_subtract / 1,0,0 / m / ia / m / ib
+math / multiply / m / iii_multiply / 1,0,0 / m / ia / m / ib
+math / multiply / m / iix_multiply / 1,0,0 / m / ia / m / xb
+math / multiply / m / ixi_multiply / 1,0,0 / m / xa / m / ib
+math / multiply / m / ixx_multiply / 1,0,0 / m / xa / m / xb
+math / multiply / m / xii_multiply / 1,0,0 / m / ia / m / ib
+math / divide / m / iii_divide / 1,0,0 / m / ia / m / ib
+math / divide / m / iix_divide / 1,0,0 / m / ia / m / xb
+math / divide / m / ixi_divide / 1,0,0 / m / xa / m / ib
+math / divide / m / ixx_divide / 1,0,0 / m / xa / m / xb
+math / divide / m / xii_divide / 1,0,0 / m / ia / m / ib
+math / min / m / iii_min / 1,0,0 / m / ia / m / ib
+math / min / m / iix_min / 1,0,0 / m / ia / m / xb
+math / min / m / ixi_min / 1,0,0 / m / xa / m / ib
+math / min / m / ixx_min / 1,0,0 / m / xa / m / xb
+math / min / m / xii_min / 1,0,0 / m / ia / m / ib
+math / max / m / iii_max / 1,0,0 / m / ia / m / ib
+math / max / m / iix_max / 1,0,0 / m / ia / m / xb
+math / max / m / ixi_max / 1,0,0 / m / xa / m / ib
+math / max / m / ixx_max / 1,0,0 / m / xa / m / xb
+math / max / m / xii_max / 1,0,0 / m / ia / m / ib
+math / floor / m / iii_floor / 1,0,0 / m / ia / m / ib
+math / floor / m / iix_floor / 1,0,0 / m / ia / m / xb
+math / floor / m / ixi_floor / 1,0,0 / m / xa / m / ib
+math / floor / m / ixx_floor / 1,0,0 / m / xa / m / xb
+math / floor / m / xii_floor / 1,0,0 / m / ia / m / ib
+math / ceiling / m / iii_ceiling / 1,0,0 / m / ia / m / ib
+math / ceiling / m / iix_ceiling / 1,0,0 / m / ia / m / xb
+math / ceiling / m / ixi_ceiling / 1,0,0 / m / xa / m / ib
+math / ceiling / m / ixx_ceiling / 1,0,0 / m / xa / m / xb
+math / ceiling / m / xii_ceiling / 1,0,0 / m / ia / m / ib
+math / modulo / m / i_modulo / 1,0,0 / m / ia / 5
+math / modulo / m / i_modatt / 1,0,0 / m / ia / m / ib
+dump / avs / at03.inp / m
+finish

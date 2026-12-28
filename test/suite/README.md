@@ -124,6 +124,7 @@ pull request).
 | `test_hextotet` | `hextotet` and `grid2grid`: every option on hex, prism, quad and pyramid meshes (issue #214), option 5 on separate, turned and ring-shaped pieces, defaults, and options that do not fit the cells refused | 1 s |
 | `test_set_logic` | `eltset` and `pset` union / inter / not with 1 to 4 sets, every member against the definitions | 1 s |
 | `test_cmo_commands` | cmo / delatt and DELATT with -all-, cmo / status of a deleted mesh object, math with imt, setatt with a word for a number (GitHub #163, #108, #159, #31, #55) | 1 s |
+| `test_attributes` | `math`: every function and operator, integers and reals mixed, ranges and sets, one-value attributes, errors, `integrate` and `sum`; `cmo / addatt` sumnode, avgnode, minnode, maxnode; `sort` and `reorder`; `interpolate`: functions, flags, ties, keepatt; every value computed again in Python | 1 s |
 | `test_edge_lengths` | `cmo / addatt` edge_lengths_min / max / mean against an independent computation | 1 s |
 | `test_input_lines` | input lines up to 1024 characters, longer lines refused, cut tokens warned | 2 s |
 | `test_long_names` | file names up to 132 characters in read, dump, infile and the set writers; WARNING for long tokens used cut | 2 s |

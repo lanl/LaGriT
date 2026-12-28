@@ -1,0 +1,38 @@
+test_attributes -- math, addatt from vertices to cells, sort, interpolate
+=======================================================================
+
+QUICK START
+
+  sh run_attributes_tests.sh [path-to-lagrit]      10 decks, about 1 s
+  open summary.html
+
+THE DECKS
+
+  at01_math_functions     sin cos tan ln log10 exp exp10 abs
+  at02_math_operators     every operator, with a number and with an
+                          attribute, into a sink that is not the source
+  at03_math_types         integer and real sinks and operands mixed;
+                          modulo
+  at04_math_selection     a range, a pset, another mesh object, the
+                          one-value attributes (REAL, INT)
+  at05_math_errors        an unknown operation, modulo of reals, a short
+                          source, an array into one number, divide by 0
+  at06_integrate_sum      math / integrate of vertex and cell attributes
+                          into cells and into one number; math / sum
+  at07_vertices_to_cells  cmo / addatt / sumnode avgnode minnode maxnode
+  at08_sort               index, rank, bins, both orders, two keys, the
+                          default key name; reorder
+  at09_interpolate        linear, log, asinh; plus1, a number, nearest;
+                          tiemin, tiemax; keepatt; an unknown option
+  at10_rtp_rtz            cmo / addatt / xyz_rtp and xyz_rtz
+
+WHAT IS CHECKED (check_attributes.py)
+
+  Each deck writes its mesh with dump / avs. Every attribute in the file
+  is computed again in Python from the coordinates and the source
+  attributes: reals must agree within 1e-12, integers exactly. Messages
+  must appear once, and the sink of a refused command must keep its
+  value. In the pictures the line is Python's value, the dots LaGriT's.
+
+  With the LaGriT of Dec 28, 2026 (master 93d93ab7) eight of the ten
+  decks fail; the comment at the top of a deck says what was wrong.

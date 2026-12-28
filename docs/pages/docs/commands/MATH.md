@@ -14,13 +14,14 @@ mesh object. The source and sink mesh objects can be the same, and
 there can be either one or two source objects, depending on the
 operation selected.
 
-All attributes must have the same type, rank, and length.
+Attributes must have the same rank and length. Their types can differ:
+a result is rounded to the nearest integer when the sink is an integer
+attribute (integer divided by integer into an integer is cut off).
 
 
 
 Mathematical functions other than **`floor`**
-and **`ceiling`** are not implemented for attributes whose values are
-integers.
+and **`ceiling`** are meant for real attributes.
 
 ## SYNTAX
 
@@ -43,9 +44,12 @@ operations.
 `value` is required by some math operations and can be of type constant or can be a cmo attribute.
 
 An attribute that does not exist is an ERROR. The short names `imt`, `itp`, `icr` and `isn` name `imt1`, `itp1`, `icr1` and `isn1`, as in **cmo / setatt** (before, math with `imt` stopped LaGriT with a segmentation fault: GitHub #31).
+An unknown operation, a source with fewer values than the selected range, and an array written into an attribute of one value are ERRORs too; the sink is not changed.
+
 For the standard arithmetic operations, value can be either a constant
-or an attribute. These arithmetic operations work for all types of
-attributes. For the mathematical functions other than **`floor`** and **`ceiling`**,
+or an attribute. These arithmetic operations work for integer and real
+attributes, except **`modulo`**, which is for integers only: the sink, the
+source and the value must all be integers, otherwise it is an ERROR. For the mathematical functions other than **`floor`** and **`ceiling`**,
 value is omitted, and the function is performed on the `src_attr` and
 stored in the `sink_attr`. 
 
@@ -66,14 +70,15 @@ stored in the `sink_attr`.
 **`min max`** are not to be confused with the minimum or maximum value of an attribute; rather the the result is a
 comparison of pairs of source values.
 
-**`sin cos tan ln`** (natural log), and **`log10`** are mathematical
+**`divide`** and **`modulo`** by zero leave the value of the sink as it was; a WARNING gives the number of such values.
+
+**`sin cos tan abs ln`** (natural log), and **`log10`** are mathematical
 functions. The value parameter is omitted, and the function is
-performed on the `src_attr` and stored in the `sink_attr`. These
-functions are not implemented for integer attributes.
+performed on the `src_attr` and stored in the `sink_attr`.
 
 **`floor`** and **`ceiling`** are mathematical functions where value is
-used as the lower or upper limit, the value(s) of `src_attr` are
-checked against value, and the results are stored in the `sink_attr`.
+used as the lower or upper limit: the `sink_attr` is the larger (floor)
+or the smaller (ceiling) of `src_attr` and value, for every vertex or element selected.
 These functions work for all types of attributes.
 
 **`power`** function uses both value parameters. The first value or
@@ -101,7 +106,7 @@ element (if attr_src is a node attribute).
 If `sink_attr` does not exist or if it exists and has length
 'nelements', the products are stored in `sink_attr`.
 
-If `sink_attr` exists and has length 'scalar', then the
+If `sink_attr` exists and has length 'scalar' (type REAL, INT, VDOUBLE or VINT), then the
 products are summed up and the result is stored in `sink_attr`.
 
 If the user requires just the integrated sum this alternative avoids

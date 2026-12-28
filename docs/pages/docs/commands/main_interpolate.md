@@ -121,11 +121,19 @@ will be created. The keyword **delatt** deletes any attributes created during th
  
 
 `intrp_function` replaces the interpolation function associated with
-the sink attribute. This interpolation function is applied to the
-final interpolated field value. Valid interpolate functions are
-linear, asinh, log, copy, sequence, min, incmin, max, incmax, and, or,
-user. Functions such as min and max pass the interpolation value
-unchanged.
+the source attribute. Three functions are available: **linear** (the default),
+**log** and **asinh**.
+
+* With **continuous**, the function is applied to the vertex values, the
+  results are interpolated, and the inverse function is applied to the
+  interpolated value. With **log**, halfway between 1 and 100 is 10.
+* With **voronoi** and **map**, the function itself is stored: with **log**, a
+  source value of 2 gives 0.693. Use **linear** to copy the values of an
+  attribute that was made with the interpolation log or asinh.
+
+The other interpolation words of a mesh object attribute (constant, copy,
+sequence, min, incmin, max, incmax, and, or, user) are accepted and work as
+**linear**. Any other word is an ERROR and nothing is interpolated.
 
 
 ### DEBUG SYNTAX

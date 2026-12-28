@@ -337,6 +337,13 @@ C
       real*8 local_epsilon
       parameter(local_epsilon=1.0d-10)
       data alargenumber/1.d+99/
+
+C     words that can stand for the interpolation function
+      integer nfuncs, ifknown
+      parameter (nfuncs=13)
+      character*8 funcs(nfuncs)
+      data funcs / 'linear','log','asinh','constant','min','max',
+     *   'incmin','incmax','copy','sequence','and','or','user' /
  
 C
 C ######################################################################
@@ -353,6 +360,9 @@ c     set defaults
       ikeep = 0
       just_pt_gtg = 0
       if_centroid = 0
+C     (read at the end, also after an early error)
+      if_elsearch = 0
+      if_ptsearch = 0
  
 C     ******************************************************************
 c     get command line values
@@ -436,6 +446,9 @@ C       keepatt - attribute pt_gtg and/or el_gtg not deleted
       inxt = 10
       do i = 10,nwds
         inxt = max(i,inxt)
+C       a token used with the one before it (nearest, attribute) puts
+C       inxt past the last token: done
+        if(inxt.gt.nwds) goto 90
  
         if(msgtype(inxt).eq.3) then
           if((cmsgin(inxt)(1:4).eq.'keep') .or.
@@ -479,7 +492,33 @@ C       keepatt - attribute pt_gtg and/or el_gtg not deleted
             tie_opt2 = 'mattie'
             inxt=inxt+1
           else
+C           The interpolation function: one of the words cmo / modatt
+C           has for interp. Any other word is an error (a misspelled
+C           option was taken as a function, without a message).
+C           Only log and asinh change the result; see cinterpolate.
             intrp_func = cmsgin(inxt)
+            len = icharlnf(intrp_func)
+            ifknown = 0
+            if (len.eq.0) ifknown = 1
+            do j = 1,nfuncs
+              if (intrp_func(1:max(1,len)).eq.
+     *            funcs(j)(1:icharlnf(funcs(j)))) ifknown = 1
+            enddo
+            if (intrp_func(1:5).eq.'-def-') then
+              intrp_func = 'notset'
+              ifknown = 1
+            endif
+            if (ifknown.eq.0) then
+              write(logmess,'(a,a)')
+     *        'ERROR interpolate: unknown option: ',
+     *        intrp_func(1:len)
+              call writloga('default',0,logmess,0,ierrw)
+              write(logmess,'(a)')
+     *        '  options: tiemin tiemax plus1 nearest keepatt delatt'//
+     *        ' linear log asinh'
+              call writloga('default',0,logmess,0,ierrw)
+              goto 9000
+            endif
             inxt=inxt+1
           endif
         else
@@ -494,6 +533,7 @@ C       keepatt - attribute pt_gtg and/or el_gtg not deleted
           endif
         endif
       enddo
+ 90   continue
 C     End command processing - Done with message arrays
  
  

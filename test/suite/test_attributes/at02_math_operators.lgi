@@ -1,0 +1,77 @@
+#####################################################################
+# at02_math_operators.lgi
+#
+# Every operator of math on real attributes, with a number (1.5) and
+# with a second attribute (b = 3 - x). The sinks start at -9: floor and
+# ceiling must write every vertex (before Dec 2026 only the vertices
+# beyond the limit were written, the others kept the old value).
+#####################################################################
+cmo / create / m / / / tet
+createpts / xyz / 13,1,1 / 0.25 0. 0. / 3.25 0. 0. / 1 1 1
+cmo / addatt / m / b / VDOUBLE / scalar / nnodes
+cmo / addatt / m / n_plus / VDOUBLE / scalar / nnodes
+cmo / addatt / m / a_plus / VDOUBLE / scalar / nnodes
+cmo / addatt / m / n_add / VDOUBLE / scalar / nnodes
+cmo / addatt / m / a_add / VDOUBLE / scalar / nnodes
+cmo / addatt / m / n_minus / VDOUBLE / scalar / nnodes
+cmo / addatt / m / a_minus / VDOUBLE / scalar / nnodes
+cmo / addatt / m / n_sub / VDOUBLE / scalar / nnodes
+cmo / addatt / m / a_sub / VDOUBLE / scalar / nnodes
+cmo / addatt / m / n_subtract / VDOUBLE / scalar / nnodes
+cmo / addatt / m / a_subtract / VDOUBLE / scalar / nnodes
+cmo / addatt / m / n_times / VDOUBLE / scalar / nnodes
+cmo / addatt / m / a_times / VDOUBLE / scalar / nnodes
+cmo / addatt / m / n_multiply / VDOUBLE / scalar / nnodes
+cmo / addatt / m / a_multiply / VDOUBLE / scalar / nnodes
+cmo / addatt / m / n_mult / VDOUBLE / scalar / nnodes
+cmo / addatt / m / a_mult / VDOUBLE / scalar / nnodes
+cmo / addatt / m / n_divide / VDOUBLE / scalar / nnodes
+cmo / addatt / m / a_divide / VDOUBLE / scalar / nnodes
+cmo / addatt / m / n_min / VDOUBLE / scalar / nnodes
+cmo / addatt / m / a_min / VDOUBLE / scalar / nnodes
+cmo / addatt / m / n_max / VDOUBLE / scalar / nnodes
+cmo / addatt / m / a_max / VDOUBLE / scalar / nnodes
+cmo / addatt / m / n_power / VDOUBLE / scalar / nnodes
+cmo / addatt / m / a_power / VDOUBLE / scalar / nnodes
+cmo / addatt / m / n_floor / VDOUBLE / scalar / nnodes
+cmo / addatt / m / a_floor / VDOUBLE / scalar / nnodes
+cmo / addatt / m / n_ceiling / VDOUBLE / scalar / nnodes
+cmo / addatt / m / a_ceiling / VDOUBLE / scalar / nnodes
+cmo / addatt / m / p_const / VDOUBLE / scalar / nnodes
+math / multiply / m / b / 1,0,0 / m / xic / -1.
+math / add / m / b / 1,0,0 / m / b / 3.
+cmo / setatt / m / n_floor / -9.
+cmo / setatt / m / a_floor / -9.
+cmo / setatt / m / n_ceiling / -9.
+cmo / setatt / m / a_ceiling / -9.
+math / plus / m / n_plus / 1,0,0 / m / xic / 1.5
+math / plus / m / a_plus / 1,0,0 / m / xic / m / b
+math / add / m / n_add / 1,0,0 / m / xic / 1.5
+math / add / m / a_add / 1,0,0 / m / xic / m / b
+math / minus / m / n_minus / 1,0,0 / m / xic / 1.5
+math / minus / m / a_minus / 1,0,0 / m / xic / m / b
+math / sub / m / n_sub / 1,0,0 / m / xic / 1.5
+math / sub / m / a_sub / 1,0,0 / m / xic / m / b
+math / subtract / m / n_subtract / 1,0,0 / m / xic / 1.5
+math / subtract / m / a_subtract / 1,0,0 / m / xic / m / b
+math / times / m / n_times / 1,0,0 / m / xic / 1.5
+math / times / m / a_times / 1,0,0 / m / xic / m / b
+math / multiply / m / n_multiply / 1,0,0 / m / xic / 1.5
+math / multiply / m / a_multiply / 1,0,0 / m / xic / m / b
+math / mult / m / n_mult / 1,0,0 / m / xic / 1.5
+math / mult / m / a_mult / 1,0,0 / m / xic / m / b
+math / divide / m / n_divide / 1,0,0 / m / xic / 1.5
+math / divide / m / a_divide / 1,0,0 / m / xic / m / b
+math / min / m / n_min / 1,0,0 / m / xic / 1.5
+math / min / m / a_min / 1,0,0 / m / xic / m / b
+math / max / m / n_max / 1,0,0 / m / xic / 1.5
+math / max / m / a_max / 1,0,0 / m / xic / m / b
+math / power / m / n_power / 1,0,0 / m / xic / 1.5
+math / power / m / a_power / 1,0,0 / m / xic / m / b
+math / floor / m / n_floor / 1,0,0 / m / xic / 1.5
+math / floor / m / a_floor / 1,0,0 / m / xic / m / b
+math / ceiling / m / n_ceiling / 1,0,0 / m / xic / 1.5
+math / ceiling / m / a_ceiling / 1,0,0 / m / xic / m / b
+math / power / m / p_const / 1,0,0 / 2. / m / xic
+dump / avs / at02.inp / m
+finish

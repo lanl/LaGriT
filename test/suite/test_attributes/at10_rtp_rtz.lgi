@@ -1,0 +1,15 @@
+#####################################################################
+# at10_rtp_rtz.lgi
+#
+# cmo / addatt / xyz_rtp fills radius, phi (in the xy plane), theta (from
+# the z axis), in that order, and xyz_rtz radius, theta (in the xy
+# plane), z; with names given and with the default names (before Dec 2026
+# the third default name of xyz_rtp was c_z). Points all around the origin.
+#####################################################################
+cmo / create / m / / / tet
+createpts / xyz / 4,4,4 / -1. -1. -1. / 1. 1.5 2. / 1 1 1
+cmo / addatt / m / xyz_rtp
+cmo / addatt / m / xyz_rtp / q1 q2 q3
+cmo / addatt / m / xyz_rtz / t1 t2 t3
+dump / avs / at10.inp / m
+finish

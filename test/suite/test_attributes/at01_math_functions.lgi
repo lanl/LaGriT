@@ -1,0 +1,27 @@
+#####################################################################
+# at01_math_functions.lgi
+#
+# The functions of math on a real attribute: sin cos tan ln log10 exp
+# exp10 of x = 0.1 to 3.1, and abs of c = cos(x). Sink and source are
+# different attributes.
+#####################################################################
+cmo / create / m / / / tet
+createpts / xyz / 31,1,1 / 0.1 0. 0. / 3.1 0. 0. / 1 1 1
+cmo / addatt / m / f_sin / VDOUBLE / scalar / nnodes
+cmo / addatt / m / f_cos / VDOUBLE / scalar / nnodes
+cmo / addatt / m / f_tan / VDOUBLE / scalar / nnodes
+cmo / addatt / m / f_ln / VDOUBLE / scalar / nnodes
+cmo / addatt / m / f_log10 / VDOUBLE / scalar / nnodes
+cmo / addatt / m / f_exp / VDOUBLE / scalar / nnodes
+cmo / addatt / m / f_exp10 / VDOUBLE / scalar / nnodes
+cmo / addatt / m / f_abs / VDOUBLE / scalar / nnodes
+math / sin / m / f_sin / 1,0,0 / m / xic
+math / cos / m / f_cos / 1,0,0 / m / xic
+math / tan / m / f_tan / 1,0,0 / m / xic
+math / ln / m / f_ln / 1,0,0 / m / xic
+math / log10 / m / f_log10 / 1,0,0 / m / xic
+math / exp / m / f_exp / 1,0,0 / m / xic
+math / exp10 / m / f_exp10 / 1,0,0 / m / xic
+math / abs / m / f_abs / 1,0,0 / m / f_cos
+dump / avs / at01.inp / m
+finish

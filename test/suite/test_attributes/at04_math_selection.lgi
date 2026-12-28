@@ -1,0 +1,30 @@
+#####################################################################
+# at04_math_selection.lgi
+#
+# Ranges and sets, another mesh object as source, and the numbers of a
+# mesh object (type REAL and INT, one value) as source and sink. A sink
+# of one value said "no attribute" from Nov 26 to Dec 2026.
+#####################################################################
+cmo / create / m / / / tet
+createpts / xyz / 10,1,1 / 1. 0. 0. / 10. 0. 0. / 1 1 1
+cmo / addatt / m / r_range / VDOUBLE / scalar / nnodes
+cmo / addatt / m / r_pset / VDOUBLE / scalar / nnodes
+cmo / addatt / m / r_other / VDOUBLE / scalar / nnodes
+cmo / addatt / m / r_scalar / VDOUBLE / scalar / nnodes
+cmo / addatt / m / total / REAL / scalar / scalar / constant / permanent
+cmo / addatt / m / count / INT / scalar / scalar / constant / permanent
+pset / p / attribute / xic / 1,0,0 / ge 6.
+cmo / create / other / / / tet
+createpts / xyz / 10,1,1 / 5. 0. 0. / 50. 0. 0. / 1 1 1
+cmo / select / m
+math / multiply / m / r_range / 2,8,3 / m / xic / 10.
+math / multiply / m / r_pset / pset,get,p / m / xic / 10.
+math / add / m / r_other / 1,0,0 / other / xic / m / xic
+math / sum / m / total / 1,0,0 / m / xic
+math / divide / m / total / 1,0,0 / m / total / 10.
+math / multiply / m / r_scalar / 1,0,0 / m / xic / m / total
+math / add / m / count / 1,0,0 / m / count / 42
+cmo / printatt / m / total
+cmo / printatt / m / count
+dump / avs / at04.inp / m
+finish

@@ -256,6 +256,32 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   when a color was above 32,767; each pair now has its own. test_extract_surfmesh
   es05.
 
+- **math:** wrong results without a message, now right: an integer sink
+  with two real operands (plus, minus and times used the second operand
+  twice), a real sink with two integer operands (divide multiplied),
+  floor and ceiling into another attribute than the source (only the
+  values beyond the limit were written; every value is now). math on an
+  attribute of one value (REAL, INT) said "no attribute" since the fix
+  for imt; it works again. An unknown operation, modulo of reals, a
+  source shorter than the range and an array into one value are one
+  ERROR each, and the sink is not changed; divide by zero is one WARNING
+  with the count (it was a line for every vertex).
+
+- **math / integrate** into a one-value attribute of type VDOUBLE or VINT
+  wrote past the end of the array and stopped LaGriT; into an integer
+  cell attribute it wrote reals.
+
+- **cmo / addatt / minnode and maxnode** of a real attribute gave wrong
+  values (they were compared with a variable that was never set).
+  **xyz_rtp**: the default names are c_r, c_phi, c_theta, the order in
+  which the values are stored (it made c_z); the manual gives this order.
+
+- **interpolate:** an unknown option, such as a misspelled tiemax, is an
+  ERROR; it was taken as a function and ignored. The manual says what
+  the functions do: log and asinh are stored by voronoi and map.
+
+  New suite test_attributes: 10 decks.
+
 - **extract / surfmesh of a 2D mesh in the x-z or y-z plane** (GitHub
   #4) set z to 0 on the boundary lines; all three coordinates are now
   copied. New suite test_extract_surfmesh.
@@ -600,5 +626,6 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-27 | | docs: REFINE Examples, six complete input files; REFINE, how to keep a refined mesh Delaunay; suite test_refine_examples |
 | 2026-12-26 | | refine: 18 bugs (wrong or overlapping cells, psets with edge and face, itp1, crashes on triangles), aspect / lambda / cel on triangles, a "did nothing" message; suite test_refine |
 | 2026-12-28 | | hextotet / 5: 1,000,000 hexes in 6 s (before, not done after 9 minutes); tets match in separate pieces and for any vertex numbering |
+| 2026-12-28 | | math: mixed integers and reals, floor and ceiling, one-value attributes, integrate; addatt minnode and maxnode; interpolate: an ERROR for an unknown option; new suite test_attributes |
 | 2026-12-26 | | refine / edge on triangles: a triangle cut more than once, the pieces found by their vertices, not by position; test_refine uneven_tri_edge |
 | 2026-12-27 | | docs: COMPUTE, where the examples are in the test suite, links to definitions of the medial axis and the PLC |

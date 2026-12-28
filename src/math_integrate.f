@@ -101,6 +101,9 @@ C-----Sink Mesh Object
 
 C-----Source Field attribute and Sink result attribute
       pointer (ipxattsnk, xattsnk)
+      pointer (ipxattsnk, iattsnk)
+      integer iattsnk(nplen)
+      logical isscalar
       pointer (ipxattsrc, xattsrc)
       real*8 xattsnk(nplen), xattsrc(nplen)
 
@@ -340,6 +343,8 @@ c     the sink attribute must be element or scalar length
          goto 9990
       endif
 
+      isscalar = clen_snk(1:6).eq.'scalar'
+
       if(idebug.gt.0) then
         write(logmess,'(a,a15,a10,a10,a10)')'sink attribute:   ',
      *  attsnk,ctype_snk,clen_snk,cinter_snk
@@ -403,20 +408,31 @@ c
         call volume_element(itettyp(idx),xicvol,yicvol,zicvol,
      *     privol)
         value=value*privol
-        if(ctype_snk.eq.'REAL') then
-           ityp=2
-           sum=sum+value
-        elseif(ctype_snk.eq.'INT') then
-           ityp=1
-           sum=sum+value
-        else
-           xattsnk(idx)=value
+c       A scalar sink gets the sum below. It can be of type REAL or INT
+c       (a number of the mesh object) or VDOUBLE or VINT (an array of
+c       length 1); an array has room for the value of every cell only
+c       if its length is nelements.
+        sum=sum+value
+        if(.not.isscalar) then
+           if(ctype_snk(1:4).eq.'VINT') then
+              iattsnk(idx)=nint(value)
+           else
+              xattsnk(idx)=value
+           endif
         endif
-      ivalue=nint(sum)
       enddo
-      if(ctype_snk.eq.'REAL'.or.ctype_snk.eq.'INT') then
-        call cmo_set_attinfo(attsnk,cmosnk,ivalue,sum,cvalue,ityp,
-     *    ics)
+      if(isscalar) then
+        ivalue=nint(sum)
+        if(ctype_snk.eq.'REAL'.or.ctype_snk.eq.'INT') then
+          ityp=2
+          if(ctype_snk.eq.'INT') ityp=1
+          call cmo_set_attinfo(attsnk,cmosnk,ivalue,sum,cvalue,ityp,
+     *      ics)
+        elseif(ctype_snk(1:4).eq.'VINT') then
+          iattsnk(1)=ivalue
+        else
+          xattsnk(1)=sum
+        endif
       endif
       ierror = 0
       go to 9999
