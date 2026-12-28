@@ -99,6 +99,8 @@ the integer `ifile_no`. For instance, 5 will truncate all layers below the 5th s
 The real value `xthick` is mininum thickness allowed between layers. This allows upper surface elevations to be equal to lower surface
  elevation if the upper surface dips below lower surface. (default 0)
 
+Where a layer is pinched it still goes from a finite thickness to zero, within one element, and the surfaces meet at an angle there. To end thin layers in a wall instead, use [`condition / thin_units`](CONDITION.md#pinch_out) on the tet mesh.
+
 
 **`dpinch`** `dvalue` **dmin** `mvalue` These options are used along with buffers to help elements to follow the interface boundarys. These
  options differ from the simple **pinch** option and uses the beads_ona_ring algrithm to move points vertically after all the layers are stacked.

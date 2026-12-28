@@ -33,6 +33,7 @@ header_subtitle: Alphabetic listing of every command, with links to each command
 * [**`CMO`**](docs/commands/CMO2.md) (mesh object operations)
 * [**`COLORMAP`**](docs/commands/COLORMAP.md) (build adjacency map)
 * [**`COMPUTE`**](docs/commands/COMPUTE.md) (compute a new mesh attribute value)
+* [**`CONDITION`**](docs/commands/CONDITION.md) (make a model fit to mesh: nothing thinner than t_min)
 * [**`CONNECT`**](docs/commands/CONNECT1.md) (connect points into tetrahedral mesh)
 * [**`COORDSYS`**](docs/commands/COORDSY.md) (change coordinate system)
 * [**`COPYPTS`**](docs/commands/COPYPTS.md) (copy points into mesh object)

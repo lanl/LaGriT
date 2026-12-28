@@ -1,0 +1,50 @@
+test_condition -- condition / thin_units (Dec 2026)
+=======================================================================
+
+QUICK START
+
+  sh run_condition_tests.sh [path-to-lagrit]     17 decks, about 4 s
+  open summary.html
+
+WHAT IT TESTS
+
+  condition / thin_units / mo_out / mo_tet / t_min, distance
+            / [over, factor] / [prefer, unit [unit ...]]
+  cuts off what is thinner than distance in a tet mesh with units
+  (itetclr) and gives it to the units next to it.
+
+  co01 to co05   one thin layer: where it is cut, over, prefer, nothing
+                 to do, a layer that disappears
+  co06, co14     two layers on each other: the cuts go through both
+  co07           turned, and at UTM coordinates
+  co08           parent and child vertices
+  co09, co10     a quarter of the surface; small separate blocks
+  co11           the ERRORs
+  co12           the whole way, with extract / surfmesh and
+                 compute / plc_check
+  co13           mo_out is replaced; the units' numbers
+  co15           six folded units
+  co16           the example of the manual page: hextotet / 24
+  co17           a layer that pinches out in a stack of sheets
+  cases.txt says more about each.
+
+WHAT IS CHECKED (check_condition.py)
+
+  Every new mesh, with separate code: nothing lost, no tet inside out,
+  the outside and the model's vertices where they were, every face
+  between two units on an old surface or on a wall that was computed by
+  hand, each unit's volume by hand, imt1, itp1, and every number of the
+  report. co15's vertices, tets and volumes come from the prototype of
+  the command, a program of its own (Python with numpy, not in LaGriT).
+
+  When the suite was written, 34 mistakes were put into
+  src/thin_units_lg.f90 and src/condition_lg.f90 one at a time: 33 made
+  at least one case fail. (The other one: how far off the straight line
+  a vertex across a unit may be, aim.)
+
+FILES
+
+  condlib.py          layered tet models; volumes and faces of a mesh
+  make_condition.py   writes the models and the decks (work/)
+  check_condition.py  the checks, the pictures (logs/*.svg), summary.html
+  cases.txt           what each case does

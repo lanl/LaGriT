@@ -1,0 +1,18 @@
+# test_condition cases: name | what it does
+co01_wedge     | A layer that thins out to an edge. It is cut where it is 1.6 x t_min thick, at the place computed by hand; the thin part goes to the unit above, which touches it along more surface (its lower side is flat).
+co02_over      | The same with over 1.2 and over 2: the cut moves.
+co03_prefer    | The same with prefer: the unit below takes the thin part. A list of two: the first one takes it. A unit on the list that does not touch it, and one that is not in the model (a WARNING), change nothing.
+co04_nothing   | t_min smaller than everything: the same tets come out.
+co05_gone      | A layer that is thinner than t_min everywhere, of the same thickness all over: it is gone.
+co06_stack     | Two thin layers on each other; both end between the same grid lines, each cut goes through the other, and the pieces have the same outline.
+co07_tilted    | co01 turned by 30 and 40 degrees, and at UTM coordinates: the same volumes. No direction is special.
+co08_children  | co01 after settets, with parent and child vertices between the units: the same as co01.
+co09_quarter   | A thin layer whose upper side lies under one unit along nine tenths and another along one tenth: prefer does not give the small one more than its own strip.
+co10_island    | A small block of a unit, on its own inside another: smaller than a cube of side 2 x t_min, it goes to that one. A larger one stays.
+co11_errors    | Commands that must fail, each with its own message; LaGriT goes on, and a correct command after them works.
+co12_check     | The whole way: condition, extract / surfmesh, compute / plc_check / t_min. Two layers that thin out in different directions, so that their cuts cross: not fit to mesh before, fit after.
+co13_replace   | mo_out is there already and is replaced; it is the current mesh object after the command; mo_tet is not changed; the units keep their numbers (7, 40, 3).
+co14_carried   | A wedge with a layer on it that is too thin everywhere. The cut of the wedge goes on through that layer: below it unit 1 takes both (prefer, 1), beyond it the layer goes to the wedge's unit.
+co15_hills     | Six units in folds, four of them thin somewhere, in different directions; one has vertices inside. Too much to do by hand: the numbers come from the prototype of the command, a separate program. Three runs: plain, with prefer, and with a larger t_min.
+co16_manual    | The example of the manual page: sheets stacked, filled with hexes, each cut into 24 tets, which have vertices in the middle of the thin layer. The wall is still flat, and plc_check says the result is fit to mesh.
+co17_pinch_out | A layer of a stack that pinches out, from a finite thickness to zero. Stacked with pinch 0 it ends in an edge of 1.2 degrees; with a pinch distance the edge is one grid cell long, 32 degrees here, and still goes to zero; after condition the layer ends in a wall. Tets from prisms (hextotet / 3).

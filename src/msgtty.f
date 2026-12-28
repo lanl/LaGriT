@@ -1557,6 +1557,14 @@ C           compute : COMPUTE A NEW MESH ATTRIBUTE.
 C
             call compute(imsgout,xmsgout,cmsgout,msgtype,nwds,ierr2)
 C
+         elseif(idsb(1:lenidsb).eq.'condition') then
+C
+C           ************************************************************
+C           condition : MAKE A MODEL FIT TO MESH (THIN UNITS).
+C
+            call condition_lg(imsgout,xmsgout,cmsgout,msgtype,
+     *         nwds,ierr2)
+C
          elseif(idsb(1:lenidsb).eq.'crush_thin_tets') then
 C
 C           ************************************************************

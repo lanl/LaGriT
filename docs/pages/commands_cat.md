@@ -157,6 +157,8 @@ attribute values from nodes or elements )
 ## Optimize or customize the mesh:
 [BUBBLE](docs/commands/bubble.md) (extrude to 3d and extract bndry)
 
+[CONDITION](docs/commands/CONDITION.md) (make a model fit to mesh: nothing thinner than t_min)
+
 [CRUSH_THIN_TETS](docs/commands/crush_thin_tets.md) (reduce number of thin tets)
 
 [DEREFINE](docs/commands/DEREFINE.md) (merge nodes away)
