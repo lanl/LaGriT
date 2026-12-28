@@ -1,0 +1,25 @@
+######################################################################
+# ex01_plane_forms.lgi
+#
+# extract / plane: the same plane, x + y + z = 1.37, given in the four
+# ways: threepts, ptnorm, axes, abcd. All give the same surface, normals
+# along (1,1,1). In abcd the plane is a x + b y + c z + d = 0.
+# e: the plane with its normal turned around: the surface is turned too.
+# n: a plane that misses the mesh: a message and an empty mesh object.
+# Until Dec 2026 the normals pointed against the normal of the plane.
+######################################################################
+read / avs / j_hex.inp / mo
+resetpts / itp
+extract/plane/threepts/1.37 0. 0./0. 1.37 0./0. 0. 1.37/1,0,0/mo_a/mo
+dump / avs / ex01_a.inp / mo_a / 1 1 0 0
+extract/plane/ptnorm/1.37 0. 0./1. 1. 1./1,0,0/mo_b/mo
+dump / avs / ex01_b.inp / mo_b / 1 1 0 0
+extract/plane/axes/1.37 1.37 1.37/1,0,0/mo_c/mo
+dump / avs / ex01_c.inp / mo_c / 1 1 0 0
+extract/plane/abcd/1. 1. 1. -1.37/1,0,0/mo_d/mo
+dump / avs / ex01_d.inp / mo_d / 1 1 0 0
+extract/plane/ptnorm/1.37 0. 0./-1. -1. -1./1,0,0/mo_e/mo
+dump / avs / ex01_e.inp / mo_e / 1 1 0 0
+extract/plane/ptnorm/0. 0. 2./0. 0. 1./1,0,0/mo_n/mo
+cmo / status / mo_n / brief
+finish

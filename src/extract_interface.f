@@ -153,8 +153,6 @@ C
       pointer (ipidone, idone)
       integer idone(nplen)
 C
-      pointer (ipjtet2, jtet2)
-      integer jtet2(3,nplen)
       pointer(ipjalias, jalias(nplen))
  
       pointer(iplist,list)
@@ -206,18 +204,23 @@ C
       if(nsdtopo.eq.2.and.nen.eq.3.and.nef.eq.3) then
          nenout=nelmnen(ifelmlin)
          nefout=nelmnef(ifelmlin)
+         neeout=nelmnee(ifelmlin)
       elseif(nsdtopo.eq.2.and.nen.eq.4.and.nef.eq.4) then
          nenout=nelmnen(ifelmlin)
          nefout=nelmnef(ifelmlin)
+         neeout=nelmnee(ifelmlin)
       elseif(nsdtopo.eq.3.and.nen.eq.4.and.nef.eq.4) then
          nenout=nelmnen(ifelmtri)
          nefout=nelmnef(ifelmtri)
+         neeout=nelmnee(ifelmtri)
       elseif(nen.eq.8.and.nef.eq.6) then
          nenout=nelmnen(ifelmqud)
          nefout=nelmnef(ifelmqud)
+         neeout=nelmnee(ifelmqud)
       else
          nenout=nelmnen(ifelmhyb)
          nefout=nelmnef(ifelmhyb)
+         neeout=nelmnee(ifelmhyb)
       endif
 C
 C     if(ierror.eq.0) call cmo_release(cmoout,idelete)
@@ -228,6 +231,7 @@ C     if(ierror.eq.0) call cmo_release(cmoout,idelete)
       call cmo_set_info('ndimensions_geom',cmoout,3,1,1,ierror)
       call cmo_set_info('nodes_per_element',cmoout,nenout,1,1,ierror)
       call cmo_set_info('faces_per_element',cmoout,nefout,1,1,ierror)
+      call cmo_set_info('edges_per_element',cmoout,neeout,1,1,ierror)
 C
       call cmo_newlen(cmoout,ierror)
 C
@@ -331,7 +335,8 @@ C
                      itetoffa(ntetsn) = itoff
                      itoff = itoff + nelmnen(itettypa(ntetsn))
                      jtetoffa(ntetsn) = jtoff
-                     jtoff = jtoff + nelmnef(itettypa(ntetsn))
+C                    jtet has the same room for every cell of a mesh
+                     jtoff = jtoff + nefout
 		     do j1=1,ielmface0(i,itettyp(it))
                         iteta1(itetoffa(ntetsn)+j1) = jpnt1(j1)
 		     enddo
@@ -379,12 +384,11 @@ C
 C   Figure out the new jtet array.
 C
 C
-      length = 3*ntetsn
-      call mmgetblk('jtet2',isubname,ipjtet2,length,2,
-     *		       icscode)
+C   The arrays of the new mesh have moved (cmo_newlen, and a field may
+C   have been added): get them again, all that are used below.
 C
-C   Refresh some pointers
-C
+      call cmo_get_info('itettyp',cmoout,ipitettypa,ilen,ityp,ier)
+      call cmo_get_info('jtetoff',cmoout,ipjtetoffa,ilen,ityp,ier)
       call cmo_get_info('itp1',cmoout,ipitp1a,lenitp1a,icmotype,ierror)
       call cmo_get_info('itet',cmoout,ipiteta1,leniteta1,icmotype,
      *			ierror)
@@ -394,7 +398,6 @@ C
       do it=1,ntetsn
          do i=1,nelmnef(itettypa(it))
             jteta1(jtetoffa(it)+i) = -1
-            jtet2(i,it) = -1
          enddo
       enddo
 C
@@ -472,10 +475,10 @@ C
          do i=1,nelmnef(itettypa(it))
             index=jtetoffa(it)+i
             if(jteta1(index).gt.0.and.jteta1(index).lt.mbndry) then
-               jt=1+(jteta1(index)-1)/nelmnef(itettypa(it))
-               jf=jteta1(index)-nelmnef(itettypa(it))*(jt-1)
+               jt=1+(jteta1(index)-1)/nefout
+               jf=jteta1(index)-nefout*(jt-1)
                if(itetclra(it).ne.itetclra(jt)) then
-                  jteta1(index)=mbndry+nelmnef(itettypa(it))*(jt-1)+jf
+                  jteta1(index)=mbndry+nefout*(jt-1)+jf
                   jteta1(jtetoffa(jt)+jf)=mbndry+index
                endif
             endif

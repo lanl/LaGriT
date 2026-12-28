@@ -1,0 +1,33 @@
+######################################################################
+# ex13_interface_2d.lgi
+#
+# extract / intrface, intrfac2 and network of a square of quads, and one
+# of triangles, material 1 below y = 1/2 and 2 above. The result is lines:
+# a: around material 1, length 3; c: 1 where it meets 2, length 1;
+# n: the network, length 1. (This was right before.)
+######################################################################
+read / avs / s_quad.inp / mo_quad
+resetpts / itp
+settets / parents
+extract/intrface/1/1,0,0/mo_o/mo_quad
+dump / avs / ex13_a_quad.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrfac2/1/2/1,0,0/mo_o/mo_quad
+dump / avs / ex13_c_quad.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/network/1,0,0/mo_o/mo_quad
+dump / avs / ex13_n_quad.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+read / avs / s_tri.inp / mo_tri
+resetpts / itp
+settets / parents
+extract/intrface/1/1,0,0/mo_o/mo_tri
+dump / avs / ex13_a_tri.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrfac2/1/2/1,0,0/mo_o/mo_tri
+dump / avs / ex13_c_tri.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/network/1,0,0/mo_o/mo_tri
+dump / avs / ex13_n_tri.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+finish

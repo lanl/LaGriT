@@ -1,0 +1,117 @@
+######################################################################
+# ex09_interface.lgi
+#
+# extract / intrface and intrfac2 on all cell types, with the interface
+# z = 1/2 between materials 1 and 2 made of parent and child vertices.
+# a, b: all around material 1, or 2     c: 1 where it meets 2
+# d: 2 where it meets 1                 e: around both
+# f: both sides of the interface
+# The surface has the faces of the cells, with normals out of the material.
+# Until Dec 2026 LaGriT stopped or crashed for all but tets.
+######################################################################
+read / avs / s_hex.inp / mo_hex
+resetpts / itp
+settets / parents
+extract/intrface/1/1,0,0/mo_o/mo_hex
+dump / avs / ex09_a_hex.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrface/2/1,0,0/mo_o/mo_hex
+dump / avs / ex09_b_hex.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrfac2/1/2/1,0,0/mo_o/mo_hex
+dump / avs / ex09_c_hex.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrfac2/2/1/1,0,0/mo_o/mo_hex
+dump / avs / ex09_d_hex.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrface/-all-/1,0,0/mo_o/mo_hex
+dump / avs / ex09_e_hex.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrfac2/-all-/-all-/1,0,0/mo_o/mo_hex
+dump / avs / ex09_f_hex.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+read / avs / s_tet.inp / mo_tet
+resetpts / itp
+settets / parents
+extract/intrface/1/1,0,0/mo_o/mo_tet
+dump / avs / ex09_a_tet.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrface/2/1,0,0/mo_o/mo_tet
+dump / avs / ex09_b_tet.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrfac2/1/2/1,0,0/mo_o/mo_tet
+dump / avs / ex09_c_tet.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrfac2/2/1/1,0,0/mo_o/mo_tet
+dump / avs / ex09_d_tet.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrface/-all-/1,0,0/mo_o/mo_tet
+dump / avs / ex09_e_tet.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrfac2/-all-/-all-/1,0,0/mo_o/mo_tet
+dump / avs / ex09_f_tet.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+read / avs / s_prism.inp / mo_prism
+resetpts / itp
+settets / parents
+extract/intrface/1/1,0,0/mo_o/mo_prism
+dump / avs / ex09_a_prism.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrface/2/1,0,0/mo_o/mo_prism
+dump / avs / ex09_b_prism.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrfac2/1/2/1,0,0/mo_o/mo_prism
+dump / avs / ex09_c_prism.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrfac2/2/1/1,0,0/mo_o/mo_prism
+dump / avs / ex09_d_prism.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrface/-all-/1,0,0/mo_o/mo_prism
+dump / avs / ex09_e_prism.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrfac2/-all-/-all-/1,0,0/mo_o/mo_prism
+dump / avs / ex09_f_prism.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+read / avs / s_pyr.inp / mo_pyr
+resetpts / itp
+settets / parents
+extract/intrface/1/1,0,0/mo_o/mo_pyr
+dump / avs / ex09_a_pyr.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrface/2/1,0,0/mo_o/mo_pyr
+dump / avs / ex09_b_pyr.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrfac2/1/2/1,0,0/mo_o/mo_pyr
+dump / avs / ex09_c_pyr.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrfac2/2/1/1,0,0/mo_o/mo_pyr
+dump / avs / ex09_d_pyr.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrface/-all-/1,0,0/mo_o/mo_pyr
+dump / avs / ex09_e_pyr.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrfac2/-all-/-all-/1,0,0/mo_o/mo_pyr
+dump / avs / ex09_f_pyr.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+read / avs / s_mix.inp / mo_mix
+resetpts / itp
+settets / parents
+extract/intrface/1/1,0,0/mo_o/mo_mix
+dump / avs / ex09_a_mix.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrface/2/1,0,0/mo_o/mo_mix
+dump / avs / ex09_b_mix.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrfac2/1/2/1,0,0/mo_o/mo_mix
+dump / avs / ex09_c_mix.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrfac2/2/1/1,0,0/mo_o/mo_mix
+dump / avs / ex09_d_mix.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrface/-all-/1,0,0/mo_o/mo_mix
+dump / avs / ex09_e_mix.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+extract/intrfac2/-all-/-all-/1,0,0/mo_o/mo_mix
+dump / avs / ex09_f_mix.inp / mo_o / 1 1 0 0
+cmo / delete / mo_o
+finish

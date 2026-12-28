@@ -1,0 +1,34 @@
+######################################################################
+# ex11_errors.lgi
+#
+# Commands that extract refuses with a message, making no mesh object:
+# an attribute with 3 numbers per vertex (until Dec 2026 only the last was
+# used), one of the cells, one that does not exist, a surface as input, and
+# the same name for input and output.
+# A vector can be used by way of math: here vmag, its length, at x = 1/2.
+######################################################################
+read / avs / s_tet.inp / mo
+resetpts / itp
+cmo / addatt / mo / va / VDOUBLE / scalar / nnodes
+cmo / addatt / mo / vb / VDOUBLE / scalar / nnodes
+cmo / addatt / mo / vc / VDOUBLE / scalar / nnodes
+math / multiply / mo / va / 1,0,0 / mo / xic / 3.
+math / multiply / mo / vb / 1,0,0 / mo / xic / 4.
+cmo / addatt / mo / vector / vec / va vb vc
+extract / isosurf / vec / 2.5 / 1,0,0 / mo_o / mo
+extract / isosurf / itetclr / 1.5 / 1,0,0 / mo_o / mo
+extract / isosurf / nothere / 1.5 / 1,0,0 / mo_o / mo
+extract / plane / ptnorm / 0. 0. .3 / 0. 0. 1. / 1,0,0 / mo / mo
+extract / plane / ptnorm / 0. 0. .3 / 0. 0. 1. / 1,0,0 / mo_p / mo
+extract / plane / ptnorm / .5 0. 0. / 1. 0. 0. / 1,0,0 / mo_o / mo_p
+cmo / addatt / mo / vmag / VDOUBLE / scalar / nnodes
+math / multiply / mo / va / 1,0,0 / mo / va / mo / va
+math / multiply / mo / vb / 1,0,0 / mo / vb / mo / vb
+math / multiply / mo / vc / 1,0,0 / mo / vc / mo / vc
+math / add / mo / vmag / 1,0,0 / mo / va / mo / vb
+math / add / mo / vmag / 1,0,0 / mo / vmag / mo / vc
+math / power / mo / vmag / 1,0,0 / mo / vmag / 0.5
+extract / isosurf / vmag / 2.5 / 1,0,0 / mo_v / mo
+cmo / DELATT / mo_v / vec
+dump / avs / ex11_v.inp / mo_v / 1 1 0 0
+finish

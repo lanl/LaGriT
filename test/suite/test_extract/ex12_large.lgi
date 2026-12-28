@@ -1,0 +1,12 @@
+######################################################################
+# ex12_large.lgi
+#
+# extract / plane that makes 160,801 vertices and 160,000 quads. Less than
+# 2 seconds; until Dec 2026, when every vertex was compared with all others,
+# half a minute. The deck fails after 20 seconds.
+######################################################################
+cmo / create / mo / / / hex
+createpts/brick/xyz/401,401,3/0. 0. 0./1. 1. 1./1 1 1
+extract/plane/ptnorm/0. 0. .47/0. 0. 1./1,0,0/mo_a/mo
+dump / avs / ex12_a.inp / mo_a / 1 1 0 0
+finish

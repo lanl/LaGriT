@@ -1,0 +1,32 @@
+######################################################################
+# ex02_plane_hex.lgi
+#
+# extract / plane of a cube of hexes.
+# a: z = 0.3, between vertices;
+# b: z = 0.5, through some vertices of the moved mesh;
+# c: x + y + z = 1.5;
+# d: x - 2 y + z / 2 = 0.1;
+# e: x = 0, a side of the cube;
+# f: straight mesh, z = 0.5: faces of cells, and the material interface.
+# The area must be that of the plane inside the cube, with no holes, and
+# the normals along the normal of the plane.
+# Until Dec 2026: holes and overlaps when a plane went through vertices;
+# normals the other way.
+######################################################################
+read / avs / j_hex.inp / mo
+resetpts / itp
+extract/plane/ptnorm/0. 0. .3/0. 0. 1./1,0,0/mo_a/mo
+dump / avs / ex02_a.inp / mo_a / 1 1 0 0
+extract/plane/ptnorm/0. 0. .5/0. 0. 1./1,0,0/mo_b/mo
+dump / avs / ex02_b.inp / mo_b / 1 1 0 0
+extract/plane/ptnorm/.5 .5 .5/1. 1. 1./1,0,0/mo_c/mo
+dump / avs / ex02_c.inp / mo_c / 1 1 0 0
+extract/plane/ptnorm/.1 0. 0./1. -2. .5/1,0,0/mo_d/mo
+dump / avs / ex02_d.inp / mo_d / 1 1 0 0
+extract/plane/ptnorm/0. 0. 0./1. 0. 0./1,0,0/mo_e/mo
+dump / avs / ex02_e.inp / mo_e / 1 1 0 0
+read / avs / s_hex.inp / mo2
+resetpts / itp
+extract/plane/ptnorm/.5 0. .5/0. 0. 1./1,0,0/mo_f/mo2
+dump / avs / ex02_f.inp / mo_f / 1 1 0 0
+finish

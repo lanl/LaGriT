@@ -76,13 +76,13 @@ C
       character*32 isubname, fieldname, crank, ctype,
      *    clen,cinter,cpers,cio
       integer index,ierror_return,lnam,icharlnf,ier,lin,itin,
-     *  nnodes,i,npoints,ntets,l,irank,ierr1
+     *  nnodes,i,npoints,ntets,irank,ierr1
       real*8 value
 
 C
       ierr1 = 0
 C
-C   Get the existing cmo
+C   The attribute
 C
 C   the partition of the temporary arrays (the name was never set)
       isubname='extract_iso'
@@ -90,56 +90,49 @@ C   the partition of the temporary arrays (the name was never set)
       call cmo_get_attparam(fieldname,cmoin,index,ctype,crank,
      *    clen,cinter,cpers,cio,ierror_return)
  
-C   Check whether this is an integr field.  If so, make a dummy real*8
-C   field with the same values to pass on to isosurface.
- 
-      if( (ctype(1:4).eq.'VINT') .or. (ctype(1:4).eq.'VINT') ) then
- 
-C         integer type; make a real field to pass to isosurface.
- 
-          call cmo_get_info(fieldname(1:lnam),cmoin,ipifield,lin,itin,
-     *                      ier)
-         if(ier.ne.0) go to 9998
+C   The surface needs one number at every vertex. (Until Dec 2026 a
+C   vector was accepted, but only its last component was used, and an
+C   attribute of the cells was read as if it had a value per vertex.)
+C
+      if(ierror_return.ne.0) then
+         ierr1 = 1
+         logmess='ERROR extract/isosurf: no attribute '//
+     *      fieldname(1:lnam)
+         call writloga('default',0,logmess,0,ier)
+         goto 9999
+      endif
+      irank=0
+      call cmo_get_info(crank,cmoin,irank,lin,itin,ier)
+      if(irank.ne.1.or.clen.ne.'nnodes'.or.
+     *   (ctype(1:4).ne.'VINT'.and.ctype(1:7).ne.'VDOUBLE')) then
+         ierr1 = 1
+         logmess='ERROR extract/isosurf: '//fieldname(1:lnam)//
+     *      ' must have one number at each vertex'
+         call writloga('default',0,logmess,0,ier)
+         logmess='  (not a vector or tensor, not text,'//
+     *      ' not an attribute of the cells)'
+         call writloga('default',0,logmess,0,ier)
+         goto 9999
+      endif
+C
+C   An integer field is copied to a real one.
+C
+      if(ctype(1:4).eq.'VINT') then
+         call cmo_get_info(fieldname(1:lnam),cmoin,ipifield,lin,itin,
+     *                     ier)
          call cmo_get_info('nnodes',cmoin,nnodes,lin,itin,ier)
          call mmgetblk('sum',isubname,ipsum,nnodes,2,ier)
          do i=1,nnodes
-           sum(i) = 1.0*ifield(i)
+           sum(i) = 1.0d0*ifield(i)
          enddo
          call isosurface(ipsum,value,npoints,ntets,cmoin,cmoout,ierr1)
          call mmrelprt (isubname,ier)
-         go to 9999
       else
          call cmo_get_info(fieldname(1:lnam),cmoin,ipfield,lin,itin,
      *                     ier)
-         if(ier.ne.0) go to 9998
-         if(crank(1:6).eq.'vector') then
-C  gather magnitude for isosurface calculation
-            call cmo_get_info('nnodes',cmoin,nnodes,lin,itin,ier)
-            call mmgetblk('sum',isubname,ipsum,nnodes,2,ier)
-            call cmo_get_info(crank,cmoin,irank,lin,itin,ier)
-             do i=1,nnodes
-               sum (i)=0.
-               do l=1,irank
-                 sum(i)=(field((i-1)*irank+l))**2
-               enddo
-                 sum(i)=sqrt(sum(i))
-             enddo
-            call isosurface(ipsum,value,npoints,ntets,cmoin,cmoout,
-     *                      ierr1)
-            call mmrelprt (isubname,ier)
-            go to 9999
-         else
-C  must have rank 1
-            call isosurface(ipfield,value,npoints,ntets,cmoin,cmoout,
-     *                      ierr1)
-            go to 9999
-         endif
+         call isosurface(ipfield,value,npoints,ntets,cmoin,cmoout,
+     *                   ierr1)
       endif
- 9998 ierr1 = 1
-      write(logmess,'(a,a)')
-     *     'Invalid field name for isosurface:  ',fieldname
-       call writloga('default',0,logmess,0,ierr1)
-      goto 9999
 C
 C
  9999 continue
