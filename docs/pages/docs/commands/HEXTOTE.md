@@ -60,6 +60,10 @@ Each option needs the matching cell type: 2 and 4 quad, 3, 14 and 18 prism, 4 py
 *`cmo_snk / cmo_src`* : are the mesh_object names. cmo_src is the
 original grid. cmo_snk is the name for the new tet or triangle grid.
 
+**Option 5.** There are two ways to cut a hex into 5 tets. LaGriT chooses one for each hex so that the tets of neighboring hexes match across the face they share, however the hexes number their vertices, and in every separate piece of the mesh. Only one kind of mesh has no such choice: an odd number of hexes in a closed ring around a hole. Then a WARNING tells the number of faces across which the tets do not match; use option 24 for such a mesh.
+
+**Option 6** cuts every hex the same way, by its own vertex numbering. The tets of neighbors match when all hexes number their vertices the same way, as **createpts / brick** makes them. For other hex meshes use option 5 or 24.
+
 **`rmvolume`** : keyword is optional and will assign
 hextotet_remove_volume and hextotet_remove_duplicates to 'yes'. This
 will enable hextotet to use its own algorithm for removing elements with
@@ -105,7 +109,7 @@ resetpts itp
 hextotet / 5 / motet / mohex / 
  </pre>
  
-*CAUTION If mesh is multi-material this can add signifigant time to the hextotet routine!* This example shows a good practice which will avoid this issue. The attributes *`imtsav`* and *`itetsav`* are created and values copied before setting the mesh materials in itetclr and imt to 1. The command **resetpts/itp** will reset boundary and interface accordingly. This mesh mohex has each hex element converted into 5 tets each. The number of nodes will not change.
+The attributes *`imtsav`* and *`itetsav`* are created and values copied before setting the mesh materials in itetclr and imt to 1. The command **resetpts/itp** will reset boundary and interface accordingly. This mesh mohex has each hex element converted into 5 tets each. The number of nodes will not change.
 
 
 

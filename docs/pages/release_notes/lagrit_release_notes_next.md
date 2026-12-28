@@ -217,6 +217,18 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   ROOT_negative.vtu is not written, and one an earlier run left is
   removed.
 
+- **hextotet / 5** (and grid2grid / hextotet5): every hex is now visited
+  once; 64,000 hexes took 10 s and take 0.3 s, 1,000,000 take 6 s
+  (before, not done after 9 minutes). The tets of neighboring hexes now
+  match for any vertex numbering of the hexes, and in every separate
+  piece of the mesh; before, two separate blocks or hexes numbered in
+  different ways gave tets that did not match or did not fill the mesh.
+  With rmvolume the distance for two faces to count as the same is 1e-6
+  of the longest edge, as for its vertices. A WARNING where 5 tets
+  cannot match (an odd ring of hexes around a hole). For an ordinary
+  brick mesh the tets are the same as before. test_hextotet has 4 new
+  decks.
+
 - **extract / surfmesh of a 2D mesh in the x-z or y-z plane** (GitHub
   #4) set z to 0 on the boundary lines; all three coordinates are now
   copied. New suite test_extract_surfmesh.
@@ -557,5 +569,6 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-01 | | cv_dual: tets flat to round-off pass the mesh check (sign in double-double), an interior flat tet on a circle passes as a tie, and a tet face normal comes from the face order (Delaunay check); suite cases round_off, flat_tie, sliver_pair |
 | 2026-12-27 | | docs: REFINE Examples, six complete input files; REFINE, how to keep a refined mesh Delaunay; suite test_refine_examples |
 | 2026-12-26 | | refine: 18 bugs (wrong or overlapping cells, psets with edge and face, itp1, crashes on triangles), aspect / lambda / cel on triangles, a "did nothing" message; suite test_refine |
+| 2026-12-28 | | hextotet / 5: 1,000,000 hexes in 6 s (before, not done after 9 minutes); tets match in separate pieces and for any vertex numbering |
 | 2026-12-26 | | refine / edge on triangles: a triangle cut more than once, the pieces found by their vertices, not by position; test_refine uneven_tri_edge |
 | 2026-12-27 | | docs: COMPUTE, where the examples are in the test suite, links to definitions of the medial axis and the PLC |

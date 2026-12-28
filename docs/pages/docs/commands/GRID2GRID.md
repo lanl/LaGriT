@@ -37,8 +37,8 @@ must be specified.
 *  **prismtotet3**   prism to 3 tets, no new points.  
 *  **quadtotri4**   quad to 4 triangles, with one new point.  
 *  **pyrtotet4**   pyramid to 4 tets, with one new point.  
-*  **hextotet5**   hex to 5 tets, no new points.  
-*  **hextotet6**   hex to 6 tets, no new points.  
+*  **hextotet5**   hex to 5 tets, no new points. The tets of neighboring hexes match across their faces (see [hextotet](HEXTOTE.md), option 5).  
+*  **hextotet6**   hex to 6 tets, no new points. For hexes that all number their vertices the same way, such as a brick.  
 *  **prismtotet14**   prism to 14 tets, four new points (1 + 3 faces).  
 *  **prismtotet18**   prism to 18 tets, six new points (1 + 5 faces).  
 *  **hextotet24**   hex to 24 tets, seven new points (1 + 6 faces).  

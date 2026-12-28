@@ -533,8 +533,11 @@ def main(work, logdir):
             res["same"].append((a, b, ok))
             if not ok:
                 res["fails"].append("%s and %s differ" % (a, b))
+        # LaGriT repeats the deck in its output, comments too: a message
+        # must be found outside the comments
+        said = "\n".join(l for l in text.split("\n") if not l.lstrip().startswith("#"))
         for t in h["refused"]:
-            ok = t in text
+            ok = t in said
             res["refused"].append((t, ok))
             if not ok:
                 res["fails"].append('no "%s"' % t)
@@ -611,7 +614,7 @@ then each split coloured by material, with one source cell's new cells pulled ap
                 '<span class="%s">%s</span> %s and %s identical' % ("PASS" if ok else "FAIL", "same" if ok else "DIFFER", E(a), E(b))
                 for a, b, ok in r["same"]))
         if r["refused"]:
-            o.append("<p>Refused, with the message:<br>%s</p>" % "<br>".join(
+            o.append("<p>Messages LaGriT must give:<br>%s</p>" % "<br>".join(
                 '<span class="%s">%s</span> <code>%s</code>' % ("PASS" if ok else "FAIL", "found" if ok else "MISSING", E(t))
                 for t, ok in r["refused"]))
         for f in r["fails"]:

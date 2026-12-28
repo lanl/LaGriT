@@ -1,0 +1,22 @@
+#####################################################################
+# ht13_rmvolume.lgi
+#
+# Option 5 with rmvolume: the vertices where two blocks touch are
+# merged, and the tets match across the faces that become shared. Cells
+# of 1e-6 (before Dec 2026 the distance for faces to count as the same
+# was as large as such a cell), and the turned hexes.
+#
+# split : ht13_joined.inp hex_joined.inp 5
+# split : ht13_tiny.inp hex_tiny.inp 5
+# split : ht13_turned.inp hex_turned.inp 5
+#####################################################################
+read / avs / hex_unmerged.inp / mh_ht13_joined
+hextotet / 5 / mt_ht13_joined / mh_ht13_joined / rmvolume
+dump / avs / ht13_joined.inp / mt_ht13_joined
+read / avs / hex_tiny.inp / mh_ht13_tiny
+hextotet / 5 / mt_ht13_tiny / mh_ht13_tiny / rmvolume
+dump / avs / ht13_tiny.inp / mt_ht13_tiny
+read / avs / hex_turned.inp / mh_ht13_turned
+hextotet / 5 / mt_ht13_turned / mh_ht13_turned / rmvolume
+dump / avs / ht13_turned.inp / mt_ht13_turned
+finish

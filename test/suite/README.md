@@ -121,7 +121,7 @@ pull request).
 | `test_dump_coord` | `dump / coord` and `dump / fehm`: the .fehmn coor and elem lists for triangles, quads (GitHub #289), tets, hexes and prisms (a WARNING, no elem list), against the same mesh from `dump / avs` and by orientation | 1 s |
 | `test_dump_vtu` | `dump / vtu`, the files for ParaView, binary and ascii: every cell type, a hybrid mesh, vertices alone, integer, real and vector attributes, UTM coordinates, the options and errors; compared with the same mesh from `dump / avs`, and every cell's volume positive in VTK's order | 1 s |
 | `test_read_vtu` | `read / vtu`: every mesh of `test_dump_vtu` written, read and written again, the same byte for byte; files VTK itself wrote in every encoding and number type; voxels; meshes clipped with old and new VTK; damaged files | 2 s |
-| `test_hextotet` | `hextotet` and `grid2grid`: every option on hex, prism, quad and pyramid meshes (issue #214), defaults, and options that do not fit the cells refused | 1 s |
+| `test_hextotet` | `hextotet` and `grid2grid`: every option on hex, prism, quad and pyramid meshes (issue #214), option 5 on separate, turned and ring-shaped pieces, defaults, and options that do not fit the cells refused | 1 s |
 | `test_set_logic` | `eltset` and `pset` union / inter / not with 1 to 4 sets, every member against the definitions | 1 s |
 | `test_cmo_commands` | cmo / delatt and DELATT with -all-, cmo / status of a deleted mesh object, math with imt, setatt with a word for a number (GitHub #163, #108, #159, #31, #55) | 1 s |
 | `test_edge_lengths` | `cmo / addatt` edge_lengths_min / max / mean against an independent computation | 1 s |

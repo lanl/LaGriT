@@ -3,7 +3,7 @@ test_hextotet -- the commands hextotet and grid2grid (Oct 2026)
 
 QUICK START
 
-  sh run_hextotet_tests.sh [path-to-lagrit]     9 decks, under 1 s
+  sh run_hextotet_tests.sh [path-to-lagrit]     13 decks, under 1 s
   open summary.html
 
 WHAT IS TESTED
@@ -43,6 +43,15 @@ THE DECKS
                      hexes; 24, 5 on prisms; an unknown grid2grid name):
                      refused with a message, LaGriT carries on, and a
                      valid split after them still works
+  ht10_hex_turned    3x3x3 hexes, each with its vertex numbering turned
+                     at random: 5 and 24 must conform
+  ht11_hex_pieces    option 5 on two separate blocks, and on two that
+                     touch with vertices of their own
+  ht12_hex_rings     option 5 on 3 hexes around an edge and on a ring of
+                     8 around a hole; a ring of 7, where no 5-tet split
+                     fits: a WARNING, and 24 works
+  ht13_rmvolume      option 5 / rmvolume: two blocks joined where they
+                     touch, cells of 1e-6, the turned hexes
 
   Header lines at the top of each deck say what to check:
     # split   : OUT.inp SRC.inp N   OUT must be SRC split by option N
