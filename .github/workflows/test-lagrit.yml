@@ -5,6 +5,7 @@ name: LaGriT build and test
 # and runs the test suite in test/suite (see test/suite/README.md), which
 # also runs every test/level01 test. The result pages of each run, and the
 # lagrit it built, can be downloaded from the run's Summary page (Artifacts).
+# macOS runs on master, after a merge, and by hand; not on pull requests.
 #
 # Which suites (test/suite/ci_run.sh): on a push to master, all. On a pull
 # request, the ones named in its description, in a line such as
@@ -51,13 +52,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { label: linux-gcc13, os: ubuntu-24.04, gcc: 13 }
-          # gcc14 also turns on the C++ library's bounds checks
-          # (_GLIBCXX_ASSERTIONS): an out-of-range std::vector index aborts
-          # instead of silently reading or writing memory
-          - { label: linux-gcc14, os: ubuntu-24.04, gcc: 14, cxxflags: -D_GLIBCXX_ASSERTIONS }
-          - { label: macos,       os: macos-15 }
+        # A pull request runs on Linux only: GitHub is short of Macs (Dec
+        # 2026, perhaps until Feb 2027), and drops a job that has waited 15
+        # minutes for one. macOS runs after the merge, on master, and by
+        # hand. To have it on pull requests again: delete the first list
+        # and the condition before it.
+        #
+        # gcc14 also turns on the C++ library's bounds checks
+        # (_GLIBCXX_ASSERTIONS): an out-of-range std::vector index aborts
+        # instead of silently reading or writing memory
+        include: >-
+          ${{ fromJSON(github.event_name == 'pull_request' && '[
+          {"label": "linux-gcc13", "os": "ubuntu-24.04", "gcc": 13},
+          {"label": "linux-gcc14", "os": "ubuntu-24.04", "gcc": 14, "cxxflags": "-D_GLIBCXX_ASSERTIONS"}
+          ]' || '[
+          {"label": "linux-gcc13", "os": "ubuntu-24.04", "gcc": 13},
+          {"label": "linux-gcc14", "os": "ubuntu-24.04", "gcc": 14, "cxxflags": "-D_GLIBCXX_ASSERTIONS"},
+          {"label": "macos", "os": "macos-15"}
+          ]') }}
 
     steps:
       - uses: actions/checkout@v5
