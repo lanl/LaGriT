@@ -8,6 +8,14 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
 ### New capabilities
 
+- **compute / plc_check / ... / t_min, distance:** is anything in the surface
+  thinner, closer or shorter than this distance? Patches and feature lines
+  that do not touch must be that far apart; those that touch may be closer
+  only near where they touch, and must open at 15 degrees or more; feature
+  lines must be that long. It prints the worst places with their materials,
+  gaps and areas, and `Fit to mesh.` or `NOT fit to mesh.`; `thin, mo_thin`
+  keeps the points for ParaView. See [COMPUTE](../docs/commands/COMPUTE.md).
+
 - **compute / plc_check:** checks a surface of triangles with a material
   on each side before meshing from it: triangles of zero area or there
   twice, separate vertices at the same place, open edges and which
@@ -555,6 +563,8 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-11-29 | | GitHub checks: the Linux jobs drop the runner's packages.microsoft.com apt source before apt-get update (it failed a job with 403 on Nov 26) |
 | 2026-11-26 | | icharlnf, icharln: no read past the end of a word that fills its length (valgrind) |
 | 2026-11-24 | | exclude: refused when the excluded materials do not surround the model (exclude_force); pieces of the faces shared with them, each closed |
+| 2026-12-28 | | docs: COMPUTE, links to every command and back to the top, a heading and a line between them |
+| 2026-12-28 | | compute / plc_check / t_min, thin: places thinner, closer or shorter than a distance; suite cases pc13, pc14 |
 | 2026-12-26 | | compute / plc_check: closed, materials, geometry; patches, feature lines, corners; suite test_plc_check |
 | 2026-12-26 | #401 | compute / cv_check: the control volumes against the input surface, conformity and volumes; bad_faces; suite test_cv_check |
 | 2026-11-23 | #349 | compute / medial_axis: the medial axis and thickness of a surface; suite test_medial_axis |

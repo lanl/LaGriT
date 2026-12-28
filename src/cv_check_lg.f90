@@ -60,7 +60,8 @@ module cv_check_lg
    use plc_surface_lg, only: surface_t, root, number_roots
    implicit none
    private
-   public :: tree_t, tree_make, tree_near, tree_free, feature_size, grade
+   public :: tree_t, tree_make, tree_near, tree_free, tree_box2, &
+             rows_t, rows_make, feature_size, grade
 
    ! a feature line: a turn of more than this (degrees); a corner of
    ! the medial axis wider than ma_alpha is no thickness
@@ -189,7 +190,7 @@ contains
       best = dmax*dmax
       top = 1
       stack(1) = 1
-      sd(1) = boxd2(1)
+      sd(1) = tree_box2(t, 1_8, p)
       do while (top > 0)
          node = stack(top)
          d1 = sd(top)
@@ -213,8 +214,8 @@ contains
             end if
             cycle
          end if
-         d1 = boxd2(k)
-         d2 = boxd2(k + 1)
+         d1 = tree_box2(t, k, p)
+         d2 = tree_box2(t, k + 1, p)
          ! the farther one first on the stack, the nearer on top
          if (d1 <= d2) then
             stack(top + 1) = k + 1
@@ -230,23 +231,22 @@ contains
          top = top + 2
       end do
       if (it > 0) d = sqrt(best)
-
-   contains
-
-      ! squared distance from p to node n's box
-      pure real*8 function boxd2(n)
-         integer, intent(in) :: n
-         real*8 :: e
-         integer :: j
-         boxd2 = 0.0d0
-         do j = 1, 3
-            e = max(0.0d0, t%sbox(1, j, n) - p(j), &
-                    p(j) - t%sbox(2, j, n))
-            boxd2 = boxd2 + e*e
-         end do
-      end function boxd2
-
    end subroutine tree_near
+
+   ! The squared distance from p to the box of the tree's node n (0
+   ! inside it).
+   pure real*8 function tree_box2(t, n, p)
+      type(tree_t), intent(in) :: t
+      integer, intent(in) :: n
+      real*8, intent(in) :: p(3)
+      real*8 :: e
+      integer :: j
+      tree_box2 = 0.0d0
+      do j = 1, 3
+         e = max(0.0d0, t%sbox(1, j, n) - p(j), p(j) - t%sbox(2, j, n))
+         tree_box2 = tree_box2 + e*e
+      end do
+   end function tree_box2
 
    ! The feature edges (s%edge) joined at the vertices that have exactly
    ! two of them are a chain: chain(n) of feature edge n, of nchain.

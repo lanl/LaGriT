@@ -3,6 +3,8 @@ title: COMPUTE
 tags: compute, signed_distance_field, distance_field, medial_axis, cv_check, plc_check
 ---
 
+<a name="top" style="scroll-margin-top: 90px;"></a>
+
 # COMPUTE
 
 ----------------------
@@ -12,24 +14,43 @@ This command contains modules that compute various attributes and functions base
 being added to the mesh objects. The action of the command will be controlled by the keyword in the second argument position.  
 
 
+Jump to a command:
+
+| keyword | what it computes | |
+|---|---|---|
+| [`distance_field`](#distance_field) | the distance from every vertex to a mesh object | [example](#distance_field_example) |
+| [`signed_distance_field`](#signed_distance_field) | the same to a surface, positive above it and negative below | |
+| [`linear_transform`](#linear_transform) | an attribute of a surface carried into a 3D mesh | |
+| [`medial_axis`](#medial_axis) | the medial axis of a surface, and the thickness | [example](#medial_axis_example) |
+| [`cv_check`](#cv_check) | how well control volumes follow the surface they were made for | [example](#cv_check_example) |
+| [`plc_check`](#plc_check) | whether a surface is fit to mesh from; its patches, lines and corners | [example](#plc_check_example) |
+
 ## SYNTAX
 
 <pre>
-<b>compute/distance_field</b>/mo_sink/mo_source/distance_field_attribute/[vertex|facet]
+<b><a href="#distance_field">compute/distance_field</a></b>/mo_sink/mo_source/distance_field_attribute/[vertex|facet]
  
-<b>compute/signed_distance_field</b>/mo_sink/mo_source/distance_field_attribute
+<b><a href="#signed_distance_field">compute/signed_distance_field</a></b>/mo_sink/mo_source/distance_field_attribute
   
-<b>compute/linear_transform</b>/mo_main/mo_surface/[direction/att_name]
+<b><a href="#linear_transform">compute/linear_transform</a></b>/mo_main/mo_surface/[direction/att_name]
 
-<b>compute/medial_axis</b>/mo_axis/mo_surface/[in|out|both]/[alpha_sharp]/[rmax]
+<b><a href="#medial_axis">compute/medial_axis</a></b>/mo_axis/mo_surface/[in|out|both]/[alpha_sharp]/[rmax]
 
-<b>compute/cv_check</b>/mo_mesh/mo_plc/[<b>exclude</b>, imt_id_ghost [imt_id_ghost ...]]/[<b>bad_faces</b>, mo_bad [, threshold]]
+<b><a href="#cv_check">compute/cv_check</a></b>/mo_mesh/mo_plc/[<b>exclude</b>, imt_id_ghost [imt_id_ghost ...]]/
+                 [<b>bad_faces</b>, mo_bad [, threshold]]
 
-<b>compute/plc_check</b>/mo_plc/[<b>lines</b>, mo_lines]/[<b>corners</b>, mo_corners]/[<b>patch</b>, patch_name]/[<b>sharp_angle</b>, angle]
+<b><a href="#plc_check">compute/plc_check</a></b>/mo_plc/[<b>lines</b>, mo_lines]/[<b>corners</b>, mo_corners]/
+                  [<b>patch</b>, patch_name]/[<b>sharp_angle</b>, angle]/[<b>t_min</b>, distance]/[<b>thin</b>, mo_thin]
 </pre>
 
 
  
+<a name="distance_field" style="scroll-margin-top: 90px;"></a>
+
+<hr style="border: 0; border-top: 4px solid #32383e; margin: 40px 0 24px 0;">
+
+## compute / distance_field
+
 **`distance_field`** is the keyword for distance field calculation. Determine
   the minimum distance from mo_source (its vertices, or with `facet`
   its cells) to every vertex in mo_sink and place the result in the
@@ -59,6 +80,14 @@ being added to the mesh objects. The action of the command will be controlled by
   surface.
 
 
+[Example](#distance_field_example) &nbsp;|&nbsp; [Return to the top](#top)
+
+<a name="signed_distance_field" style="scroll-margin-top: 90px;"></a>
+
+<hr style="border: 0; border-top: 4px solid #32383e; margin: 40px 0 24px 0;">
+
+## compute / signed_distance_field
+
 **`signed_distance_field`** is the keyword for signed distance field
   calculation. Determine the minimum distance
   from any vertex in mo_source to every vertex in mo_sink and place the
@@ -72,6 +101,14 @@ positive, 'above' distance is in the     direction of the surface normal vect
 surface. If the surface is not a closed     volume, then the assumptions described in the
   [surface](SURFACE.md) command are used to determine what is above and what is below the surface.
  
+
+[Return to the top](#top)
+
+<a name="linear_transform" style="scroll-margin-top: 90px;"></a>
+
+<hr style="border: 0; border-top: 4px solid #32383e; margin: 40px 0 24px 0;">
+
+## compute / linear_transform
 
 **`linear_transform`** is the keyword for an extrapolation from an attribute
   value in a surface onto every vertex of a 3D mesh. (Its old name,
@@ -112,6 +149,14 @@ and the surface - values from the surface are extrapolated "downward" into the m
   each vertex. The attribute chosen must already exist in both the
   surface and main meshes.
  
+[Return to the top](#top)
+
+<a name="medial_axis" style="scroll-margin-top: 90px;"></a>
+
+<hr style="border: 0; border-top: 4px solid #32383e; margin: 40px 0 24px 0;">
+
+## compute / medial_axis
+
 **`medial_axis`** is the keyword for the
   [medial axis](https://en.wikipedia.org/wiki/Medial_axis) of a surface and
   its thickness. At every vertex P of `mo_surface` (a line mesh in a
@@ -209,7 +254,15 @@ everywhere on a background mesh; the medial axis is where that field
 has a ridge. `medial_axis` finds those points directly from the
 surface and gives the thickness at every surface vertex.
 
-  **`cv_check`** is the keyword for checking the control volumes of a tet
+[Example](#medial_axis_example) &nbsp;|&nbsp; [Return to the top](#top)
+
+<a name="cv_check" style="scroll-margin-top: 90px;"></a>
+
+<hr style="border: 0; border-top: 4px solid #32383e; margin: 40px 0 24px 0;">
+
+## compute / cv_check
+
+**`cv_check`** is the keyword for checking the control volumes of a tet
   mesh against the surface they were made for. A mesh for a finite
   volume code can honor its input surface with the faces of its Voronoi
   control volumes (a conforming Voronoi mesh); `cv_check` measures how
@@ -288,10 +341,18 @@ it. A ridge that the mesh cuts off shows in the volumes.
 face is bad and `mo_bad` is empty). The current mesh object stays
 current.
 
-`cv_check` runs the same code as `dump / control_volume`: its lines come
+**Good to know.** The check runs the same code as `dump / control_volume`: its lines come
 first, a mesh that is not Delaunay is an ERROR, and it writes
 violations.vtu. With 9,200 cells and 38,000 surface triangles, a run
 that connects the seeds and checks them takes about 3 s.
+
+[Example](#cv_check_example) &nbsp;|&nbsp; [Return to the top](#top)
+
+<a name="plc_check" style="scroll-margin-top: 90px;"></a>
+
+<hr style="border: 0; border-top: 4px solid #32383e; margin: 40px 0 24px 0;">
+
+## compute / plc_check
 
 **`plc_check`** is the keyword for checking a surface before meshing
   from it, and for finding its smooth patches, feature lines and corners.
@@ -318,6 +379,11 @@ that connects the seeds and checks them takes about 3 s.
   cell attribute that is there is written over, for example `itetclr`.
 - `sharp_angle`, angle: degrees, default 30. The surface has a feature
   line where it turns by more than this.
+- `t_min`, distance: also asks whether anything in the surface is thinner,
+  closer or shorter than this distance (below). Use the smallest thickness
+  that you want to mesh.
+- `thin`, mo_thin: with `t_min`, the points where something is too close or
+  too short, as a new mesh object of points (replaced if it exists).
 
 **What is checked.**
 
@@ -362,9 +428,49 @@ its local feature size.
 | | `min_angle` | the smallest angle between two neighboring triangles there, in degrees; 360 for a single triangle |
 | `mo_corners` (points) | `nlines` | how many feature edges meet there |
 
+**Is it thick enough to mesh? (`t_min`)** A thin unit, a sharp wedge or a short
+step needs many small cells. With `t_min`, `plc_check` finds these places before
+anyone meshes. The rule, for every patch and every feature line:
+
+- Two that do not touch must be at least `t_min` apart. This finds thin units,
+  thin walls between two units, and small steps.
+- Two that touch come closer than `t_min` near the place where they touch. That
+  is allowed if they open there at 15 degrees or more.
+- A patch that folds back must be at least `t_min` from itself.
+- A feature line must be at least `t_min` long, from corner to corner.
+
+No direction or layering is assumed. The report gives the number of places that
+are too close and their share of the surface, and up to eight places, those with
+the largest area first: where the gap is smallest, the gap, what is on its two
+sides, the area, and the angle if the two touch and open too little. Then the
+feature lines that are too short, the shortest first. It ends with `Fit to
+mesh.` or `NOT fit to mesh.` Like a PROBLEM, this is not an ERROR: LaGriT goes
+on, and the surface is not changed.
+
+The surface is tested at the centers of pieces with sides of at most `t_min` / 2.
+So a spot much smaller than that can be missed, and the area of a small place is
+right to about 5%. A surface of 727,000 triangles takes 4 s if nothing is too
+close, and 10 s if 7% of it is.
+
+`sharp_angle` matters here: two parts of one smooth patch are not compared
+unless they face each other.
+
+| mesh object | attribute | what it holds |
+|---|---|---|
+| `mo_thin` (points) | `gap` | the distance to what is too close; for a line that is too short, its length |
+| | `opens_at` | the angle at which the two open, in degrees; -1 if they do not touch near there |
+| | `surf_area` | the area of surface the point stands for; 0 on a feature line |
+| | `id_place` | the number of the place; 0 for a line that is too short |
+
 With no feature line, `mo_lines` and `mo_corners` are empty, and
 `dump / avs` writes no file for them. The current mesh object stays
 current. A surface of 38,000 triangles takes about 0.2 s.
+
+[Example](#plc_check_example) &nbsp;|&nbsp; [Return to the top](#top)
+
+<hr style="border: 0; border-top: 4px solid #32383e; margin: 40px 0 24px 0;">
+
+## Other commands that compute mesh attributes
 
 Other places to look for modules that compute some standard mesh
   attributes include, [**QUALITY**](QUALITY.md), which
@@ -373,6 +479,10 @@ Other places to look for modules that compute some standard mesh
   angles, median points, Voronoi points and more. User functions can be computed with  [**MATH**](MATH.md).
  
 
+
+[Return to the top](#top)
+
+<hr style="border: 0; border-top: 4px solid #32383e; margin: 40px 0 24px 0;">
 
 ## EXAMPLES
 
@@ -387,7 +497,7 @@ LaGriT test suite on GitHub:
 | `linear_transform` | [test/level03/lin_extp](https://github.com/lanl/LaGriT/tree/master/test/level03/lin_extp) | [test_square.mlgi](https://github.com/lanl/LaGriT/blob/master/test/level03/lin_extp/test_square.mlgi) |
 | `medial_axis` | [test/suite/test_medial_axis](https://github.com/lanl/LaGriT/tree/master/test/suite/test_medial_axis) | [ma05_sawtooth.lgi](https://github.com/lanl/LaGriT/blob/master/test/suite/test_medial_axis/ma05_sawtooth.lgi): the 2D teeth; [ma07_wedge.lgi](https://github.com/lanl/LaGriT/blob/master/test/suite/test_medial_axis/ma07_wedge.lgi): the 3D pinch-out; [ma10_biglayer.lgi](https://github.com/lanl/LaGriT/blob/master/test/suite/test_medial_axis/ma10_biglayer.lgi): a layer |
 | `cv_check` | [test/suite/test_cv_check](https://github.com/lanl/LaGriT/tree/master/test/suite/test_cv_check) | case cc05_fault in [make_cv_check.py](https://github.com/lanl/LaGriT/blob/master/test/suite/test_cv_check/make_cv_check.py) |
-| `plc_check` | [test/suite/test_plc_check](https://github.com/lanl/LaGriT/tree/master/test/suite/test_plc_check) | cases pc02_fault, pc05_holes and pc06_materials in [make_plc_check.py](https://github.com/lanl/LaGriT/blob/master/test/suite/test_plc_check/make_plc_check.py) |
+| `plc_check` | [test/suite/test_plc_check](https://github.com/lanl/LaGriT/tree/master/test/suite/test_plc_check) | cases pc02_fault, pc05_holes and pc06_materials, and for `t_min` pc13_t_min and pc14_t_min_fault, in [make_plc_check.py](https://github.com/lanl/LaGriT/blob/master/test/suite/test_plc_check/make_plc_check.py) |
 
 In the suite directories a Python script (its name starts with `make_`) writes
 the mesh files, so they are not on GitHub themselves. To run one test by hand,
@@ -406,6 +516,14 @@ The scripts are `make_distance_inputs.py` for `distance_field`,
 `signed_distance_field`, and `make_cv_check.py` and `make_plc_check.py`, which
 also write the `.lgi` files. The 00README in each directory tells how to run all
 its tests at once. The `linear_transform` test needs no script: run `input.lgi`.
+
+[Return to the top](#top)
+
+<a name="distance_field_example" style="scroll-margin-top: 90px;"></a>
+
+<hr>
+
+### Example: distance_field
 
 **The distance to an arc of vertices.** This example is complete:
 
@@ -445,6 +563,16 @@ the surface (the triangles cut by the plane). The test suite
 [test/suite/test_distance_field](https://github.com/lanl/LaGriT/tree/master/test/suite/test_distance_field) checks `facet` against a brute-force
 computation.
 
+See also the tutorial [Tet Mesh Graded by a Surface's Edge Lengths](../../tutorial/dfn_tet_grading/index.md), which uses `distance_field` in a poisson_disk h field.
+
+[Return to the top](#top)
+
+<a name="medial_axis_example" style="scroll-margin-top: 90px;"></a>
+
+<hr>
+
+### Example: medial_axis
+
 The medial axis and the thickness of a layer (a triangle surface
 around it, outward normals). The flagged points are removed from the
 medial points with `pset` and `rmpoint`; `compute` leaves the mesh
@@ -482,6 +610,14 @@ known (a circle, a sphere, an ellipse and an ellipsoid, slabs, an
 annulus and a pipe, a neck, a wedge, two materials in 2D and 3D), a
 noisy slab, a resolution sweep, coordinates of UTM size, and rebuilds
 each shape as the union of its kept balls.
+
+[Return to the top](#top)
+
+<a name="cv_check_example" style="scroll-margin-top: 90px;"></a>
+
+<hr>
+
+### Example: cv_check
 
 The control volumes of seeds at the centers of a 0.25 lattice, against
 blocks with a fault that lifts an interface by 0.25. Material 4 is the
@@ -538,6 +674,14 @@ The figures and the example's input files are made by
 [figures/make_cv_check_figure.py](https://github.com/lanl/LaGriT/blob/master/docs/pages/docs/commands/figures/make_cv_check_figure.py). The test suite [test/suite/test_cv_check](https://github.com/lanl/LaGriT/tree/master/test/suite/test_cv_check)
 compares every face, ratio and volume with known answers and with a
 brute-force computation written independently.
+
+[Return to the top](#top)
+
+<a name="plc_check_example" style="scroll-margin-top: 90px;"></a>
+
+<hr>
+
+### Example: plc_check
 
 Three materials: a fault lifts the interface between materials 1 and 2
 by 0.25, and there is a block of material 3. The same surface is then
@@ -620,10 +764,38 @@ plc_check: the surface mo_broken
 
 ![Left: the 19 patches, the feature lines and the 24 corners. Right: the interface with a triangle missing and a triangle with its materials swapped, the edges around them in red](figures/plc_check_example.svg)
 
-The figure and the input files are made by
+Is anything in the good surface closer than 0.3? The fault moves the interface
+by 0.25, and the block is 0.25 under the top:
+
+```
+ compute / plc_check / mo_plc / t_min, 0.3 / thin, mo_thin
+ dump / avs / thin.inp / mo_thin
+```
+
+After the report above, LaGriT prints:
+
+```
+  is anything thinner, closer or shorter than 3.0000E-01
+    places that are too close: 2,   4.462 % of the surface
+      at  2.895833E+00  1.187500E+00  3.000000E+00, gap 2.50E-01
+        surface 0|2 to surface 2|3, area 2.84E+00
+      at  2.000000E+00  6.250000E-02  1.000000E+00, gap 2.50E-01
+        surface 1|2 to line 1|2, area 9.38E-01
+    feature lines that are too short: 2
+      at  2.000000E+00  0.000000E+00  1.125000E+00, length 2.50E-01
+        line 0|1|2
+      at  2.000000E+00  3.000000E+00  1.125000E+00, length 2.50E-01
+        line 0|1|2
+  NOT fit to mesh.
+  no problem found
+  mo_thin: 1054 points, where it is too close or too short
+```
+
+![The interface and the block, with red dots along both edges of the fault, on top of the block and on the surface above it, and circles at the two short lines](figures/plc_check_t_min.svg)
+
+The figures and the input files are made by
 [figures/make_plc_check_figure.py](https://github.com/lanl/LaGriT/blob/master/docs/pages/docs/commands/figures/make_plc_check_figure.py). The test suite [test/suite/test_plc_check](https://github.com/lanl/LaGriT/tree/master/test/suite/test_plc_check)
 analyzes good and broken surfaces again with separate code and compares
 everything.
 
-See also the tutorial [Tet Mesh Graded by a Surface's Edge Lengths](../../tutorial/dfn_tet_grading/index.md), which uses `distance_field` in a poisson_disk h field.     
-                                                                                                           
+[Return to the top](#top)

@@ -194,3 +194,28 @@ def same_groups(a, b):
     return len(a) == len(b) and all(
         m.setdefault(x, y) == y and n.setdefault(y, x) == x
         for x, y in zip(a, b))
+
+
+def wedge(deg, length=2.0, width=1.5):
+    """A closed wedge: two faces that open at deg degrees along the y axis,
+    length long, and flat ends. Outward normals."""
+    a = math.radians(deg)
+    x, z = length * math.cos(a), length * math.sin(a)
+    P = [(0.0, 0.0, 0.0), (length, 0.0, 0.0), (x, 0.0, z),
+         (0.0, width, 0.0), (length, width, 0.0), (x, width, z)]
+    T = [(0, 1, 2), (3, 5, 4), (0, 4, 1), (0, 3, 4), (1, 5, 2), (1, 4, 5),
+         (0, 5, 3), (0, 2, 5)]
+    return P, T
+
+
+def pillow(a=0.05):
+    """A closed pillow 2 a long: two smooth caps on a rim with only two
+    corners, at its tips, where the rim's two lines open at 24 degrees. The
+    caps open at 28 degrees. Outward normals."""
+    w = a * math.tan(math.radians(12))
+    h = w * math.tan(math.radians(14))
+    P = [(-a, 0.0, 0.0), (0.0, -w, 0.0), (a, 0.0, 0.0), (0.0, w, 0.0),
+         (0.0, 0.0, h), (0.0, 0.0, -h)]
+    T = [(i, (i + 1) % 4, 4) for i in range(4)] + \
+        [((i + 1) % 4, i, 5) for i in range(4)]
+    return P, T

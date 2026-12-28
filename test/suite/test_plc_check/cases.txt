@@ -9,5 +9,7 @@ pc07_geometry     | A cube with one thing wrong at a time: a triangle of zero ar
 pc08_utm          | pc02 at UTM coordinates (5e5, 3.6e6): the same counts, angles and volumes.
 pc09_no_materials | No itetclr0 and itetclr1: a cube; a cube with some triangles turned over, whose edges are counted; a cube without its top, whose rim is open.
 pc10_options      | The keywords in any order give the same lines and corners; without patch the surface is not changed; patch can use an attribute that is there (itetclr); the current mesh object stays current.
-pc11_errors       | Seventeen commands that must fail, each with its own message; LaGriT goes on, and the correct command after them works.
+pc11_errors       | Twenty-two commands that must fail, each with its own message; LaGriT goes on, and the correct command after them works.
 pc12_rare         | A roof whose ridge goes straight on through a vertex, with a flat disc that shares only half of it: 4 triangles meet on one half and 2 on the other, so the vertex is a corner although the line does not bend. And the same triangle twice with nothing else on its edges.
+pc13_t_min        | Is anything thinner, closer or shorter than t_min? A layer 0.1 thick is found at 0.2 and 0.1001 and not at 0.0999. Two faces that open at 14 degrees are too close near their edge, at 16 degrees they are not (the limit is 15). A tube is one patch that faces itself: too thin at 2.1, not at 1.5; the same with a third of its triangles turned over. A small pillow has nothing too close, only two short lines.
+pc14_t_min_fault  | The fault and the block of pc02 at t_min 0.3, with two gaps of 0.25: two places, two short lines, and the area that is too close as computed by hand. The same at UTM coordinates and without materials.

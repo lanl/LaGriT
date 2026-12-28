@@ -61,6 +61,26 @@ def reports(text):
             if m:
                 r['found'] = tuple(int(x) for x in m.groups())
                 key = 'found'
+            m = re.match(r'^    places that are too close: (\d+), +(\S+) % of '
+                         r'the surface$', ln)
+            if m:
+                r['close'] = int(m[1]), float(m[2])
+                key = 'close'
+            m = re.match(r'^      at(.{42}), (gap|length) *(\S+)$', ln)
+            if m:
+                r['at'].setdefault(key, []).append((
+                    [float(m[1][14 * k:14 * k + 14]) for k in range(3)],
+                    float(m[3])))
+                continue
+            m = re.match(r'^        (surface|line)( \S+)? to (surface|line)'
+                         r'( \S+)?, area *(\S+?)(?:, open at *(\S+) deg)?$',
+                         ln)
+            if m:
+                r.setdefault('between', []).append((
+                    m[1] + (m[2] or ''), m[3] + (m[4] or ''), float(m[5]),
+                    float(m[6]) if m[6] else None))
+            if 'it to mesh.' in ln or 'fit to mesh.' in ln:
+                r['fit'] = ln.strip() == 'Fit to mesh.'
             m = re.search(r'at a feature line: *(\S+) degrees', ln)
             if m:
                 r['angle'] = float(m[1])
@@ -310,7 +330,9 @@ MESSAGES = [
     'lines or corners would replace plc', 'lines and corners need two names',
     'sharp_angle needs degrees', 'sharp_angle needs degrees',
     'sharp_angle needs degrees', 'patch would write over itet',
-    'xic is there already']
+    'xic is there already', 't_min needs a distance',
+    't_min needs a distance', 'thin needs t_min', 'thin needs a name',
+    'thin needs a name of its own']
 
 
 def pc11(ck, work, R):
@@ -324,6 +346,88 @@ def pc11(ck, work, R):
        len(R) == 1 and R[0]['fine'])
     P, T, c0, c1, _ = surface(work, 'pc10.inp')
     return [('pc10', L.analyze(P, T, c0, c1))]
+
+
+SHORT = 'feature lines that are too short'
+
+
+def area(P, T):
+    """The area of the whole surface."""
+    return sum(math.sqrt(C.dot(n, n)) / 2 for n in (
+        C.cross(C.sub(P[t[1]], P[t[0]]), C.sub(P[t[2]], P[t[0]])) for t in T))
+
+
+def thin(ck, work, name, r, tmin, places, bad, short, gap, tol):
+    """The answer of t_min for the surface name against the one by hand:
+    how many places, the area bad that is too close (within the part tol of
+    it), how many short lines, the smallest gap. And the points of thin."""
+    P, T, c0, c1, _ = surface(work, name + '.inp')
+    tag, whole = name.split('_', 1)[1] + ': ', area(P, T)
+    ck(tag + 'places, short lines', '%d, %d' % (r['close'][0], r['n'][SHORT]),
+       (r['close'][0], r['n'][SHORT]) == (places, short))
+    got = r['close'][1] / 100 * whole
+    ck(tag + 'area too close, by hand %.4f' % bad, '%.4f' % got,
+       abs(got - bad) <= tol * bad + 1e-5 * whole)
+    ck(tag + 'verdict', 'fit' if r['fit'] else 'not fit',
+       r['fit'] == (places + short == 0) and r['fine'] == (c0 is not None))
+    X, _, A, _ = read_if(work, name + '_thin.inp')
+    g = [q for q, i in zip(A.get('gap', []), A.get('id_place', [])) if i]
+    ck(tag + 'thin: points, places, area, short lines', len(X),
+       len({i for i in A.get('id_place', []) if i}) == places and
+       len(X) - len(g) == short and
+       abs(sum(A.get('surf_area', [])) - got) <= 2e-5 * whole and
+       all(0 <= q < tmin for q in A.get('gap', [])))
+    if gap is not None:
+        at = r['at']['close']
+        ck(tag + 'smallest gap, by hand %.4g' % gap, '%.6g' % min(g),
+           gap * (1 - 1e-6) <= min(g) <= gap * (1 + 1e-6) and
+           abs(min(q for _, q in at) - gap) < 0.006 * gap)
+    return name, L.analyze(P, T, c0, c1)
+
+
+def pc13(ck, work, R):
+    s = math.sin(math.radians(14))
+    side = 6.0 * 20 * 2 * math.sin(math.pi / 20)    # the tube's side
+    # the layer: both its sides, and the walls under and over it up to t_min
+    # from its other side; its four upright edges are short
+    out = [thin(ck, work, 'pc13_' + n, r, t, *w) for (n, t, *w), r in zip((
+        ('layer_a', 0.2, 1, 2.0 + 8 * 0.1, 4, 0.1, 0.03),
+        ('layer_b', 0.1001, 1, 2.0, 4, 0.1, 1e-6),
+        ('layer_c', 0.0999, 0, 0.0, 0, None, 0),
+        # up to where the gap is t_min, on both faces
+        ('wedge_14', 0.1, 1, 2 * 1.5 * 0.1 / s, 0, None, 0.03),
+        ('wedge_16', 0.1, 0, 0.0, 0, None, 0),
+        ('tube_a', 1.5, 0, 0.0, 0, None, 0),
+        ('tube_b', 2.1, 1, side, 0, None, 1e-6),
+        ('tube_c', 2.1, 1, side, 0, None, 1e-6),
+        # nothing is too close, but its two lines are short
+        ('pillow', 0.3, 0, 0.0, 2, None, 0)), R)]
+    ck('layer_a: between', '%s to %s' % R[0]['between'][0][:2],
+       R[0]['between'][0][:2] == ('surface 1|2', 'surface 2|3'))
+    ck('wedge_14: opens at', R[3]['between'][0][3],
+       abs(R[3]['between'][0][3] - 14) < 0.01)
+    return [out[k] for k in (0, 3, 6, 8)]
+
+
+def pc14(ck, work, R):
+    # t_min 0.3, and two gaps of 0.25. The block under the top: its top (1),
+    # the model's top over it and around it out to w, the upper 0.05 of its
+    # sides. The fault: a strip w wide along the edge of both halves of the
+    # interface, 3 long. The strip between them is 0.25 high: 2 short lines.
+    # (Within 5%: the pieces LaGriT tests are up to t_min / 2 wide. With
+    # t_min / 4 it is within 3%.)
+    w = math.sqrt(0.3 ** 2 - 0.25 ** 2)
+    bad = 1 + (1 + 4 * w + math.pi * w * w) + 4 * 0.05 + 2 * 3 * w
+    out = [thin(ck, work, 'pc14_' + n, r, 0.3, 2, bad, 2, 0.25, 0.05)
+           for n, r in zip(('fault', 'utm', 'plain'), R)]
+    ck('fault: the larger place is between',
+       '%s to %s' % R[0]['between'][0][:2],
+       sorted(R[0]['between'][0][:2]) == ['surface 0|2', 'surface 2|3'])
+    ck('utm: as fault', 'the same', R[1]['close'][0] == R[0]['close'][0] and
+       abs(R[1]['close'][1] - R[0]['close'][1]) < 0.02)
+    ck('plain: no materials named', R[2]['between'][0][0],
+       {q for b in R[2]['between'] for q in b[:2]} <= {'surface', 'line'})
+    return out[:1]
 
 
 def hand12(ck, R):
@@ -350,7 +454,8 @@ CHECKS = {
     'pc08': pc08,
     'pc09': many(('pc09_cube', D), ('pc09_turned', D), ('pc09_open', D)),
     'pc10': pc10, 'pc11': pc11,
-    'pc12': many(('pc12_ridge', D), ('pc12_twice', D), by_hand=hand12)}
+    'pc12': many(('pc12_ridge', D), ('pc12_twice', D), by_hand=hand12),
+    'pc13': pc13, 'pc14': pc14}
 
 
 # ---- the pictures
@@ -428,7 +533,9 @@ TITLES = {
     'pc09': 'pc09: no materials (red: turned over, or open)',
     'pc10': 'pc10: the surface of the options',
     'pc11': 'pc11: the surface of the commands that fail',
-    'pc12': 'pc12: two rare surfaces'}
+    'pc12': 'pc12: two rare surfaces',
+    'pc13': 'pc13: t_min: a layer, a wedge, a tube, a pillow',
+    'pc14': 'pc14: t_min: the fault and the block'}
 
 
 def main(work, logs):
