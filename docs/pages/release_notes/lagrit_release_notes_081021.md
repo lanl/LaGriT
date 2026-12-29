@@ -110,7 +110,7 @@ but allows better reporting of errors and memory usage for useful diagnostic inf
 *               *    date_compile: 2009/08/03                 *                   
 ```
 
-###Enhancements:
+### Enhancements:
 
 - Executable build for Mac with Intel chip
 
@@ -174,7 +174,7 @@ This routine is called  by matbld3d_stor
 added error check and message for every mmgetblk and mmrelblk
 added calls to mmprint when mm calls fail
 
-###These issues were fixed:
+### These issues were fixed:
 
 - readatt not working correctly for psets
 

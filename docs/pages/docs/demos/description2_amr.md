@@ -24,30 +24,13 @@ title: '
 
   Output Images
  
-  +-----------------------+-----------------------+-----------------------+
-   [mesh                  [mesh                  [](image/addmesh_amr/ 
-   1](image/addmesh_amr/  2](image/addmesh_amr/  addmesh_amr3.gif"[com 
-   addmesh_amr1.gif"[![]  addmesh_amr2.gif"[![]  bined                 
-   (image/addmesh_amr/ad  (image/addmesh_amr/ad  (view                 
-   dmesh_amr1_tn.gif"{wi  dmesh_amr2_tn.gif"{wi  1)](image/addmesh_amr 
-   dth=""              dth=""              /addmesh_amr3.gif"![] 
-   ""](image/a  ""](image/a  (image/addmesh_amr/ad 
-   ddmesh_amr/addmesh_am  ddmesh_amr/addmesh_am  dmesh_amr3_tn.gif"{wi 
-   r1.gif"                r2.gif"                dth=""             
-                                                 ""          
-  +-----------------------+-----------------------+-----------------------+
-   [](image/addmesh_amr/  [](image/addmesh_amr/                        
-   addmesh_amr4.gif"[com  addmesh_amr5.gif"[com                        
-   bined                  bined                                        
-   (view                  (view                                        
-   2)](image/addmesh_amr  3)](image/addmesh_amr                        
-   /addmesh_amr4.gif"[![  /addmesh_amr5.gif"[![                        
-   ](image/addmesh_amr/a  ](image/addmesh_amr/a                        
-   ddmesh_amr4_tn.gif"{w  ddmesh_amr5_tn.gif"{w                        
-   idth=""             idth=""                                   
-   ""](image/a  ""](image/a                        
-   ddmesh_amr/addmesh_am  ddmesh_amr/addmesh_am                        
-   r4.gif"                r5.gif"                                      
-  +-----------------------+-----------------------+-----------------------+
+
+| mesh 1 | mesh 2 | combined (view 1) |
+| :---: | :---: | :---: |
+| [<img width="250" src="https://lanl.github.io/LaGriT/assets/images/addmesh_amr1_tn.gif">](https://lanl.github.io/LaGriT/assets/images/addmesh_amr1.gif) | [<img width="250" src="https://lanl.github.io/LaGriT/assets/images/addmesh_amr2_tn.gif">](https://lanl.github.io/LaGriT/assets/images/addmesh_amr2.gif) | [<img width="250" src="https://lanl.github.io/LaGriT/assets/images/addmesh_amr3_tn.gif">](https://lanl.github.io/LaGriT/assets/images/addmesh_amr3.gif) |
+
+| combined (view 2) | combined (view 3) |
+| :---: | :---: |
+| [<img width="250" src="https://lanl.github.io/LaGriT/assets/images/addmesh_amr4_tn.gif">](https://lanl.github.io/LaGriT/assets/images/addmesh_amr4.gif) | [<img width="250" src="https://lanl.github.io/LaGriT/assets/images/addmesh_amr5_tn.gif">](https://lanl.github.io/LaGriT/assets/images/addmesh_amr5.gif) |
  
  

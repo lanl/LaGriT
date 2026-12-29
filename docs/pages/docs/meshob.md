@@ -172,7 +172,7 @@ Adjust memory associated with mesh object. Must be called whenever
 ```
  
  
- ## CODE EXAMPLES
+## CODE EXAMPLES
 
    
   **call get_attinfo** ('ipointi', acmo, firstpt, rout, cout, ipout,

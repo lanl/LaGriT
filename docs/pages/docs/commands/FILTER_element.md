@@ -28,13 +28,13 @@ tags: filter element
 For all elements the values of iclr1 are set their original itetclr
 values.
 
-For any element that is neither master nor duplicate, the value of icr2
+For any element that is neither master nor duplicate, the value of iclr2
 is set to its itetclr value.
 
-For an element that is a master, icrl2 is set to the original itetclr
+For an element that is a master, iclr2 is set to the original itetclr
 value of its duplicate.
 
-For an element that is a duplicate, icrl2 is set to the original itetclr
+For an element that is a duplicate, iclr2 is set to the original itetclr
 value of its master.
 
 
@@ -46,89 +46,39 @@ value of its master.
 
   then after:
 
-  [filter]{style="font-weight: bold;"/[element]/10/[nodelete]                              
+```
+filter/element/10/nodelete
 
-  
+Maximum material id max(itetclr)          =          2
+Duplicate Elements will be set to itetclr =          3
+search_range                              =         10
+nelements searched                        =          4
+Number of duplicate element found         =          1
 
-  Maximum material id max(itetclr)          =         
-  2                         
+cmo/printatt/cmohex1/itetclr/1 0 0
 
-  Duplicate Elements will be set to itetclr =         
-  3                         
+Attribute: itetclr
+         1          1
+         2          3
+         3          2
+         4          2
 
-  search\_range                              =        
-  10                         
+cmo/printatt/cmohex1/iclr1/1 0 0
 
-  nelements searched                        =         
-  4                         
+Attribute: iclr1
+         1          1
+         2          1
+         3          2
+         4          2
 
-  Number of duplicate element found         =         
-  1                         
+cmo/printatt/cmohex1/iclr2/1 0 0
 
-  
-
-  cmo/printatt/cmohex1/itetclr/1 0
-  0                                             
-
-  Attribute:
-  itetclr                                                             
-
-           1         
-  1                                                          
-
-           2         
-  3                                                          
-
-           3         
-  2                                                          
-
-           4         
-  2                                                          
-
-  
-
-  cmo/printatt/cmohex1/iclr1/1 0
-  0                                               
-
-  Attribute:
-  iclr1                                                               
-
-           1         
-  1                                                          
-
-           2         
-  1                                                          
-
-           3         
-  2                                                          
-
-           4         
-  2                                                          
-
-  
-
-  cmo/printatt/cmohex1/iclr2/1 0
-  0                                               
-
-  Attribute:
-  iclr2                                                               
-
-           1         
-  1                                                          
-
-           2         
-  2                                                          
-
-           3         
-  1                                                          
-
-           4         
-  2                                                          
-
- 
-  
- 
-  
+Attribute: iclr2
+         1          1
+         2          2
+         3          1
+         4          2
+```
 
   All elements are tested. The search for each element's duplicate
   does not occur over the entire element list. The default for
@@ -140,8 +90,8 @@ value of its master.
 
   
 
-  The [search\_range] can be set by
-  the user. Setting [search\_range] 
+  The search\_range can be set by
+  the user. Setting search\_range 
   to a number larger than the number of elements will cause all
   elements to be searched.
 
@@ -155,7 +105,7 @@ value of its master.
 
   The default behavior is to not delete the duplicate elements. 
   However the duplicate elements will be deleted from the mesh if the
-  parameter [delete] is specified.
+  parameter **delete** is specified.
 
   
 
@@ -165,67 +115,46 @@ value of its master.
   
 
   
-* Merge two mesh objects
+* Merge two mesh objects:
+  **addmesh** / merge / cmohex / cmohex1 / cmohex2
+* Create an attribute with the median x,y,z coordinate of each element:
+  **createpts** / median
+* Sort and reorder the elements based on the median points. This will
+  insure that elements that occupy the same location will have element
+  numbers near one another:
+  **sort** / -def- / index / ascending / ikey / xmed ymed zmed
+  and **reorder** / -def- / ikey
+* Filter and remove duplicate nodes:
+  **filter** / 1 0 0 and **rmpoint** / compress
+* Filter and remove duplicate elements:
+  **filter** / element / delete
 
-  **addmesh **/ merge / cmohex / cmohex1 / cmohex2
-
-  
-* Create an attribute with the median x,y,z coordinate of each
-  element
-
-  [createpts] / [median] 
-* Sort and reorder the elements based
-  on the median points. This will insure that elements that occupy
-  the
-
-  
-* same location will have element numbers near one another.
-
-  [sort] / -def- /
-  [index] /
-  [ascending] / ikey / xmed ymed zmed
-
-  [reorder] / -def- /ikey
-
-  
-* Filter and remove duplicate nodes.
-
-  [filter]  / 1 0 0
-
-  [rmpoint] / [compress]
-* Filter and remove duplicate
-  elements.
-
-  [filter]  /
-  [element] / 
-  [delete]
-
- **EXAMPLES:**
+## EXAMPLES
 
  
 
- **filter** / [element] 
+ **filter** / element 
 
  Filter all elements and set itetclr of duplicates to max(itetclr) + 1.
  Assign values to iclr1 and iclr2 arrays.
 
  
 
- **filter** / [element] / [nodelete] 
+ **filter** / element / nodelete 
 
  Filter elements and set itetclr of duplicates to max(itetclr) + 1.
  Assign values to iclr1 and iclr2 arrays.
 
  
 
- **filter** / [element]/ [delete] 
+ **filter** / element/ delete 
 
  Filter elements and delete duplicate elements. Assign values to iclr1
  and iclr2 arrays.
 
  
 
- **filter** / [element] / 1e20 / [delete] 
+ **filter** / element / 1e20 / delete 
 
  Filter all elements (assuming there are less than 1e20)  with an
  exhaustive search and delete duplicate elements. Assign values to

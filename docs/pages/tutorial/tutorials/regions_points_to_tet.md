@@ -8,13 +8,13 @@ title: "Regions and Points to Tetrahedral Mesh"
 
 The steps involved in generating three dimensional grids in the LaGriT command language are:
  
-1. [Define mesh objects.](definemo.md)
-2. [Define an enclosing volume](defineev.md).
-3. [Define interior interfaces.](DEFINEII.md)
-4. [Divide the enclosing volume into regions.](dividereg.md)
-5. [Assign material types to the regions.](assignmt.md)
-6. [Distribute points within the volume.](distributep.md)
-7. [Connect the points into tetrahedra](connecttet.md)
+1. [Define mesh objects.](../../docs/definemo.md)
+2. [Define an enclosing volume](../../docs/defineev.md).
+3. [Define interior interfaces.](../../docs/DEFINEII.md)
+4. [Divide the enclosing volume into regions.](../../docs/dividereg.md)
+5. [Assign material types to the regions.](../../docs/assignmt.md)
+6. [Distribute points within the volume.](../../docs/distributep.md)
+7. [Connect the points into tetrahedra](../../docs/connecttet.md)
 
 Detailed descriptions of the LaGriT commands are given in Section II.
 This tutorial covers just the commands needed to generate a simple
@@ -27,8 +27,8 @@ an asterisk (\*) are comments; keywords are in **bold**.
 
 ## 1. Define mesh objects ##
 
-Define all Mesh Objects to be used in this problem using the [**`cmo/create`**](commands/cmo/cmo_create.md) command. The [**`cmo/create`**](commands/cmo/cmo_create.md) command establishes an
-empty Mesh Object data structure ([see Section III.a](meshobject.md) for a description).
+Define all Mesh Objects to be used in this problem using the [**`cmo/create`**](../../docs/commands/cmo/cmo_create.md) command. The [**`cmo/create`**](../../docs/commands/cmo/cmo_create.md) command establishes an
+empty Mesh Object data structure ([see Section III.a](../../docs/meshobject.md) for a description).
 
 For this example we will need only a single 3D Mesh Object:
 
@@ -40,7 +40,7 @@ Create a 3D tetrahedral mesh object and name it `3dmesh`:
 
 ## 2. Define an enclosing volume ##
 
-Define an enclosing volume using the [**`surface`**](commands/SURFACE.md)
+Define an enclosing volume using the [**`surface`**](../../docs/commands/SURFACE.md)
  command. Since we are defining an exterior boundary, the boundary type
 is `reflect`. The next item of information needed is the geometry of
 the volume; some common geometry types are `box`, `cylinder`,
@@ -80,14 +80,14 @@ Some simple examples of enclosing volumes are:
 
 ## 3. Define interior interfaces
 
-Interfaces are defined with the [`surface`](commands/SURFACE.md)
+Interfaces are defined with the [`surface`](../../docs/commands/SURFACE.md)
 command. In this case the boundary type is `intrface`. If the command
 defines a volume (e.g. box, cylinder) then the interface is the surface
 of the volume defined. If the command defines a plane or sheet then the
 interface is the plane or sheet. It is important to remember that planes
 are infinite and that the order of points specifying the plane
 determines a normal to the plane in the usual right-hand-rule sense
-([see Section II.a.9](conventions.md)). This direction is important in
+([see Section II.a.9](../../docs/conventions.md)). This direction is important in
 determining regions. In order to divide the unit cube defined above in
 half vertically, define a plane by:
 
@@ -115,7 +115,7 @@ and interface surfaces:
 
 ## 4. Divide the enclosing volumes into regions
 
-The [**`region`**](commands/REGION.md) command is used to divide the
+The [**`region`**](../../docs/commands/REGION.md) command is used to divide the
 enclosing volume into regions. The directional operators `lt`, `le`,
 `gt`, and `ge` are applied to previously defined surfaces
 according to the following rules.
@@ -169,8 +169,8 @@ example, the regions `top` and `bottom` are enclosed by the surface
 ### 5. Assign material types to the regions
 
 Assign materials to regions using
-the [**`mregion`**](commands/MREGION.md) command. This command has
-similar syntax to the [**`region`**](commands/REGION.md) command except
+the [**`mregion`**](../../docs/commands/MREGION.md) command. This command has
+similar syntax to the [**`region`**](../../docs/commands/REGION.md) command except
 that the interface should not be assigned to any material region. To
 assign two materials, `mattop` and `matbot`, to the regions `top` and
 *bottom:*
@@ -186,7 +186,7 @@ assign two materials, `mattop` and `matbot`, to the regions `top` and
 ### 6. Distribute points within the volume
 
 There are many methods of distributing points within a volume.  For
-simple geometries refer to the [`createpts`](createpts.md) command. 
+simple geometries refer to the [`createpts`](../../docs/commands/createpts.md) command. 
 
 This example uses the regnpts command which, although more complicated,
 provides greate flexibility.  Points are distributed within regions
@@ -198,7 +198,7 @@ plane. For each point in the set, a ray is constructed normal to the
 plane passing through the point. In general rays are constructed in
 sets, each set is specified by a single plane and a set of points. The
 **`createpts`** command is used to create the points. The
-[`regnpts`](REGNPTS.md) command is used to specify the plane, to specify
+[`regnpts`](../../docs/commands/REGNPTS.md) command is used to specify the plane, to specify
 the region, and to specify the number of points to be distributed along
 the rays.
 

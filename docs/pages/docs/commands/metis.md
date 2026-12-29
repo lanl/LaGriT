@@ -50,19 +50,19 @@ tags:
 
 ## EXAMPLES
 
-		 metis / partition / metis\_partmeshnodal / node / 32 / inodeprt / ielemprt
-		 metis / partition / metis\_partmeshdual / dual / 32 / inodeprt /  ielemprt
-		 metis / partition / metis\_partmeshnodal / node / 32 / -def- / -def-
-		 metis / partition / metis\_partmeshnodal / node / 32
+		 metis / partition / metis_partmeshnodal / node / 32 / inodeprt / ielemprt
+		 metis / partition / metis_partmeshdual / dual / 32 / inodeprt /  ielemprt
+		 metis / partition / metis_partmeshnodal / node / 32 / -def- / -def-
+		 metis / partition / metis_partmeshnodal / node / 32
 
 
  
-		 metis / reorder / metis\_edgend / dual
-		 metis / reorder / metis\_nodend / node
-		 metis / reorder / metis\_nodend / dual
-		 metis / reorder / metis\_nodend / dual / -def- / -def-
-		 metis / reorder / metis\_nodend / dual / ieprm1 / ieinvprm1
-		 metis / reorder / metis\_edgend / nodereorder/-def-/ieprm1
+		 metis / reorder / metis_edgend / dual
+		 metis / reorder / metis_nodend / node
+		 metis / reorder / metis_nodend / dual
+		 metis / reorder / metis_nodend / dual / -def- / -def-
+		 metis / reorder / metis_nodend / dual / ieprm1 / ieinvprm1
+		 metis / reorder / metis_edgend / nodereorder/-def-/ieprm1
 
 
 EXAMPLE LaGriT Control File:

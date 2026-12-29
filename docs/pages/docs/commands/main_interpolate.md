@@ -250,8 +250,8 @@ interpolate attributes are always deleted unless the keyword **`keepatt`** is us
 ## Demos
 
 
- [Examples: interpolate / voronoi](../description_voronoi.md)  Examples from test/level01/interp_voronoi
+ [Example input file: interpolate / voronoi](../demos/input/lagrit_input_voronoi.txt)  Examples from test/level01/interp_voronoi
 
- [Examples: interpolate / map](../description_map.md)  Examples from test/level01/interp_map
+ [Example input file: interpolate / map](../demos/input/lagrit_input_map.txt)  Examples from test/level01/interp_map
 
- [Examples: interpolate / continuous](../description_cont.md)  Examples from test/level01/interp_continuous
+ [Example input file: interpolate / continuous](../demos/input/lagrit_input_continuous.txt)  Examples from test/level01/interp_continuous

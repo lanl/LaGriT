@@ -3,7 +3,7 @@
  tags: log
  ---
 
- # LOG
+# LOG
 
 ---------------------
 
@@ -12,7 +12,7 @@ Turn the batch output file and tty output file **off** and **on**.
   is the output file called outx3dgen. Default is **on** for both
   files.
 
- ## SYNTAX
+## SYNTAX
 
 ```
 <b>log</b> / <b>ba</b> or <b>ty</b> / <b>on</b> or <b>off</b> 

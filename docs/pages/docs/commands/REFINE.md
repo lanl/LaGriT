@@ -211,8 +211,8 @@ The table gives the octree attribute values for each of the elements.
 <img width="400" src="https://lanl.github.io/LaGriT/assets/images/dsquare.gif">
  
 
-| Element # | itetlev | itetkid | itetpar |
-| :-------: | :------ | :------ | :------ |
+| Element | Element # | itetlev | itetkid | itetpar |
+| :-----: | :-------: | :-----: | :-----: | :-----: |
 | c1|1|0|2|0 |
 | c1|2|1|0|1 |
 | c2|3|1|0|1 |

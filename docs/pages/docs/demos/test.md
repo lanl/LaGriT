@@ -25,17 +25,17 @@ Input file:
 
 	* TEST
 	
-	addmesh/intersect (lagrit\_input\_inter)
-	read / gmv / input\_mesh1.gmv / cmo1
-	read / gmv / input\_mesh2.gmv / cmo2
+	addmesh/intersect (lagrit_input_inter)
+	read / gmv / input_mesh1.gmv / cmo1
+	read / gmv / input_mesh2.gmv / cmo2
 	
 	* get nodes of cmo1 that intersect elements of mesh cmo2
-	* and put them into a pset called pset\_overlap
+	* and put them into a pset called pset_overlap
     
-	addmesh / intersect / pset\_overlap / cmo1 / cmo2
+	addmesh / intersect / pset_overlap / cmo1 / cmo2
     cmo/setatt/cmo1/imt/1 0 0/1
-    cmo/setatt/cmo1/imt/pset get pset\_overlap/2
-    dump/gmv/output\_inter.gmv/cmo1
+    cmo/setatt/cmo1/imt/pset get pset_overlap/2
+    dump/gmv/output_inter.gmv/cmo1
     
 	* begin compare here
     

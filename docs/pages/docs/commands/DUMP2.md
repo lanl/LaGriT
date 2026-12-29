@@ -606,4 +606,4 @@ Write exodus output with face sets only. The face sets are imported from file1, 
 Write exodus output with all psets, element sets, and face sets. The face sets are imported from file1, file2, ..., filen.
 
 
-[Click here for demos](../main_dump.md)
+[Click here for demos](../demos/main_dump.md)

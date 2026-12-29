@@ -25,7 +25,7 @@ determine which elements are a distance epsilon from the query
 point.
 
 ```
-subroutine retrieve\_within\_eps(xq,yq,zq,linkt,sbox,eps,nefound,iefound,ierr)
+subroutine retrieve_within_eps(xq,yq,zq,linkt,sbox,eps,nefound,iefound,ierr)
 ```
 
 `xq, yq, zq`  coordinates of query point

@@ -54,7 +54,7 @@ to include attribute selections and expanded options.
  
   where L is the effective distance and can be represented as:
  
-   L = sqrt( dy**2 + (1/lateral\_diffusion)*(dx**2 + dz**2) ) 
+   `L = sqrt( dy**2 + (1/lateral_diffusion)*(dx**2 + dz**2) )` 
   
 and where
  

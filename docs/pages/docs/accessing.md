@@ -65,10 +65,10 @@ for xic,yix,zic which are real*8.
  C Get the scalar mesh variables
         call cmo_get_intinfo('nnodes',cmoin,npoints,lencm,itypcm,ier)
         call cmo_get_intinfo('nelements',cmoin,ntets,lencm,itypcm,ier)
-        call cmo_get_intinfo('ndimensions\_topo',cmoin,ndt,lencm,itypcm,ier)
-        call cmo_get_intinfo('ndimensions\_geom',cmoin,ndg,lencm,itypcm,ier)
-        call cmo_get_intinfo('nodes\_per\_element',cmoin,npe,lencm,itypcm,ier)
-        call cmo_get_intinfo('faces\_per\_element',cmoin,nfpe,lencm,itypcm,ier)
+        call cmo_get_intinfo('ndimensions_topo',cmoin,ndt,lencm,itypcm,ier)
+        call cmo_get_intinfo('ndimensions_geom',cmoin,ndg,lencm,itypcm,ier)
+        call cmo_get_intinfo('nodes_per_element',cmoin,npe,lencm,itypcm,ier)
+        call cmo_get_intinfo('faces_per_element',cmoin,nfpe,lencm,itypcm,ier)
         call cmo_get_intinfo('mbndry',cmoin,mbndry,lencm,itypcm,ier)
 
  C Get pointers to the vector variables

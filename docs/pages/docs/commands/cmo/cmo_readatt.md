@@ -73,7 +73,7 @@ Contents of myfile:
 ```
 cmo/readatt /mo_tet2/itp1/new_node_attr/pset,set,p1/myfile
 ```
-The values of itp1 will be replaced. If new_node\attr does not exist it will be created as a VDOUBLE node based attribute. 
+The values of itp1 will be replaced. If new_node_attr does not exist it will be created as a VDOUBLE node based attribute. 
 
 ```
 # read values into temporary mesh node attributes

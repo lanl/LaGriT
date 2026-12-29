@@ -7,7 +7,7 @@ Tags: cmo geometry
 
 ------------
 
-Associate a geometry with a mesh object. The geometry is created with [surface](../SURFACE.md) and [region](..REGION.md) commands.
+Associate a geometry with a mesh object. The geometry is created with [surface](../SURFACE.md) and [region](../REGION.md) commands.
 
  All geometry information will be updated to the geometry information of the named geometry.  This
   includes number of surfaces, regions, material regions, current geometry name, and definitions of active surfaces, regions and material regions.  [Geometries](../../geometries.md) for a discussion of geometry.  The [cmo/constraint](cmo_constraint.md) command might also be required.
