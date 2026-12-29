@@ -27,7 +27,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   small ones. No unit is left thinner than `t_min`. Where a unit is thinner, it is
   cut off where it is 1.6 x `t_min` thick (`over`), through stacks of thin
   units at once, and that part goes to the units next to it (`prefer`: which
-  ones first). The surfaces between units do not move. It prints each unit's
+  ones first). Also for a model in 2D, a mesh of triangles. The surfaces between units do not move. It prints each unit's
   volume before and after. See [CONDITION](../docs/commands/CONDITION.md).
   New suite test_condition.
 
@@ -723,6 +723,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-11-26 | | icharlnf, icharln: no read past the end of a word that fills its length (valgrind) |
 | 2026-11-24 | | exclude: refused when the excluded materials do not surround the model (exclude_force); pieces of the faces shared with them, each closed |
 | 2026-12-29 | | createpts / conforming_voronoi, a new command: vertices whose Voronoi cells follow the surfaces of a model, 3D and 2D; suite test_conforming_voronoi |
+| 2026-12-29 | | condition / thin_units: models in 2D (triangles); pinch-outs above or below a thick unit that has one flat and one sloping side were missed; suite cases co18 to co20 |
 | 2026-12-28 | #414 | condition / thin_units, a new command: nothing in a tet mesh thinner than t_min; suite test_condition |
 | 2026-12-28 | | docs: COMPUTE, links to every command and back to the top, a heading and a line between them |
 | 2026-12-28 | #413 | compute / plc_check / t_min, thin: places thinner, closer or shorter than a distance; suite cases pc13, pc14 |

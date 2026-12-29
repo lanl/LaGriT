@@ -1,6 +1,6 @@
-"""make_condition.py WORK: the decks and the tet meshes of test_condition.
+"""make_condition.py WORK: the decks and the meshes of test_condition.
 
-MODELS   the tet meshes, by name
+MODELS   the meshes, by name (tets; those of co19 and co20: triangles)
 DECKS    for each case its commands. "condition" lines go to LaGriT as they
          are; what each must give is in check_condition.py.
 """
@@ -52,6 +52,15 @@ def blocks():
                     (1, mid, 1))
 
 
+def blocks2():
+    """the section through these: 0.5 x 0.5 and 1 x 0.5"""
+    def mid(x, y):
+        """the unit in the middle layer"""
+        return 5 if 1 < x < 1.5 or 4 < x < 5 else 1
+    return C.layers2(XS, (flat(0), flat(1), flat(1.5), flat(3)),
+                     (1, mid, 1))
+
+
 def crossed():
     """Two layers on each other that thin out in x and in y."""
     g = C.lines(0, 8, 16)
@@ -90,7 +99,57 @@ def hills():
                     [top(n) for n in range(8)], (1, 2, 3, 3, 5, 6, 8), fold)
 
 
+# the surfaces of "waves": four units, 200 long. Where a surface is under the
+# one below it, it lies on that one: units 2 and 3 pinch out, four times in
+# all. Unit 1 has a flat lower side and an upper one that slopes
+WAVES = (lambda x: 0.0,
+         lambda x: 20 + 7 * math.sin(math.pi * x / 100),
+         lambda x: 25 + 14 * math.cos(math.pi * x / 100),
+         lambda x: 39 - 13 * math.sin(math.pi * x / 100),
+         lambda x: 80.0)
+WAVE_WIDTH = 160.0
+
+
+def wave(k):
+    """the height of surface k, not under those below it"""
+    return lambda x, y: max(s(x) for s in WAVES[:k + 1])
+
+
+def flipped(model):
+    """the same with half of its triangles clockwise"""
+    X, T, U = model
+    return X, [(t[0], t[2], t[1]) if i % 2 else t
+               for i, t in enumerate(T)], U
+
+
+def wedge2(move=None):
+    """the section through the wedge"""
+    return C.layers2(XS, (flat(0), flat(1), lambda x, y: 1 + 0.1 * x,
+                          flat(3)), (1, 2, 3), move)
+
+
+def down2():
+    """the section through the wedge, facing -z (right-hand rule)"""
+    X, T, U = wedge2()
+    return X, [(t[0], t[2], t[1]) for t in T], U
+
+
+def turn2(p):
+    """30 degrees in the plane, and at UTM coordinates"""
+    c, s = math.cos(math.pi / 6), math.sin(math.pi / 6)
+    return (c * p[0] - s * p[1] + UTM[0], s * p[0] + c * p[1] + UTM[1],
+            UTM[2])
+
+
 MODELS = {
+    'waves': lambda: C.layers(
+        C.lines(0, 200, 80), C.lines(0, WAVE_WIDTH, 4),
+        [wave(k) for k in range(5)], (1, 2, 3, 4)),
+    'waves2': lambda: C.layers2(
+        C.lines(0, 200, 80), [wave(k) for k in range(5)], (1, 2, 3, 4)),
+    'wedge2': wedge2,
+    'turned2': lambda: flipped(wedge2(turn2)),
+    'down2': down2,
     'carried': carried,
     'hills': hills,
     'wedge': wedge,
@@ -102,6 +161,7 @@ MODELS = {
     'under40': lambda: quarter(0.4),
     'under60': lambda: quarter(0.6),
     'blocks': blocks,
+    'blocks2': blocks2,
     'crossed': crossed,
     'numbers': lambda: wedge(units=(7, 40, 3)),
 }
@@ -129,9 +189,9 @@ ERRORS = (
     ('condition / thick_units / mo_out / mo_wedge / t_min, 0.2',
      'ERROR condition: the second word must be thin_units'),
     ('condition / thin_units / mo_out',
-     'ERROR condition / thin_units: mo_out and mo_tet are needed'),
+     'ERROR condition / thin_units: mo_out and mo_in are needed'),
     ('condition / thin_units / mo_out / 0.2',
-     'ERROR condition / thin_units: mo_out and mo_tet are needed'),
+     'ERROR condition / thin_units: mo_out and mo_in are needed'),
     ('condition / thin_units / mo_out / mo_wedge',
      'ERROR condition / thin_units: t_min, distance is needed'),
     ('condition / thin_units / mo_out / mo_wedge / over, 1.6',
@@ -159,11 +219,15 @@ ERRORS = (
     ('condition / thin_units / mo_out / mo_none / t_min, 0.2',
      'ERROR condition / thin_units: no mesh object mo_none'),
     ('condition / thin_units / mo_wedge / mo_wedge / t_min, 0.2',
-     'ERROR condition / thin_units: mo_out and mo_tet need two names'),
+     'ERROR condition / thin_units: mo_out and mo_in need two names'),
     ('condition / thin_units / mo_out / mo_hex / t_min, 0.2',
      'ERROR condition / thin_units: mo_hex must be tets only'),
     ('condition / thin_units / mo_out / mo_pts / t_min, 0.2',
-     'ERROR condition / thin_units: mo_pts has no tets'),
+     'ERROR condition / thin_units: mo_pts has no tets or triangles'),
+    ('condition / thin_units / mo_out / mo_quad / t_min, 0.2',
+     'ERROR condition / thin_units: mo_quad must be tets only, or tri'),
+    ('condition / thin_units / mo_out / mo_slope / t_min, 0.2',
+     'ERROR condition / thin_units: mo_slope: triangles must all have'),
     ('condition / thin_units / mo_out / mo_zero / t_min, 0.2',
      'ERROR condition / thin_units: mo_zero: itetclr must be over 0'),
     ('condition / thin_units / mo_out / mo_flip / t_min, 0.2',
@@ -171,6 +235,11 @@ ERRORS = (
 )
 
 SETUP_ERRORS = [
+    'cmo / create / mo_quad / / / quad',
+    'quadxy / 3,3 / 0. 0. 0. / 1. 0. 0. / 1. 1. 0. / 0. 1. 0. / 1,1,1',
+    'createpts / brick / xyz / 3,3,1 / 1,0,0 / connect',
+    READ % ('wedge2', 'slope'),
+    'cmo / setatt / mo_slope / zic / 7,7,1 / 0.1',
     'cmo / create / mo_hex / / / hex',
     'createpts / brick / xyz / 3,3,3 / 0. 0. 0. / 1. 1. 1. / 1,1,1',
     'cmo / create / mo_pts / / / tet',
@@ -251,7 +320,35 @@ def pinched(name, pinch):
             DUMP % ('co17_' + name, name)]
 
 
+def checked(name, model, t_min):
+    """the surfaces of a mesh, and plc_check on them"""
+    return ['extract / surfmesh / 1,0,0 / sf_%s / mo_%s' % (name, model),
+            'compute / plc_check / sf_%s / t_min, %s' % (name, t_min)]
+
+
 DECKS = {
+    'co18_waves': [READ % ('waves', 'waves')] +
+    checked('a', 'waves', 5) + again('co18', 'waves', '', 'out', 5) +
+    checked('b', 'out', 5),
+    'co19_2d_waves': one('co19', 'waves2', t_min=5),
+    'co20_2d_wedge': one('co20', 'wedge2') +
+    again('co20', 'wedge2', ' / prefer, 1', 'p1') +
+    again('co20', 'wedge2', ' / over, 2', 'o20') +
+    one('co20', 'turned2', name='far') +
+    one('co20', 'down2', name='down') + [
+        # vertices of units on their own (parent and child), in 2D space
+        'cmo / create / mo_kids / / / triplane', 'read / avs / wedge2.inp / '
+        'mo_t', 'cmo / delete / mo_kids', 'cmo / copy / mo_kids / mo_t',
+        'cmo / select / mo_kids', 'resetpts / itp', 'settets / newtets'] +
+    again('co20', 'kids', '', 'kid') +
+    one('co20', 'blocks2', t_min=0.3, name='isle') + [
+        # a mesh object with two dimensions stays one
+        'cmo / create / mo_plane / / / triplane',
+        'createpts / xyz / 5,5,1 / 0. 0. 0. / 1. 1. 0. / 1,1,1',
+        'cmo / setatt / mo_plane / imt / 1,0,0 / 1', 'connect / noadd',
+        'cmo / setatt / mo_plane / itetclr / 1,0,0 / 1',
+        COND % ('two', 'plane', 0.1),
+        'cmo / printatt / mo_two / ndimensions_geom'],
     'co01_wedge': one('co01', 'wedge'),
     'co02_over': one('co02', 'wedge', ' / over, 1.2', name='o12') +
     again('co02', 'wedge', ' / over, 2', 'o20'),
@@ -314,7 +411,7 @@ def main(work):
     for name, deck in DECKS.items():
         with open(os.path.join(work, name + '.lgi'), 'w') as f:
             f.write('\n'.join(deck + ['finish', '']))
-    print('%d decks, %d tet meshes' % (len(DECKS), len(MODELS)))
+    print('%d decks, %d meshes' % (len(DECKS), len(MODELS)))
 
 
 if __name__ == '__main__':

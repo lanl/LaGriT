@@ -1,32 +1,36 @@
 !-----------------------------------------------------------------------
 ! condition: make a model fit to mesh. The LaGriT command
 !
-!   condition / thin_units / mo_out / mo_tet / t_min, distance
+!   condition / thin_units / mo_out / mo_in / t_min, distance
 !             [/ over, factor] [/ prefer, unit [unit ...]]
 !
-! thin_units: no unit of the tet mesh mo_tet is left thinner than
-! distance. Where a unit is thinner, it is cut off and that part goes to
-! its neighbors. The surfaces between units do not move; the only new
-! ones are the cuts, where a unit is over x distance thick.
+! thin_units: no unit of the mesh mo_in, tets or triangles, is left
+! thinner than distance. Where a unit is thinner, it is cut off and that
+! part goes to its neighbors. The surfaces between units do not move; the
+! only new ones are the cuts, where a unit is over x distance thick.
 !
-! mo_out   a new mesh object of tets (replaced if it is there), and the
-!          current one afterwards: the vertices of mo_tet and new ones
-!          on the cuts, itetclr the new units, imt1 and itp1 to match
-!          (at a vertex between units imt1 is the largest of them).
-! mo_tet   tets; itetclr is the unit, over 0. It is not changed. Best:
-!          stacked layers, where the vertices above and below a thin unit
-!          face each other.
+! mo_out   a new mesh object of the same kind of cells (replaced if it is
+!          there), and the current one afterwards: the vertices of mo_in
+!          and new ones on the cuts, itetclr the new units, imt1 and itp1
+!          to match (at a vertex between units imt1 is the largest of
+!          them).
+! mo_in    tets; or a model in 2D: triangles, all at the same z. They
+!          face the same way in mo_out (if they do not all face one way
+!          in mo_in: +z). itetclr
+!          is the unit, over 0. It is not changed. Best: stacked layers,
+!          where the vertices above and below a thin unit face each other.
 ! t_min    the smallest thickness that is left
 ! over     default 1.6, from 1 to 3. Larger: fewer cells in a Voronoi mesh
 !          made later, more rock given away
 ! prefer   units that take a thin part first: the first one on the list
 !          that touches a piece along a quarter of its surface gets it
 !
-! The method: thin_units_lg.f90. To see whether the result is fit to
-! mesh: extract / surfmesh, then compute / plc_check / t_min.
+! The method: thin_units_lg.f90. Triangles go there as a strip of tets,
+! and one side of the strip comes back as mo_out. To see whether the
+! result is fit to mesh: extract / surfmesh, then compute / plc_check / t_min.
 !-----------------------------------------------------------------------
 subroutine condition_lg(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
-   use thin_units_lg, only: model_t, thin_units
+   use thin_units_lg, only: model_t, thin_units, strip, front
    use dump_control_volume_lg, only: to_writloga
    implicit none
    integer :: nwds, ierror
@@ -35,7 +39,16 @@ subroutine condition_lg(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    character(len=*) :: cmsgin(nwds)
 
    type(model_t) :: m
-   character(len=32) :: mo_out, mo_tet
+   ! the model as the command got it, and later as it gives it back: its
+   ! cells with nc corners (4: tets, 3: triangles), their units, the units
+   ! before, and their volumes or areas
+   integer :: nc
+   real*8, allocatable :: x(:, :), size_of(:)
+   integer, allocatable :: cell(:, :), unit(:), unit0(:)
+   real*8 :: z0                    ! triangles: their z, and whether
+   logical :: down                 ! they all face -z (right-hand rule)
+   integer :: geom                 ! and ndimensions_geom of mo_in
+   character(len=32) :: mo_out, mo_in
    character(len=132) :: ln, why
    real*8 :: tmin, over
    ! the number of each unit in the mesh object, smallest first; the
@@ -46,7 +59,7 @@ subroutine condition_lg(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    ierror = 1
    call read_command(ierr)
    if (ierr /= 0) return
-   call read_tets(ierr)
+   call read_cells(ierr)
    if (ierr /= 0) return
    allocate (first(0))
    do i = 1, size(prefer)
@@ -55,16 +68,38 @@ subroutine condition_lg(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
          first = [first, e]
       else
          write (ln, '(a,i0,a)') 'WARNING condition / thin_units: '// &
-            'prefer: there is no unit ', prefer(i), ' in '//trim(mo_tet)
+            'prefer: there is no unit ', prefer(i), ' in '//trim(mo_in)
          call to_writloga(ln)
       end if
    end do
-   nt0 = m%nt
-   nv0 = m%nv
+   nt0 = size(cell, 2)
+   nv0 = size(x, 2)
+   if (nc == 3) then
+      call strip(x, cell, unit, size(id), 2.0d0*tmin, m)
+   else
+      m%nt = nt0
+      m%nv = nv0
+      m%nu = size(id)
+      call move_alloc(x, m%x)
+      call move_alloc(cell, m%tet)
+      call move_alloc(unit, m%unit)
+   end if
    call thin_units(m, tmin, over, first, why)
    if (why /= ' ') then
-      call fail(trim(mo_tet)//': '//trim(why))
+      call fail(trim(mo_in)//': '//trim(why))
       return
+   end if
+   if (nc == 3) then
+      call front(m, x, cell, unit, unit0)
+      size_of = [(twice_area(cell(:, i))/2.0d0, i=1, size(cell, 2))]
+      ! they face the way they came
+      if (down) cell = cell([1, 3, 2], :)
+   else
+      x = m%x(:, 1:m%nv)
+      cell = m%tet(:, 1:m%nt)
+      unit = m%unit(1:m%nt)
+      unit0 = m%unit0(1:m%nt)
+      size_of = m%vol(1:m%nt)
    end if
    call report()
    call make_out()
@@ -79,13 +114,13 @@ contains
    end subroutine fail
 
    subroutine usage()
-      call to_writloga('  condition / thin_units / mo_out / mo_tet / '// &
+      call to_writloga('  condition / thin_units / mo_out / mo_in / '// &
                        't_min, distance')
       call to_writloga('            [/ over, factor] '// &
                        '[/ prefer, unit [unit ...]]')
    end subroutine usage
 
-   ! The command's words into mo_out, mo_tet, tmin, over and prefer.
+   ! The command's words into mo_out, mo_in, tmin, over and prefer.
    subroutine read_command(ier)
       integer, intent(out) :: ier
       integer :: k, j, e
@@ -112,12 +147,12 @@ contains
          if (msgtype(3) == 3 .and. msgtype(4) == 3) e = 1
       end if
       if (e == 0) then
-         call fail('mo_out and mo_tet are needed:')
+         call fail('mo_out and mo_in are needed:')
          call usage()
          return
       end if
       mo_out = cmsgin(3)
-      mo_tet = cmsgin(4)
+      mo_in = cmsgin(4)
       k = 5
       do while (k <= nwds)
          if (msgtype(k) /= 3) then
@@ -174,21 +209,22 @@ contains
          call usage()
          return
       end if
-      call cmo_exist(mo_tet, e)
+      call cmo_exist(mo_in, e)
       if (e /= 0) then
-         call fail('no mesh object '//trim(mo_tet))
+         call fail('no mesh object '//trim(mo_in))
          return
       end if
-      if (mo_out == mo_tet) then
-         call fail('mo_out and mo_tet need two names')
+      if (mo_out == mo_in) then
+         call fail('mo_out and mo_in need two names')
          return
       end if
       ier = 0
    end subroutine read_command
 
-   ! mo_tet into m and id. A child vertex counts as its parent, so that
-   ! the units share their vertices; vertices on no tet are left out.
-   subroutine read_tets(ier)
+   ! mo_in into x, cell, unit and id. A child vertex counts as its
+   ! parent, so that the units share their vertices; vertices on no cell
+   ! are left out.
+   subroutine read_cells(ier)
       integer, intent(out) :: ier
       pointer (ipx, xic), (ipy, yic), (ipz, zic), (ipc, itetclr)
       pointer (ipt, itet), (ipo, itetoff), (ipk, itettyp)
@@ -197,43 +233,48 @@ contains
       integer :: itet(*), itetoff(*), itettyp(*), itetclr(*), itp1(*), &
                  isn1(*)
       integer, allocatable :: parent(:), new(:)
-      integer :: nn, ilen, ityp, i, j, n, v, big, small
-      real*8 :: a(3), b(3), c(3), vol
+      integer :: nn, ne, ilen, ityp, i, j, n, v, big, small
       ier = 1
-      call cmo_get_info('nnodes', mo_tet, nn, ilen, ityp, e)
-      call cmo_get_info('nelements', mo_tet, m%nt, ilen, ityp, e)
-      if (nn < 4 .or. m%nt < 1) then
-         call fail(trim(mo_tet)//' has no tets')
+      call cmo_get_info('nnodes', mo_in, nn, ilen, ityp, e)
+      call cmo_get_info('nelements', mo_in, ne, ilen, ityp, e)
+      if (nn < 3 .or. ne < 1) then
+         call fail(trim(mo_in)//' has no tets or triangles')
          return
       end if
-      call cmo_get_info('xic', mo_tet, ipx, ilen, ityp, e)
-      call cmo_get_info('yic', mo_tet, ipy, ilen, ityp, e)
-      call cmo_get_info('zic', mo_tet, ipz, ilen, ityp, e)
-      call cmo_get_info('itet', mo_tet, ipt, ilen, ityp, e)
-      call cmo_get_info('itetoff', mo_tet, ipo, ilen, ityp, e)
-      call cmo_get_info('itettyp', mo_tet, ipk, ilen, ityp, e)
-      call cmo_get_info('itetclr', mo_tet, ipc, ilen, ityp, e)
-      call cmo_get_info('itp1', mo_tet, ipp, ilen, ityp, e)
-      call cmo_get_info('isn1', mo_tet, ips, ilen, ityp, e)
-      ! cell type 5 is a tet (local_element.h, ifelmtet)
-      if (any(itettyp(1:m%nt) /= 5)) then
-         call fail(trim(mo_tet)//' must be tets only')
+      call cmo_get_info('ndimensions_geom', mo_in, geom, ilen, ityp, e)
+      call cmo_get_info('xic', mo_in, ipx, ilen, ityp, e)
+      call cmo_get_info('yic', mo_in, ipy, ilen, ityp, e)
+      call cmo_get_info('zic', mo_in, ipz, ilen, ityp, e)
+      call cmo_get_info('itet', mo_in, ipt, ilen, ityp, e)
+      call cmo_get_info('itetoff', mo_in, ipo, ilen, ityp, e)
+      call cmo_get_info('itettyp', mo_in, ipk, ilen, ityp, e)
+      call cmo_get_info('itetclr', mo_in, ipc, ilen, ityp, e)
+      call cmo_get_info('itp1', mo_in, ipp, ilen, ityp, e)
+      call cmo_get_info('isn1', mo_in, ips, ilen, ityp, e)
+      ! cell types 5 and 3 are tets and triangles (local_element.h,
+      ! ifelmtet and ifelmtri)
+      if (all(itettyp(1:ne) == 5)) then
+         nc = 4
+      else if (all(itettyp(1:ne) == 3)) then
+         nc = 3
+      else
+         call fail(trim(mo_in)//' must be tets only, or triangles only')
          call to_writloga('  hexes, prisms: grid2grid or hextotet / 24 '// &
-                          'first')
+                          'first; quads: grid2grid / quadtotri2')
          return
       end if
-      if (any(itetclr(1:m%nt) < 1)) then
-         call fail(trim(mo_tet)//': itetclr must be over 0 everywhere')
+      if (any(itetclr(1:ne) < 1)) then
+         call fail(trim(mo_in)//': itetclr must be over 0 everywhere')
          return
       end if
 
-      allocate (parent(nn), new(nn), m%tet(4, m%nt), m%unit(m%nt))
+      allocate (parent(nn), new(nn), cell(nc, ne), unit(ne))
       call unpackpc(nn, itp1, isn1, parent)
       new = 0
-      do i = 1, m%nt
-         do j = 1, 4
+      do i = 1, ne
+         do j = 1, nc
             v = parent(itet(itetoff(i) + j))
-            m%tet(j, i) = v
+            cell(j, i) = v
             new(v) = 1
          end do
       end do
@@ -243,72 +284,109 @@ contains
          n = n + 1
          new(v) = n
       end do
-      m%nv = n
-      allocate (m%x(3, n))
+      allocate (x(3, n))
       do v = 1, nn
-         if (new(v) > 0) m%x(:, new(v)) = [xic(v), yic(v), zic(v)]
+         if (new(v) > 0) x(:, new(v)) = [xic(v), yic(v), zic(v)]
       end do
-      do i = 1, m%nt
-         m%tet(:, i) = new(m%tet(:, i))
+      do i = 1, ne
+         cell(:, i) = new(cell(:, i))
       end do
+      call check_shape(e)
+      if (e /= 0) return
 
-      ! no tet may be inside out (LaGriT's order of the vertices)
+      ! the units as 1, 2, ..., nu
+      allocate (id(0))
+      small = minval(itetclr(1:ne))
+      big = maxval(itetclr(1:ne))
+      do
+         id = [id, small]
+         if (small == big) exit
+         i = small
+         small = big
+         do n = 1, ne
+            if (itetclr(n) > i) small = min(small, itetclr(n))
+         end do
+      end do
+      do i = 1, ne
+         unit(i) = findloc(id, itetclr(i), 1)
+      end do
+      ier = 0
+   end subroutine read_cells
+
+   ! No tet may be inside out (LaGriT's order of the vertices). Triangles
+   ! must have one z. Here they are all made to face +z; down: all of them
+   ! faced -z, so mo_out's will too.
+   subroutine check_shape(ier)
+      integer, intent(out) :: ier
+      real*8 :: a(3), b(3), c(3), vol
+      integer :: n
+      ier = 1
+      if (nc == 3) then
+         z0 = x(3, 1)
+         if (maxval(abs(x(3, :) - z0)) > 1.0d-9* &
+             max(maxval(x(1, :)) - minval(x(1, :)), &
+                 maxval(x(2, :)) - minval(x(2, :)))) then
+            call fail(trim(mo_in)//': triangles must all have the same z')
+            return
+         end if
+         down = all([(twice_area(cell(:, i)) <= 0.0d0, i=1, size(cell, 2))])
+         do i = 1, size(cell, 2)
+            if (twice_area(cell(:, i)) < 0.0d0) &
+               cell(2:3, i) = cell([3, 2], i)
+         end do
+         ier = 0
+         return
+      end if
       n = 0
-      do i = 1, m%nt
-         a = m%x(:, m%tet(2, i)) - m%x(:, m%tet(1, i))
-         b = m%x(:, m%tet(3, i)) - m%x(:, m%tet(1, i))
-         c = m%x(:, m%tet(4, i)) - m%x(:, m%tet(1, i))
+      do i = 1, size(cell, 2)
+         a = x(:, cell(2, i)) - x(:, cell(1, i))
+         b = x(:, cell(3, i)) - x(:, cell(1, i))
+         c = x(:, cell(4, i)) - x(:, cell(1, i))
          vol = a(1)*(b(2)*c(3) - b(3)*c(2)) &
                + a(2)*(b(3)*c(1) - b(1)*c(3)) &
                + a(3)*(b(1)*c(2) - b(2)*c(1))
          if (vol < -1.0d-10*max(norm2(a), norm2(b), norm2(c))**3) n = n + 1
       end do
       if (n > 0) then
-         write (ln, '(a,i0,a)') trim(mo_tet)//': ', n, &
+         write (ln, '(a,i0,a)') trim(mo_in)//': ', n, &
             ' tets are inside out'
          call fail(trim(ln))
          return
       end if
-
-      ! the units as 1, 2, ..., nu
-      allocate (id(0))
-      small = minval(itetclr(1:m%nt))
-      big = maxval(itetclr(1:m%nt))
-      do
-         id = [id, small]
-         if (small == big) exit
-         i = small
-         small = big
-         do n = 1, m%nt
-            if (itetclr(n) > i) small = min(small, itetclr(n))
-         end do
-      end do
-      m%nu = size(id)
-      do i = 1, m%nt
-         m%unit(i) = findloc(id, itetclr(i), 1)
-      end do
       ier = 0
-   end subroutine read_tets
+   end subroutine check_shape
 
-   ! For each unit its volume before and after, and what went where.
+   ! Of a triangle with the vertices t; under 0 if they go clockwise.
+   real*8 function twice_area(t)
+      integer, intent(in) :: t(3)
+      twice_area = (x(1, t(2)) - x(1, t(1)))*(x(2, t(3)) - x(2, t(1))) &
+                   - (x(1, t(3)) - x(1, t(1)))*(x(2, t(2)) - x(2, t(1)))
+   end function twice_area
+
+   ! For each unit its volume (triangles: area) before and after, and
+   ! what went where.
    subroutine report()
       real*8, allocatable :: move(:, :)
       real*8 :: v0, v1
       integer :: u, w
       logical :: some
+      character(len=6) :: what
+      character(len=9) :: cells
+      what = merge('volume', 'area  ', nc == 4)
+      cells = merge('tets     ', 'triangles', nc == 4)
       allocate (move(m%nu, m%nu))
       move = 0.0d0
-      do i = 1, m%nt
-         u = m%unit0(i)
-         w = m%unit(i)
-         move(u, w) = move(u, w) + m%vol(i)
+      do i = 1, size(unit)
+         u = unit0(i)
+         w = unit(i)
+         move(u, w) = move(u, w) + size_of(i)
       end do
       call to_writloga(' ')
       write (ln, '(a,es11.4,a,f6.3)') 'condition / thin_units: '// &
-         trim(mo_tet)//', t_min', tmin, ', over', over
+         trim(mo_in)//', t_min', tmin, ', over', over
       call to_writloga(ln)
-      write (ln, '(a,i0,a,i0,a,i0,a,i0)') '  tets: ', nt0, ' -> ', m%nt, &
-         ', vertices: ', nv0, ' -> ', m%nv
+      write (ln, '(a,i0,a,i0,a,i0,a,i0)') '  '//trim(cells)//': ', nt0, &
+         ' -> ', size(unit), ', vertices: ', nv0, ' -> ', size(x, 2)
       call to_writloga(ln)
       some = .false.
       do u = 1, m%nu
@@ -317,7 +395,8 @@ contains
          if (all(move(u, :) <= 0.0d0 .or. [(w == u, w=1, m%nu)]) .and. &
              all(move(:, u) <= 0.0d0 .or. [(w == u, w=1, m%nu)])) cycle
          if (.not. some) call to_writloga( &
-            '      unit   volume before    volume after    change')
+            '      unit '//adjustr('  '//what//' before')//' '// &
+            adjustr('   '//what//' after')//'    change')
          some = .true.
          if (v1 > 0.0d0) then
             write (ln, '(i10,2es16.6,f9.2,a)') id(u), v0, v1, &
@@ -336,7 +415,7 @@ contains
          do w = 1, m%nu
             if (w == u .or. move(u, w) <= 0.0d0) cycle
             write (ln, '(4x,i0,a,i0,a,es13.6,a,f7.2,a,i0)') id(u), &
-               ' -> ', id(w), ': volume', move(u, w), ',', &
+               ' -> ', id(w), ': '//trim(what), move(u, w), ',', &
                100.0d0*move(u, w)/sum(move(u, :)), '% of ', id(u)
             call to_writloga(ln)
          end do
@@ -349,14 +428,20 @@ contains
       pointer (ipt, itet), (ipo, itetoff), (ipj, jtetoff), (ipk, itettyp)
       real*8 :: xic(*), yic(*), zic(*)
       integer :: itet(*), itetoff(*), jtetoff(*), itettyp(*), itetclr(*)
-      integer :: ilen, ityp, v
+      integer :: ilen, ityp, v, ne
+      character(len=8) :: kind
+      ! triangles can be a mesh object in 2D (triplane) or in space (tri)
+      kind = 'tet'
+      if (nc == 3) kind = merge('triplane', 'tri     ', geom == 2)
+      ne = size(unit)
       call hf_quiet(1_8)
       call cmo_exist(mo_out, e)
       if (e == 0) call dotask('cmo/delete/'//trim(mo_out)// &
                               ' ; finish', e)
-      call dotask('cmo/create/'//trim(mo_out)//'///tet ; finish', e)
-      call cmo_set_info('nnodes', mo_out, m%nv, 1, 1, e)
-      call cmo_set_info('nelements', mo_out, m%nt, 1, 1, e)
+      call dotask('cmo/create/'//trim(mo_out)//'///'//trim(kind)// &
+                  ' ; finish', e)
+      call cmo_set_info('nnodes', mo_out, size(x, 2), 1, 1, e)
+      call cmo_set_info('nelements', mo_out, ne, 1, 1, e)
       call cmo_newlen(mo_out, e)
       call cmo_get_info('xic', mo_out, ipx, ilen, ityp, e)
       call cmo_get_info('yic', mo_out, ipy, ilen, ityp, e)
@@ -366,24 +451,27 @@ contains
       call cmo_get_info('jtetoff', mo_out, ipj, ilen, ityp, e)
       call cmo_get_info('itettyp', mo_out, ipk, ilen, ityp, e)
       call cmo_get_info('itetclr', mo_out, ipc, ilen, ityp, e)
-      do v = 1, m%nv
-         xic(v) = m%x(1, v)
-         yic(v) = m%x(2, v)
-         zic(v) = m%x(3, v)
+      do v = 1, size(x, 2)
+         xic(v) = x(1, v)
+         yic(v) = x(2, v)
+         zic(v) = z0
+         if (nc == 4) zic(v) = x(3, v)
       end do
-      do i = 1, m%nt
-         itettyp(i) = 5
-         itetoff(i) = 4*(i - 1)
-         jtetoff(i) = 4*(i - 1)
-         itet(4*i - 3:4*i) = m%tet(:, i)
-         itetclr(i) = id(m%unit(i))
+      do i = 1, ne
+         ! ifelmtet, ifelmtri
+         itettyp(i) = merge(5, 3, nc == 4)
+         itetoff(i) = nc*(i - 1)
+         jtetoff(i) = nc*(i - 1)
+         itet(nc*(i - 1) + 1:nc*i) = cell(:, i)
+         itetclr(i) = id(unit(i))
       end do
       call geniee_cmo(mo_out)
       call dotask('resetpts/cell_color ; finish', e)
       call dotask('resetpts/itp ; finish', e)
       call hf_quiet(0_8)
-      write (ln, '(a,i0,a,i0,a)') '  '//trim(mo_out)//': ', m%nt, &
-         ' tets, ', m%nv, ' vertices; now the current mesh object'
+      write (ln, '(a,i0,a,i0,a)') '  '//trim(mo_out)//': ', ne, &
+         trim(merge(' tets     ', ' triangles', nc == 4))//', ', &
+         size(x, 2), ' vertices; now the current mesh object'
       call to_writloga(ln)
    end subroutine make_out
 

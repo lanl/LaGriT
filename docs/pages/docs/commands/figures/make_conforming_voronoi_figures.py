@@ -153,28 +153,26 @@ def window(s, X, m, ghost, lo, size, x0, y0, f):
                   fill=COLORS[m[N[k]]], stroke=EDGE, width=0.5)
 
 
-def front(s, path, x0, y0, f, top):
-    """The side y = 0 of a mesh of tets"""
+def triangles(s, path, x0, y0, f, top):
+    """A 2D mesh of triangles"""
     with open(path) as g:
         rows = [q.split() for q in g]
     n, k = int(rows[0][0]), int(rows[0][1])
-    P = [[float(v) for v in q[1:4]] for q in rows[1:n + 1]]
+    P = [[float(v) for v in q[1:3]] for q in rows[1:n + 1]]
     for q in rows[n + 1:n + 1 + k]:
-        T = [P[int(v) - 1] for v in q[3:]]
-        T = [p for p in T if abs(p[1]) < 1e-9]
-        if len(T) == 3:
-            s.polygon([(x0 + f * p[0], y0 + f * (top - p[2])) for p in T],
-                      fill=COLORS[int(q[1])], stroke=EDGE, width=0.25)
+        c = [P[int(v) - 1] for v in q[3:]]
+        s.polygon([(x0 + f * x, y0 + f * (top - y)) for x, y in c],
+                  fill=COLORS[int(q[1])], stroke=EDGE, width=0.25)
 
 
 def layers(lagrit):
     """The first 2D example: the model, after condition, the cells"""
     deck = M.LAYERS.strip().split('\n')
-    run(lagrit, deck + ['dump / avs / tet.inp / mo_tet',
+    run(lagrit, deck + ['dump / avs / tri.inp / mo_tri',
                         'dump / avs / cond.inp / mo_cond'])
     X, m = V.read_seeds('layers_vor.inp')
     # the same without condition
-    run(lagrit, [c.replace('/ mo_surf / mo_cond', '/ mo_surf / mo_tet')
+    run(lagrit, [c.replace('/ mo_plc / mo_cond', '/ mo_plc / mo_tri')
                  for c in deck])
     X0, m0 = V.read_seeds('layers_vor.inp')
     s = Svg(760, 1290)
@@ -187,7 +185,7 @@ def layers(lagrit):
         y0 = 30 + 325 * k
         s.text(20, y0 - 9, title, size=15, bold=True)
         if k < 2:
-            front(s, ('tet.inp', 'cond.inp')[k], 20, y0, f, 80.0)
+            triangles(s, ('tri.inp', 'cond.inp')[k], 20, y0, f, 80.0)
         else:
             draw(s, X, m, 5, (200., 80.), 20, y0, f)
     y0 = 1030
@@ -280,9 +278,8 @@ def shade(color, light):
 
 def pinch(lagrit):
     """The cells of the pinch-out: all, cut open, without the upper unit."""
-    run(lagrit, M.PINCH.strip().split('\n') + [
-        'dump / control_volume / mo_vor / paraview, pin / exclude, 4'])
-    P, m, faces = read_cells('pin_cells.vtu')
+    run(lagrit, M.PINCH.strip().split('\n'))
+    P, m, faces = read_cells('pinch_cells.vtu')
     turn, up = math.radians(-28), math.radians(24)
     ct, st, cu, su = math.cos(turn), math.sin(turn), math.cos(up), \
         math.sin(up)

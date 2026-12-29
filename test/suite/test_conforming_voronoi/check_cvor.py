@@ -38,7 +38,7 @@ CELLS = {
     'circles': 396, 'cube': 672, 'last': 431, 'slab': 2023,
     'slab_utm': 2005, 'slab3': 2920, 'fault': 5952, 'sphere_1': 3905,
     'sphere_2': 5981, 'ring': 4955, 'column': 647, 'edges': 745, 'sharp2': 78,
-    'sharp3': 1556}
+    'sharp3': 1556, 'inside2': 165, 'inside3': 2023}
 
 
 class Checks:
@@ -320,6 +320,10 @@ def by_material(j, name, ghost):
         n = int(f.readline().split()[0])
     j.ck(name + '.fehmn, .stor', '%d vertices, no ghosts' % n,
          n == len(vol) == len(real))
+    with open(os.path.join(j.work, name + '_cells.vtu'), 'rb') as f:
+        k = re.search(rb'NumberOfCells="(\d+)"', f.read(2000))
+    j.ck(name + '_cells.vtu', '%s cells' % (k and int(k.group(1))),
+         bool(k) and int(k.group(1)) == n)
     got = {}
     for u, v in zip(real, vol):
         got[u] = got.get(u, 0.0) + v
@@ -342,9 +346,8 @@ def example2(j, name, size, want, ghost):
 
 def cv09(j):
     """the manual's section with layers that pinch out"""
-    j.ck('compute / plc_check', 'Fit to mesh.', '  Fit to mesh.' in j.text)
-    # the units after condition, from its report; the strip is 20 wide
-    want = {int(u): float(v) / 20 for u, v in re.findall(
+    # the units after condition, from its report
+    want = {int(u): float(v) for u, v in re.findall(
         r'\n +(\d) +[\d.E+-]+ +([\d.E+-]+) +[\d.-]+%', j.text)}
     want[1] = 4000.0                    # not changed: 200 x 20, and a sine
     j.ck('units in the report', sorted(want), sorted(want) == [1, 2, 3, 4])
@@ -448,6 +451,16 @@ def cv22(j):
     j.mesh('sharp3', head=layered([]))
 
 
+def cv23(j):
+    """models that face the other way"""
+    n = [j.text.count(q) for q in (
+        'the section faces -z (right-hand rule): read from that side',
+        'the triangles face from itetclr0 to itetclr1: turned')]
+    j.ck('LaGriT says so, 2D and 3D', n, n == [1, 1])
+    j.mesh('layers2', 'inside2', ghost=3, head=layered([20.0]))
+    j.mesh('slab', 'inside3', ghost=3, head=across(1.0, 1.5 / 8, 2))
+
+
 def cv18(j):
     """repeat"""
     A, B, D = (V.read_seeds(os.path.join(j.work, 'same_%s.inp' % c))
@@ -480,7 +493,7 @@ def cv19(j):
 CASES = {f.__name__: f for f in (
     cv01, cv02, cv03, cv04, cv05, cv06, cv07, cv08, cv09, cv10, cv11, cv12,
     cv13, cv14, cv15, cv16, cv17, cv18, cv19, cv20, cv21,
-    cv22)}
+    cv22, cv23)}
 
 
 # ---- the pictures

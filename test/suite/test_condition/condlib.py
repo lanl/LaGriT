@@ -1,5 +1,5 @@
-"""condlib.py: layered tet models for test_condition, and what is measured
-on a tet mesh. Standard library only.
+"""condlib.py: layered models for test_condition (tets, and triangles in
+2D), and what is measured on a mesh. Standard library only.
 
 A model is a grid of columns. Each surface between two units is a function
 z(x, y); each unit is the space between two surfaces. Every quad of the
@@ -44,8 +44,9 @@ def area(X, f):
 def layers(xs, ys, surfaces, units, move=None):
     """The tets of the units between the surfaces, from the bottom up.
     xs, ys: the grid lines. A unit is a number, or a function of the middle
-    of a quad, so that it can change along the layer. move: a function that puts a point somewhere
-    else (to tilt or shift the whole model); volumes must not change.
+    of a quad, so that it can change along the layer. move: a function that
+    puts a point somewhere else (to tilt or shift the whole model);
+    volumes must not change.
     Out: X, tets, the unit of each tet"""
     X, at = [], {}
     for i, x in enumerate(xs):
@@ -86,6 +87,34 @@ def layers(xs, ys, surfaces, units, move=None):
     return X, T, U
 
 
+def layers2(xs, surfaces, units, move=None):
+    """A section: triangles, z(x, 0) of the surfaces as their y, all at the
+    same z. Otherwise as layers. All go counterclockwise."""
+    X, at = [], {}
+    for i, x in enumerate(xs):
+        old = None
+        for k, z in enumerate(surfaces):
+            p = (float(x), float(z(x, 0.0)), 0.0)
+            if old is None or p[1] - old[1] > 1e-12:
+                X.append(p)
+                old = p
+            at[i, k] = len(X) - 1
+    T, U = [], []
+    for i in range(len(xs) - 1):
+        for k, u in enumerate(units):
+            if callable(u):
+                u = u((xs[i] + xs[i + 1]) / 2.0, 0.0)
+            a, b = at[i, k], at[i + 1, k]
+            c, d = at[i + 1, k + 1], at[i, k + 1]
+            for t in ((a, b, c), (a, c, d)):
+                if len(set(t)) == 3:
+                    T.append(t)
+                    U.append(u)
+    if move:
+        X = [move(p) for p in X]
+    return X, T, U
+
+
 def lines(a, b, n):
     """n + 1 grid lines from a to b."""
     return [a + (b - a) * i / n for i in range(n + 1)]
@@ -106,21 +135,25 @@ def turn(ax, ay, shift=(0.0, 0.0, 0.0)):
 
 
 def write_avs(path, X, T, U):
-    """A tet mesh as an AVS file; the unit is the cell's material. (AVS has
-    the vertices of a tet in the other order: LaGriT swaps the second and
-    the third when it reads and when it writes.)"""
+    """A mesh of tets or triangles as an AVS file; the unit is the cell's
+    material. (AVS has the vertices of a tet in the other order: LaGriT
+    swaps the second and the third when it reads and when it writes.)"""
     with open(path, 'w') as f:
         f.write('%d %d 0 0 0\n' % (len(X), len(T)))
         for i, p in enumerate(X):
             f.write('%d %.17g %.17g %.17g\n' % ((i + 1,) + tuple(p)))
         for i, (t, u) in enumerate(zip(T, U)):
+            if len(t) == 3:
+                f.write('%d %d tri %d %d %d\n' % (
+                    i + 1, u, t[0] + 1, t[1] + 1, t[2] + 1))
+                continue
             f.write('%d %d tet %d %d %d %d\n'
                     % (i + 1, u, t[0] + 1, t[2] + 1, t[1] + 1, t[3] + 1))
 
 
 def read_avs(path):
     """An AVS file as LaGriT writes it.
-    Out: X, tets, units, {vertex attribute: values}"""
+    Out: X, tets or triangles, units, {vertex attribute: values}"""
     with open(path) as f:
         n, m, k = (int(w) for w in f.readline().split()[:3])
         X = [tuple(float(w) for w in f.readline().split()[1:4])
@@ -141,18 +174,38 @@ def read_avs(path):
     return X, T, U, att
 
 
+def flat_area(X, t):
+    """The area of a triangle, over 0 if it goes counterclockwise."""
+    return cross(sub(X[t[1]], X[t[0]]), sub(X[t[2]], X[t[0]]))[2] / 2.0
+
+
+def size(X, t):
+    """The volume of a tet, the area of a triangle."""
+    return volume(X, t) if len(t) == 4 else flat_area(X, t)
+
+
+def side_size(X, f):
+    """The area of a tet's face, the length of a triangle's edge."""
+    if len(f) == 3:
+        return area(X, f)
+    d = sub(X[f[1]], X[f[0]])
+    return math.sqrt(dot(d, d))
+
+
 def volumes(X, T, U):
-    """{unit: volume}"""
+    """{unit: volume}; of triangles {unit: area}, whichever way they go"""
     v = {}
     for t, u in zip(T, U):
-        v[u] = v.get(u, 0.0) + volume(X, t)
+        a = size(X, t)
+        v[u] = v.get(u, 0.0) + (a if len(t) == 4 else abs(a))
     return v
 
 
 def faces(T):
-    """{a face's three vertices, sorted: the tets on it}"""
+    """{a face's three vertices, sorted: the tets on it}; for triangles:
+    {an edge's two vertices: the triangles on it}"""
     f = {}
     for i, t in enumerate(T):
-        for k in FACES:
+        for k in FACES if len(t) == 4 else ((0, 1), (1, 2), (2, 0)):
             f.setdefault(tuple(sorted(t[a] for a in k)), []).append(i)
     return f

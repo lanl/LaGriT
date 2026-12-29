@@ -86,7 +86,7 @@ The idea is that of [VoroCrust](https://arxiv.org/abs/1902.08767).
 </pre>
 
 - `mo_seeds`: the new mesh object, vertices only. It is replaced if it is there already, and it is the current mesh object afterward. `imt1` is the material of each vertex.
-- `mo_plc`: the model. In 3D a surface of triangles, in 2D line cells that all have the same z. It must have the material on each side in `itetclr0` and `itetclr1` (0: outside) and close around every material. [`extract / surfmesh`](../dump/EXTRACT_SURFMESH.md) makes both kinds, from tets and from triangles. It is not changed.
+- `mo_plc`: the model. In 3D a surface of triangles, in 2D line cells that all have the same z. It must have the material on each side in `itetclr0` and `itetclr1` (0: outside) and close around every material. [`extract / surfmesh`](../dump/EXTRACT_SURFMESH.md) makes both kinds, from tets and from triangles. A section in 2D may face +z or -z by the right-hand rule (the vertices of its triangles go counterclockwise or clockwise, seen from above). `mo_plc` is not changed.
 - `h`, size: the largest size of a cell, the same everywhere. Or
 - `hfield`, name: the size from an [hfield](../HFIELD.md), small near some objects and larger away from them. One of the two must be given, not both.
 - `imt_id_ghost`, n: what `imt1` is at the vertices outside the model (the [ghosts](#ghosts)). It must not be one of the materials. Default: the largest material + 1.
@@ -123,7 +123,7 @@ The default, 25, is right for most models. Use a larger angle for a round surfac
 | step | 3D | 2D |
 |---|---|---|
 | 1. the model, with materials | tets | triangles |
-| 2. take out thin parts | `condition / thin_units` | the same, on a strip of tets: [Example 1](#example_layers) |
+| 2. take out thin parts | `condition / thin_units` | `condition / thin_units` |
 | 3. its surfaces | `extract / surfmesh` | `extract / surfmesh` |
 | 4. are they fit to mesh? | `compute / plc_check / t_min` | |
 | **5. the vertices** | **`createpts / conforming_voronoi`** | **`createpts / conforming_voronoi`** |
@@ -131,7 +131,9 @@ The default, 25, is right for most models. Use a larger angle for a round surfac
 | 7. do the cells conform? | `compute / cv_check / ... / exclude, n` | |
 | 8. the FEHM files | `dump / fehm / ... / exclude, n` | `dump / fehm / ... / exclude, n` |
 
-[`condition`](../CONDITION.md), [`compute / plc_check`](../COMPUTE.md#plc_check) and [`compute / cv_check`](../COMPUTE.md#cv_check) are for 3D only. For a 2D section, make a strip of tets one cell wide, use them on that, and take the section from its side, as in [Example 1](#example_layers).
+[`compute / plc_check`](../COMPUTE.md#plc_check) and [`compute / cv_check`](../COMPUTE.md#cv_check) are for 3D only.
+
+**To see the cells** in ParaView: `dump / control_volume / mo_vor / stor, NAME.stor / paraview, NAME / exclude, n` writes `NAME_cells.vtu`, the Voronoi cells (color by `material` or `volume`), `NAME_mesh.vtu`, the triangles or tets, and `NAME.pvd`, which opens both. `dump / fehm` does not write them. The examples below do it.
 
 <a name="ghosts" style="scroll-margin-top: 90px;"></a>
 
@@ -195,6 +197,8 @@ createpts / conforming_voronoi / mo_vor / mo_plc / hfield, hf
 - `without a partner` and `pairs half covered`: 0 for flat surfaces. On curved ones there can be a few, and the faces there are a little off the surface. `compute / cv_check` shows how much.
 - Even on flat surfaces a single face can be off by up to about 1% of a cell, in roughly one mesh of ten: where two vertices nearly coincide, one of them is dropped.
 - `pairs with the same material on both sides`: on a coarse curved surface there can be a few. If there are more than 1%, a WARNING says so: surfaces cross each other, or some triangles are inside out, and `compute / plc_check` finds out which. (A surface or line inside one material, such as a fault, gives the WARNING too. That is fine.)
+- `the section faces -z (right-hand rule): read from that side`: only for your information, the mesh is the same.
+- `ERROR ... material n of mo_plc is inside out`: by the right-hand rule its surfaces face the other way than those of the other materials.
 - `ERROR ... parts of mo_plc touch or cross without a common vertex`: the message shows where. The lines or triangles must share their vertices where they meet.
 - `ERROR ... more than 2000000 balls`: the model needs far too many cells at this size. The message shows where the smallest one is.
 
@@ -212,14 +216,13 @@ createpts / conforming_voronoi / mo_vor / mo_plc / hfield, hf
 
 A geologic section, 200 long and 80 high, with four units. The surfaces between them are made with `math` (`sin` and `cos`). Where a surface dips under the one below it, the unit between them is gone: units 2 and 3 pinch out, unit 2 twice.
 
-`condition` works on tets. So the section is first a strip in 3D, one triangle wide, and the 2D section is taken from the side of the strip after `condition`. It takes about 1 second.
+`stack` works in 3D, so the units are first a strip of hexes, one cell wide. `extract / plane` cuts the 2D section out of it, and from there on everything is 2D. It takes about 1 second.
 
 ```
-* a flat sheet of triangles, 200 long and one strip (20) wide
-cmo / create / q1 / / / quad
+* a flat sheet of quads, 200 long and one strip (20) wide
+cmo / create / s1 / / / quad
 quadxy / 81,2 / 0. 0. 0. / 200. 0. 0. / 200. 20. 0. / 0. 20. 0. / 1,1,1
 createpts / brick / xyz / 81,2,1 / 1,0,0 / connect
-grid2grid / quadtotri2 / s1 / q1
 cmo / setatt / s1 / imt / 1,0,0 / 1
 cmo / setatt / s1 / itetclr / 1,0,0 / 1
 * ang = 2 pi x / 200, the angle for sin and cos
@@ -248,44 +251,33 @@ dump / avs / s2.inp / s2
 dump / avs / s3.inp / s3
 dump / avs / s4.inp / s4
 dump / avs / s5.inp / s5
-* the units between them, as tets; 2 and 3 pinch out
+* the units between them, a strip of hexes; 2 and 3 pinch out
 cmo / create / mo_stack
 stack / layers / avs / s1.inp,1 / s2.inp,2 / s3.inp,3 / s4.inp,4 / s5.inp,4 / pinch 0.
-stack / fill / mo_pri / mo_stack
-hextotet / 3 / mo_tet / mo_pri
-filter / 1,0,0
-rmpoint / zero_volume / 1.e-8
-rmpoint / compress
-resetpts / itp
-* nothing thinner than 5: the pinch-outs get blunt ends
-condition / thin_units / mo_cond / mo_tet / t_min, 5.
-* its surfaces
-extract / surfmesh / 1,0,0 / mo_surf / mo_cond
-compute / plc_check / mo_surf / t_min, 5.
-* the front side of the strip, y = 0: a 2D section, with z as its y
-pset / front / attribute / yic / 1,0,0 / lt / 0.001
-eltset / front / exclusive / pset, get, front
-eltset / other / not / front
-cmo / copy / mo_tri / mo_surf
-rmpoint / element / eltset, get, other
-rmpoint / compress
+stack / fill / mo_hex / mo_stack
+* the 2D section: the strip cut in the middle, with z as its y. The cut
+* faces -y, so that the section faces +z (right-hand rule)
+extract / plane / ptnorm / 0. 10. 0. / 0. -1. 0. / 1,0,0 / mo_quad / mo_hex
+grid2grid / quadtotri2 / mo_tri / mo_quad
 cmo / copyatt / mo_tri / mo_tri / yic / zic
 cmo / setatt / mo_tri / zic / 1,0,0 / 0.
-cmo / copyatt / mo_tri / mo_tri / itetclr / itetclr1
-resetpts / itp
+* nothing thinner than 5: the pinch-outs get blunt ends
+condition / thin_units / mo_cond / mo_tri / t_min, 5.
 * the lines, the vertices, the mesh, the FEHM files
-extract / surfmesh / 1,0,0 / mo_plc / mo_tri
+extract / surfmesh / 1,0,0 / mo_plc / mo_cond
 createpts / conforming_voronoi / mo_vor / mo_plc / h, 8.
 connect / noadd
 dump / fehm / layers / mo_vor / exclude, 5
+* the cells for ParaView: layers_cells.vtu
+dump / control_volume / mo_vor / stor, layers.stor / paraview, layers / exclude, 5
 dump / avs / layers_vor.inp / mo_vor
 ```
 
-<img width="760" src="../figures/conforming_voronoi_layers.svg" alt="Five pictures of the section. The model: units 2 and 3 get thinner and thinner until they are gone. After condition: they end in vertical walls about 8 high. The mesh: 327 Voronoi cells whose faces follow every surface. Close up of one pinch-out: without condition the cells get extremely small at the tip, with it they are all about the same size.">
+<img width="760" src="../figures/conforming_voronoi_layers.svg" alt="Five pictures of the section. The model: units 2 and 3 get thinner and thinner until they are gone. After condition: they end in vertical walls about 8 high. The mesh: 316 Voronoi cells whose faces follow every surface. Close up of one pinch-out: without condition the cells get extremely small at the tip, with it they are all about the same size.">
 
 - **The model:** where a unit pinches out, its thickness goes to zero at a small angle.
-- **After `condition`:** each of these ends is cut off where the unit is 1.6 x 5 = 8 thick, and the thin tip belongs to a unit next to it. The surfaces themselves have not moved. Unit 2 lost 7% of its volume, unit 3 lost 4%. `plc_check` then says `Fit to mesh.`
-- **The mesh:** 327 cells. The smallest disk has a radius of 1.7.
+- **After `condition`:** each of these ends is cut off where the unit is 1.6 x 5 = 8 thick, and the thin tip belongs to a unit next to it. The surfaces themselves have not moved. Unit 2 lost 9% of its area, unit 3 lost 3%.
+- **The mesh:** 316 cells. The smallest disk has a radius of 1.8.
 
 Without `condition` the same section takes 1,050 cells, and the smallest disk has a radius of 0.01: the last two pictures. Most of the cells are then at the tips, and the smallest cells can limit the time step of a transport calculation.
 
@@ -294,18 +286,18 @@ The report:
 ```
 createpts / conforming_voronoi: the lines mo_plc (2D)
   lines: 20, corners: 16
-  disks on corners: 16, on lines: 137
-  smallest radius 1.684E+00, at  1.432292E+02  2.204626E+01  0.000000E+00
+  disks on corners: 16, on lines: 134
+  smallest radius 1.787E+00, at  1.865028E+02  3.775074E+01  0.000000E+00
   largest radius  8.000E+00, rounds of repair: 0
-  seeds at the surfaces: 312, without a partner: 0, pairs half covered: 0
-  seeds inside: 88
+  seeds at the surfaces: 306, without a partner: 0, pairs half covered: 0
+  seeds inside: 83
     material       seeds
-           1          88
-           2          53
+           1          87
+           2          49
            3          54
-           4         132
+           4         126
            5          73   (ghosts, outside)
-  mo_vor: 400 vertices; now the current mesh object
+  mo_vor: 389 vertices; now the current mesh object
 CREATEPTS conforming_voronoi: Done.
 ```
 
@@ -366,6 +358,8 @@ extract / surfmesh / 1,0,0 / mo_plc / mo_tri
 createpts / conforming_voronoi / mo_vor / mo_plc / h, 5.
 connect / noadd
 dump / fehm / tunnel / mo_vor / exclude, 4
+* the cells for ParaView: tunnel_cells.vtu
+dump / control_volume / mo_vor / stor, tunnel.stor / paraview, tunnel / exclude, 4
 dump / avs / tunnel_vor.inp / mo_vor
 ```
 
@@ -427,6 +421,8 @@ connect / exact / noadd
 compute / cv_check / mo_vor / mo_plc / exclude, 4
 * the FEHM files, without the ghosts
 dump / fehm / pinch / mo_vor / exclude, 4
+* the cells for ParaView: pinch_cells.vtu
+dump / control_volume / mo_vor / stor, pinch.stor / paraview, pinch / exclude, 4
 dump / avs / pinch_vor.inp / mo_vor
 ```
 

@@ -102,6 +102,19 @@ def crossed3():
     return P, T
 
 
+def swapped(model):
+    """the same facing the other way: itetclr0 and itetclr1 swapped"""
+    P, T = model
+    return P, [t[:-2] + (t[-1], t[-2]) for t in T]
+
+
+def apart():
+    """Two rectangles side by side, the second one inside out"""
+    P, S = V.layers2(2., 1., [])
+    return P + [(x + 3, y) for x, y in P], \
+        S + [(a + 4, b + 4, 2 * d, 2 * c) for a, b, c, d in S]
+
+
 def tilted():
     """a square that is not in a plane of constant z"""
     P, S = V.layers2(1., 1., [])
@@ -118,7 +131,9 @@ MODELS = {
     'circles': two_circles,
     'open2': open_box, 'tilted': tilted,
     'cube': cube, 'wrong': wrong,
-    'crossed2': crossed2, 'crossed3': crossed3,
+    'inside2': lambda: swapped(MODELS['layers2']()),
+    'inside3': lambda: swapped(MODELS['slab']()),
+    'apart': apart, 'crossed2': crossed2, 'crossed3': crossed3,
     'slab': lambda: V.slabs(8., 3., 4., [(1., 2.5)]),
     'slab3': lambda: V.slabs(8., 3., 4., [(1., 1.), (2., 3.)]),
     'fault': faulted,
@@ -154,7 +169,6 @@ def mesh(model, size, ghost, name=None, options='', check=True,
         out.append('compute / cv_check / mo / mo_%s / exclude, %d'
                    % (model, ghost))
     return out
-
 
 
 def plain():
@@ -220,17 +234,17 @@ ERRORS = (
     (C + 'mo / mo_tilted / h, 0.3', E + 'lines (2D) must all have the same z'),
     (C + 'mo / mo_plain / h, 0.3', E + 'mo_plain has no itetclr0'),
     (C + 'mo / mo_pt / h, 0.3', E + 'mo_pt has no triangles'),
+    (C + 'mo / mo_apart / h, 0.3', E + 'material 2 of mo_apart is inside'),
     (C + 'mo / mo_crossed2 / h, 0.3', E + 'stopped: parts of mo_crossed2'),
     (C + 'mo / mo_crossed3 / h, 0.3', E + 'stopped: parts of mo_crossed3'),
 )
 
 # The examples of the manual page (createpts_conforming_voronoi.md), word for
 # word
-LAYERS = """* a flat sheet of triangles, 200 long and one strip (20) wide
-cmo / create / q1 / / / quad
+LAYERS = """* a flat sheet of quads, 200 long and one strip (20) wide
+cmo / create / s1 / / / quad
 quadxy / 81,2 / 0. 0. 0. / 200. 0. 0. / 200. 20. 0. / 0. 20. 0. / 1,1,1
 createpts / brick / xyz / 81,2,1 / 1,0,0 / connect
-grid2grid / quadtotri2 / s1 / q1
 cmo / setatt / s1 / imt / 1,0,0 / 1
 cmo / setatt / s1 / itetclr / 1,0,0 / 1
 * ang = 2 pi x / 200, the angle for sin and cos
@@ -259,36 +273,25 @@ dump / avs / s2.inp / s2
 dump / avs / s3.inp / s3
 dump / avs / s4.inp / s4
 dump / avs / s5.inp / s5
-* the units between them, as tets; 2 and 3 pinch out
+* the units between them, a strip of hexes; 2 and 3 pinch out
 cmo / create / mo_stack
 stack / layers / avs / s1.inp,1 / s2.inp,2 / s3.inp,3 / s4.inp,4 / s5.inp,4 / pinch 0.
-stack / fill / mo_pri / mo_stack
-hextotet / 3 / mo_tet / mo_pri
-filter / 1,0,0
-rmpoint / zero_volume / 1.e-8
-rmpoint / compress
-resetpts / itp
-* nothing thinner than 5: the pinch-outs get blunt ends
-condition / thin_units / mo_cond / mo_tet / t_min, 5.
-* its surfaces
-extract / surfmesh / 1,0,0 / mo_surf / mo_cond
-compute / plc_check / mo_surf / t_min, 5.
-* the front side of the strip, y = 0: a 2D section, with z as its y
-pset / front / attribute / yic / 1,0,0 / lt / 0.001
-eltset / front / exclusive / pset, get, front
-eltset / other / not / front
-cmo / copy / mo_tri / mo_surf
-rmpoint / element / eltset, get, other
-rmpoint / compress
+stack / fill / mo_hex / mo_stack
+* the 2D section: the strip cut in the middle, with z as its y. The cut
+* faces -y, so that the section faces +z (right-hand rule)
+extract / plane / ptnorm / 0. 10. 0. / 0. -1. 0. / 1,0,0 / mo_quad / mo_hex
+grid2grid / quadtotri2 / mo_tri / mo_quad
 cmo / copyatt / mo_tri / mo_tri / yic / zic
 cmo / setatt / mo_tri / zic / 1,0,0 / 0.
-cmo / copyatt / mo_tri / mo_tri / itetclr / itetclr1
-resetpts / itp
+* nothing thinner than 5: the pinch-outs get blunt ends
+condition / thin_units / mo_cond / mo_tri / t_min, 5.
 * the lines, the vertices, the mesh, the FEHM files
-extract / surfmesh / 1,0,0 / mo_plc / mo_tri
+extract / surfmesh / 1,0,0 / mo_plc / mo_cond
 createpts / conforming_voronoi / mo_vor / mo_plc / h, 8.
 connect / noadd
 dump / fehm / layers / mo_vor / exclude, 5
+* the cells for ParaView: layers_cells.vtu
+dump / control_volume / mo_vor / stor, layers.stor / paraview, layers / exclude, 5
 dump / avs / layers_vor.inp / mo_vor
 """
 
@@ -338,6 +341,8 @@ extract / surfmesh / 1,0,0 / mo_plc / mo_tri
 createpts / conforming_voronoi / mo_vor / mo_plc / h, 5.
 connect / noadd
 dump / fehm / tunnel / mo_vor / exclude, 4
+* the cells for ParaView: tunnel_cells.vtu
+dump / control_volume / mo_vor / stor, tunnel.stor / paraview, tunnel / exclude, 4
 dump / avs / tunnel_vor.inp / mo_vor
 """
 
@@ -386,6 +391,8 @@ connect / exact / noadd
 compute / cv_check / mo_vor / mo_plc / exclude, 4
 * the FEHM files, without the ghosts
 dump / fehm / pinch / mo_vor / exclude, 4
+* the cells for ParaView: pinch_cells.vtu
+dump / control_volume / mo_vor / stor, pinch.stor / paraview, pinch / exclude, 4
 dump / avs / pinch_vor.inp / mo_vor
 """
 
@@ -420,6 +427,8 @@ DECKS = {
     'cv21_column': mesh('column', 'h, 0.6', 2,
                         options=' / sharp_angle, 50') +
     mesh('column', 'h, 0.6', 2, 'edges', again=True),
+    'cv23_turned': mesh('inside2', 'h, 5.', 3) +
+    mesh('inside3', 'h, 0.6', 3, check=False),
     'cv22_sharp': mesh('sharp2', 'h, 5.', 2) + mesh('sharp3', 'h, 0.6', 2),
     'cv17_pinch': EXAMPLE.strip().split('\n') + [
         'extract / surfmesh / 1,0,0 / mo_plc0 / mo_tet',
@@ -435,7 +444,7 @@ DECKS = {
             'dump / avs / same_%s.inp / m%s' % (n, n))],
     'cv19_errors': [
         'read / avs / %s.inp / mo_%s' % (n, n)
-        for n in ('cube', 'open2', 'open3', 'tilted', 'wrong', 'crossed2',
+        for n in ('cube', 'open2', 'open3', 'tilted', 'wrong', 'apart', 'crossed2',
                   'crossed3')] + [
         'cmo / create / mo_plain / / / quad',
         'quadxy / 3,3 / 0. 0. 0. / 1. 0. 0. / 1. 1. 0. / 0. 1. 0. / 1,1,1',

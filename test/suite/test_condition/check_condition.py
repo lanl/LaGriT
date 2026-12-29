@@ -3,9 +3,10 @@
 Every mesh that condition / thin_units made is looked at with separate
 code (condlib.py: dictionaries of faces, volumes from the vertices):
 
-  whole       the same total volume, no tet inside out, never three tets
-              on a face, the same outside surface; the vertices of the
-              model are still there, where they were
+  whole       the same total volume (2D: area; and edges for faces), no
+              tet inside out, never three tets on a face, the same
+              outside surface; the vertices of the model are still there,
+              where they were
   surfaces    between two units there is either an old surface or a wall:
               nothing else is new, and every wall is where it was computed
               by hand
@@ -29,7 +30,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'cv_dual_tools'))
 import condlib as C  # noqa: E402
-from make_condition import DECKS, ERRORS, MODELS, T_MIN  # noqa: E402
+from make_condition import (  # noqa: E402
+    DECKS, ERRORS, MODELS, T_MIN, UTM, WAVE_WIDTH, wave)
 from pagekit import read_cases, write_case_page  # noqa: E402
 from svgdraw import Svg  # noqa: E402
 
@@ -68,13 +70,15 @@ def report(text, name):
     b = [t for t in blocks if t.startswith(name + '/')][-1]
     b = b.split('CONDITION thin_units: Done.')[0]
     n = [int(v) for v in re.search(
-        r'tets: (\d+) -> (\d+), vertices: (\d+) -> (\d+)', b).groups()]
+        r'(?:tets|triangles): (\d+) -> (\d+), vertices: (\d+) -> (\d+)',
+        b).groups()]
     vol = {int(u): (float(v), float(w)) for u, v, w in re.findall(
         r'\n +(\d+) +([\d.E+-]+) +([\d.E+-]+) +(?:[-\d.]+%|gone)', b)}
     went = {(int(u), int(w)): float(v) for u, w, v in re.findall(
-        r'\n +(\d+) -> (\d+): volume *([\d.E+-]+),', b)}
+        r'\n +(\d+) -> (\d+): (?:volume|area) *([\d.E+-]+),', b)}
     pct = [(int(u), int(w), float(v), int(z)) for u, w, v, z in re.findall(
-        r'\n +(\d+) -> (\d+): volume[^,]*, *([\d.]+)% of (\d+)', b)]
+        r'\n +(\d+) -> (\d+): (?:volume|area)[^,]*, *([\d.]+)% of (\d+)',
+        b)]
     return n, vol, went, pct, re.findall(r'WARNING[^\n]*', b)
 
 
@@ -102,8 +106,10 @@ class Judge:
         ck('total volume', '%.10g, was %.10g' % (sum(v1.values()),
                                                  sum(v0.values())),
            close(sum(v1.values()), sum(v0.values()), 1e-9))
-        low = min(C.volume(X, t) for t in T)
-        ck('smallest tet', '%.2e, over 0' % low, low > 0)
+        # (triangles that all face -z must still do so)
+        down = all(C.size(X0, t) < 0 for t in T0)
+        low = min(C.size(X, t) * (-1 if down else 1) for t in T)
+        ck('smallest cell', '%.2e, over 0' % low, low > 0)
         same = len(X) >= len(X0) and all(
             abs(a - b) <= 1e-12 * big
             for p, q in zip(X0, X) for a, b in zip(p, q))
@@ -111,8 +117,8 @@ class Judge:
         f0, f1 = C.faces(T0), C.faces(T)
         ck('tets on a face', 'at most %d' % max(map(len, f1.values())),
            max(map(len, f1.values())) == 2)
-        out0 = sum(C.area(X0, f) for f, t in f0.items() if len(t) == 1)
-        out1 = sum(C.area(X, f) for f, t in f1.items() if len(t) == 1)
+        out0 = sum(C.side_size(X0, f) for f, t in f0.items() if len(t) == 1)
+        out1 = sum(C.side_size(X, f) for f, t in f1.items() if len(t) == 1)
         ck('outside surface', '%.8g, was %.8g' % (out1, out0),
            close(out0, out1, 1e-8))
 
@@ -131,7 +137,7 @@ class Judge:
                    if all(abs(w(X[v])) < 1e-7 for v in f)]
             if hit:
                 on_wall[hit[0]] += 1
-            elif spots.on(tuple(sum(X[v][k] for v in f) / 3.0
+            elif spots.on(tuple(sum(X[v][k] for v in f) / len(f)
                                 for k in range(3))):
                 used += 1
             else:
@@ -192,12 +198,15 @@ class Judge:
 
 
 class OldFaces:
-    """The triangles between two units of a model, to ask whether a point
-    is on one of them."""
+    """The triangles (2D: edges) between two units of a model, to ask
+    whether a point is on one of them."""
 
     def __init__(self, X, tris):
-        self.t = []
+        self.t, self.e = [], []
         for f in tris:
+            if len(f) == 2:
+                self.e.append((X[f[0]], X[f[1]]))
+                continue
             a, b, c = (X[v] for v in f)
             n = C.cross(C.sub(b, a), C.sub(c, a))
             s = math.sqrt(C.dot(n, n))
@@ -206,6 +215,12 @@ class OldFaces:
 
     def on(self, p, eps=1e-7):
         """p is in one of the triangles (or on its side)"""
+        for a, b in self.e:
+            d, q = C.sub(b, a), C.sub(p, a)
+            s = C.dot(q, d) / C.dot(d, d)
+            r = C.sub(q, tuple(s * v for v in d))
+            if -eps < s < 1 + eps and C.dot(r, r) < eps * eps:
+                return True
         for a, b, c, n in self.t:
             if abs(C.dot(C.sub(p, a), n)) > eps:
                 continue
@@ -366,15 +381,15 @@ def co14(j):
 # from the prototype of the command, a separate program in Python (numpy):
 # vertices, tets, each unit's volume
 HILLS = {
-    'out': (3271, 15451,
-            {1: 94.5, 2: 37.87661274, 3: 66.32321771,
-             5: 9.277732149, 6: 13.56036587, 8: 134.4644637}),
-    'pre': (3261, 15447,
-            {1: 94.5, 2: 37.23815979, 3: 66.79454424,
-             5: 10.04842885, 6: 11.71126125, 8: 135.709998}),
-    'thick': (3795, 18135,
-              {1: 99.41666876, 2: 36.4089219, 3: 48.24634709,
-               5: 3.71048543, 8: 168.219969})}
+    'out': (3605, 17190,
+            {1: 94.5, 2: 37.07492345, 3: 66.12739791,
+             5: 9.371827913, 6: 11.55788319, 8: 137.3703597}),
+    'pre': (3684, 17660,
+            {1: 100.4220109, 2: 35.40357981, 3: 63.72635822,
+             5: 8.851580524, 6: 6.352183541, 8: 141.2466792}),
+    'thick': (4309, 20840,
+              {1: 109.3612089, 2: 28.32218053, 3: 36.2607708,
+               8: 182.0582319})}
 
 
 def co15(j):
@@ -447,6 +462,124 @@ def co17(j):
     j.ck('unit 2 begins', 'at x = %.6g' % low, close(low, 5.5))
 
 
+def ends():
+    """Where the units 2 and 3 of the waves must be cut, by hand: (unit, x,
+    side of it that stays). The thickness of a layer from height a to b is
+    (b - a) cos of the slope of b, or of a, or the mean of the two."""
+    out = []
+    for u in (2, 3):
+        def low(x, u=u):
+            """its lower side"""
+            return wave(u - 1)(x, 0)
+
+        def thick(x, u=u):
+            """its thickness"""
+            c = [math.cos(math.atan((s(x + .01, 0) - s(x - .01, 0)) / .02))
+                 for s in (wave(u - 1), wave(u))]
+            return (wave(u)(x, 0) - low(x)) * sum(c) / 2 - 8.0
+        x = [i / 100.0 for i in range(1, 20000)]
+        out += [(u, a, thick(b) > 0) for a, b in zip(x, x[1:])
+                if thick(a) * thick(b) <= 0]
+    return out
+
+
+def shown_ends(X, T, U):
+    """Where the units 2 and 3 begin and end: {unit: [x, ...]}. X, T, U:
+    triangles, or the side y = 0 of tets"""
+    lab = {}
+    for f, t in C.faces(T).items():
+        if len(t) == 2 and {U[t[0]], U[t[1]]} & {2, 3} and \
+                U[t[0]] != U[t[1]]:
+            a, b = X[f[0]], X[f[1]]
+            # a wall: steeper than any surface of the model
+            if abs(b[1] - a[1]) > 2 * abs(b[0] - a[0]):
+                lab.setdefault(max(set((U[t[0]], U[t[1]])) & {2, 3}),
+                               []).append((a[0] + b[0]) / 2)
+    return lab
+
+
+def co18(j):
+    """Layers that pinch out over and under a thick unit whose sides are
+    not parallel: all four ends must be cut."""
+    fit = re.findall(r'\n  (NOT fit to mesh|Fit to mesh)', j.text)
+    j.ck('plc_check before, after', fit,
+         fit == ['NOT fit to mesh', 'Fit to mesh'])
+    X0, T0, U0 = MODELS['waves']()
+    X, T, U, _ = C.read_avs(os.path.join(j.work, 'co18_out.inp'))
+    j.shown.append(('out', (X0, T0, U0), (X, T, U)))
+    v0, v1 = C.volumes(X0, T0, U0), C.volumes(X, T, U)
+    j.ck('total volume', '%.9g, was %.9g' % (sum(v1.values()),
+                                             sum(v0.values())),
+         close(sum(v0.values()), sum(v1.values())))
+    j.ck('tets on a face', 'at most 2',
+         max(map(len, C.faces(T).values())) == 2)
+    for u in (2, 3):
+        x = [sum(X[v][0] for v in t) / 4 for t, w in zip(T, U) if w == u]
+        for w, a, right in ends():
+            if w != u:
+                continue
+            # no tet of the unit between the cut and the edge it had
+            gap = [q for q in x if (a - 12 < q < a - 2.5 if right
+                                    else a + 2.5 < q < a + 12)]
+            j.ck('unit %d ends at x = %.1f, by hand' % (u, a),
+                 '%d tets of it farther than a column beyond' % len(gap),
+                 not gap)
+
+
+def co19(j):
+    """The same as a section in 2D."""
+    X0, T0, U0 = MODELS['waves2']()
+    X, T, U, _ = C.read_avs(os.path.join(j.work, 'co19_out.inp'))
+    j.shown.append(('out', (X0, T0, U0), (X, T, U)))
+    v0, v1 = C.volumes(X0, T0, U0), C.volumes(X, T, U)
+    j.ck('total area', '%.9g, was %.9g' % (sum(v1.values()),
+                                           sum(v0.values())),
+         close(sum(v0.values()), sum(v1.values())))
+    j.ck('triangles on an edge', 'at most 2',
+         max(map(len, C.faces(T).values())) == 2)
+    v3 = C.volumes(*C.read_avs(os.path.join(j.work, 'co18_out.inp'))[:3])
+    for u in sorted(v3):
+        j.ck('area of unit %d' % u, '%.9g, in 3D (co18) %.9g'
+             % (v1[u], v3[u] / WAVE_WIDTH),
+             close(v1[u], v3[u] / WAVE_WIDTH, 1e-6))
+    walls = sorted(a for q in shown_ends(X, T, U).values() for a in q)
+    for u, a, _ in ends():
+        near = min(walls, key=lambda q: abs(q - a))
+        j.ck('unit %d ends at x = %.1f, by hand' % (u, a),
+             'a wall at %.1f' % near, abs(near - a) < 2.5)
+
+
+def co20(j):
+    """The wedge as a section: half its volumes, the same wall."""
+    def half(v):
+        """the areas"""
+        return {u: q / 2 for u, q in v.items()}
+    x = wall(0.1)
+    j.mesh('wedge2', 'out', [at_x(x)], half(wedge_volumes(x, 3)))
+    j.mesh('wedge2', 'p1', [at_x(x)], half(wedge_volumes(x, 1)),
+           part='prefer 1: ')
+    y = wall(0.1, over=2.0)
+    j.mesh('wedge2', 'o20', [at_x(y)], half(wedge_volumes(y, 3)),
+           part='over 2: ')
+
+    def turned(p):
+        """the wall at x, turned by 30 degrees"""
+        return (math.cos(math.pi / 6) * (p[0] - UTM[0]) +
+                math.sin(math.pi / 6) * (p[1] - UTM[1])) - x
+    j.mesh('turned2', 'far', [turned], half(wedge_volumes(x, 3)),
+           part='turned, UTM, half of the triangles clockwise: ')
+    j.mesh('down2', 'down', [at_x(x)], half(wedge_volumes(x, 3)),
+           part='facing -z: ')
+    j.mesh('wedge2', 'kid', [at_x(x)], half(wedge_volumes(x, 3)),
+           part='parent and child vertices: ')
+    # a separate piece smaller than a square of side 2 x t_min goes: 0.36
+    # is over 0.25 and under 0.5
+    j.mesh('blocks2', 'isle', [], {1: 23.5, 5: 0.5}, part='islands: ')
+    m = re.search(r'Attribute: ndimensions_geom\s+1 +(\d+)', j.text)
+    j.ck('ndimensions_geom of a triplane, after', m and m.group(1),
+         m and m.group(1) == '2')
+
+
 def co13(j):
     """replace, and the units' numbers"""
     x = wall(0.1)
@@ -460,7 +593,8 @@ def co13(j):
 CASES = {'co01': co01, 'co02': co02, 'co03': co03, 'co04': co04,
          'co05': co05, 'co06': co06, 'co07': co07, 'co08': co08,
          'co09': co09, 'co10': co10, 'co11': co11, 'co12': co12,
-         'co13': co13, 'co14': co14, 'co15': co15, 'co16': co16, 'co17': co17}
+         'co13': co13, 'co14': co14, 'co15': co15, 'co16': co16,
+         'co17': co17, 'co18': co18, 'co19': co19, 'co20': co20}
 
 
 # ---- the pictures
@@ -468,6 +602,9 @@ CASES = {'co01': co01, 'co02': co02, 'co03': co03, 'co04': co04,
 def section(X, T, U, y):
     """The cut through a tet mesh at y: (unit, polygon in x and z)."""
     for t, u in zip(T, U):
+        if len(t) == 3:
+            yield u, [X[v][:2] for v in t]
+            continue
         s = [X[v][1] - y for v in t]
         if min(s) >= 0 or max(s) <= 0:
             continue
@@ -494,6 +631,8 @@ def picture(path, shown):
         units = sorted(set(before[2]))
         lo = [min(p[k] for p in before[0]) for k in range(3)]
         hi = [max(p[k] for p in before[0]) for k in range(3)]
+        if len(before[1][0]) == 3:
+            lo[2], hi[2] = lo[1], hi[1]
         y = lo[1] + 0.47 * (hi[1] - lo[1])
         f = min(420 / (hi[0] - lo[0]), 180 / (hi[2] - lo[2]))
         for k, m in enumerate((before, after)):
@@ -536,11 +675,12 @@ def main(work, logs):
         rows.append((name, about, cmd, ck.rows, pic))
     write_case_page(
         HERE, logs, 'test_condition',
-        '<code>condition / thin_units / mo_out / mo_tet / t_min, T</code> '
-        'cuts off what is thinner than T in a tet mesh and gives it to its '
-        'neighbors. The checker looks at every new mesh with its own code '
-        '(condlib.py), and has the walls and volumes by hand. The pictures '
-        'are cuts through the model, before and after.', rows)
+        '<code>condition / thin_units / mo_out / mo_in / t_min, T</code> '
+        'cuts off what is thinner than T in a mesh of tets, or of triangles '
+        'in 2D, and gives it to its neighbors. The checker looks at every '
+        'new mesh with its own code (condlib.py), and has the walls and '
+        'volumes by hand. The pictures are cuts through the model, before '
+        'and after.', rows)
     print('\npassed %d   failed %d' % (len(rows) - bad, bad))
     return 1 if bad else 0
 

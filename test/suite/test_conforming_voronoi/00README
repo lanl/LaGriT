@@ -3,7 +3,7 @@ test_conforming_voronoi -- createpts / conforming_voronoi (Dec 2026)
 
 QUICK START
 
-  sh run_conforming_voronoi_tests.sh [path-to-lagrit]   22 decks, 35 s
+  sh run_conforming_voronoi_tests.sh [path-to-lagrit]   23 decks, 35 s
   open summary.html
 
 WHAT IT TESTS
@@ -29,6 +29,7 @@ WHAT IT TESTS
   cv20           3D, the third example of the manual page
   cv21           3D, ridges, and sharp_angle
   cv22           sharp corners and edges
+  cv23           models that face the other way (right-hand rule)
   cases.txt says more about each.
 
 WHAT IS CHECKED (check_cvor.py)

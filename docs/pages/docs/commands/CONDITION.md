@@ -13,7 +13,7 @@ Condition (modify) the geometry of a model so that its volume can be meshed with
 
 Very thin geometry needs a large number of very small Voronoi cells, above all where a layer [pinches out](#pinch_out) over a long distance or where surfaces meet at a very small angle. In many applications, especially geologic models for flow and transport calculations, an exact match to the geologic model is not necessary. This command modifies the geometry by a few rules that keep the main features of the model and make it suitable for conforming Voronoi meshing.
 
-There is one option so far, `thin_units`: where a unit is thinner than a distance you choose, that part of it is given to the units next to it.
+There is one option so far, `thin_units`: where a unit is thinner than a distance you choose, that part of it is given to the units next to it. It works on tets, and on triangles for a model in 2D.
 
 | jump to | |
 |---|---|
@@ -31,7 +31,7 @@ There is one option so far, `thin_units`: where a unit is thinner than a distanc
 
 <a name="conforming_voronoi" style="scroll-margin-top: 90px;"></a>
 
-**Conforming Voronoi cells.** The Voronoi cell of a mesh vertex is all the space that is nearer to it than to any other vertex. Control volume codes such as FEHM compute on these cells, and each cell has the properties of one unit. In an ordinary mesh the cells at the surface between two units are partly in one unit and partly in the other. In a conforming Voronoi mesh the faces of the cells lie on that surface, so every cell is in one unit only. To get this, the vertices near a surface are placed in pairs, one on each side at the same distance: the face between the two cells is then on the surface. ([`createpts / conforming_voronoi`](createpts/createpts_conforming_voronoi.md) makes them, and its page shows what they are good for; [`compute / cv_check`](COMPUTE.md#cv_check), measures how well a mesh conforms.)
+**Conforming Voronoi cells.** The Voronoi cell of a mesh vertex is all the space that is nearer to it than to any other vertex. Control volume codes such as FEHM compute on these cells, and each cell has the properties of one unit. In an ordinary mesh the cells at the surface between two units are partly in one unit and partly in the other. In a conforming Voronoi mesh the faces of the cells lie on that surface, so every cell is in one unit only. To get this, the vertices near a surface are placed in pairs, one on each side at the same distance: the face between the two cells is then on the surface. ([`createpts / conforming_voronoi`](createpts/createpts_conforming_voronoi.md) makes them, and its page shows what they are good for; [`compute / cv_check`](COMPUTE.md#cv_check) measures how well a mesh conforms.)
 
 **Why thin rock is expensive.** The two vertices of a pair must be nearer to their piece of surface than to anything else in the model. So where a unit is thin, the cells in it and on both sides of it can only be about as large as it is thick. Over the same area, half the thickness takes about four times as many cells. Where a unit pinches out its thickness goes to zero, and the number of cells has no limit. The smaller the angle at which two surfaces meet, the longer the thin part is.
 
@@ -88,7 +88,9 @@ Each time the end is half as thick the number of cells nearly doubles, and nearl
 2. `extract / surfmesh`, then `compute / plc_check / t_min`: is there anything too thin?
 3. `condition / thin_units`.
 4. `extract / surfmesh` and `compute / plc_check / t_min` again, on the new mesh.
-5. Place the Voronoi vertices from these surfaces with [`createpts / conforming_voronoi`](createpts/createpts_conforming_voronoi.md), then `connect / exact / noadd` and `dump / fehm`. [Example 3](createpts/createpts_conforming_voronoi.md#example_pinch) of that page is the whole way, from the stack of sheets to the FEHM files. Its [Example 1](createpts/createpts_conforming_voronoi.md#example_layers) does it for a 2D section.
+5. Place the Voronoi vertices from these surfaces with [`createpts / conforming_voronoi`](createpts/createpts_conforming_voronoi.md), then `connect / exact / noadd` and `dump / fehm`. [Example 3](createpts/createpts_conforming_voronoi.md#example_pinch) of that page is the whole way, from the stack of sheets to the FEHM files. 
+
+**In 2D** the steps are the same with triangles instead of tets, but without `plc_check`, which is for 3D only, and `connect / noadd` is enough. [Example 1](createpts/createpts_conforming_voronoi.md#example_layers) of the same page does it: a geologic section with four layers, two of which pinch out, with pictures before and after.
 
 [Return to the top](#top)
 
@@ -120,12 +122,12 @@ The other settings are the same in all of them; the cells grow to 400 m away fro
 ## SYNTAX
 
 <pre>
-<b>condition / thin_units</b> / mo_out / mo_tet / <b>t_min</b>, distance /
+<b>condition / thin_units</b> / mo_out / mo_in / <b>t_min</b>, distance /
                        [<b>over</b>, factor] / [<b>prefer</b>, unit [unit ...]]
 </pre>
 
-- `mo_out`: the new mesh object of tets. It is replaced if it is there already, and it is the current mesh object afterward.
-- `mo_tet`: a mesh object of tets. A unit is all tets with the same `itetclr`, which must be over 0. `mo_tet` is not changed.
+- `mo_out`: the new mesh object, with the same kind of cells as `mo_in`. It is replaced if it is there already, and it is the current mesh object afterward.
+- `mo_in`: a mesh object of tets, or of triangles for a model in 2D. Triangles must all have the same z. A unit is all cells with the same `itetclr`, which must be over 0. `mo_in` is not changed.
 - `t_min`, distance: the smallest thickness that is kept.
 - `over`, factor: a unit is cut where it is this many times `t_min` thick, 1 to 3, default 1.6. Larger: a Voronoi mesh made later has fewer cells, but more rock changes its unit.
 - `prefer`, unit, ...: units that take a thin part first. The first one on the list that touches a piece along at least a quarter of its surface gets it.
@@ -141,13 +143,15 @@ The keywords can come in any order. Without `t_min` the command is refused.
 1. **Thickness.** For every unit, at each of its vertices: the distance through the unit to the part of its surface that faces the vertex. It is measured once, on the model as it came.
 2. **Cut.** A unit that is thinner than `t_min` somewhere is cut where it is `over` x `t_min` thick, so the end that is left is not thin itself. Where thin units lie on each other, the cut goes through all of them, so that their pieces have the same outline.
 3. **Give away.** Each piece of a thin part goes to a unit next to it: the first on the list `prefer`, else the one that can take the most of the part. Where that unit ends, the rest goes to the next one. A unit that is thin everywhere is gone.
-4. **Small bits.** What is left where two cuts cross, and separate pieces of a unit smaller than a cube of side 2 x `t_min`, go to the unit they share the most surface with.
+4. **Small bits.** What is left where two cuts cross, and separate pieces of a unit smaller than a cube (2D: a square) of side 2 x `t_min`, go to the unit they share the most surface with.
 
 The surfaces between the units do not move, and the total volume stays the same. The only new surfaces are the cuts. No direction, layer or box is assumed.
 
-`mo_out` has the vertices of `mo_tet` and new ones on the cuts; `itetclr` is the new unit of each tet. `imt1` and `itp1` match it: at a vertex between units, `imt1` is the largest of them. Child vertices (from `settets`) become one with their parent. Other attributes of `mo_tet` are not carried over.
+`mo_out` has the vertices of `mo_in` and new ones on the cuts; `itetclr` is the new unit of each cell. Triangles face the same way as in `mo_in`, +z or -z by the right-hand rule (+z if they did not all face one way). `imt1` and `itp1` match it: at a vertex between units, `imt1` is the largest of them. Child vertices (from `settets`) become one with their parent. Other attributes of `mo_in` are not carried over.
 
-The command prints each unit's volume before and after, and how much went from which unit to which.
+The command prints each unit's volume (2D: area) before and after, and how much went from which unit to which.
+
+Inside, a 2D model is made into a strip of tets, 2 x `t_min` wide, and one side of the result comes back. So both kinds follow the same rules.
 
 [Return to the top](#top)
 
@@ -156,7 +160,7 @@ The command prints each unit's volume before and after, and how much went from w
 ## GOOD TO KNOW
 
 - Look at the result with [`compute / plc_check / t_min`](COMPUTE.md#plc_check), as in the example. It checks more than the thickness: also short lines and sharp wedges. A few places can be left.
-- Best are tets from stacked layers, where the vertices above and below a thin unit face each other: stack sheets of triangles, `stack / fill`, then `hextotet / 3` (each prism into 3 tets, no new vertices). Hexes with `hextotet / 24` work too, but the walls can be a little rough, because that adds vertices in the middle of the layers. With other tets the cuts are less straight.
+- Best are tets from stacked layers, where the vertices above and below a thin unit face each other: stack sheets of triangles, `stack / fill`, then `hextotet / 3` (each prism into 3 tets, no new vertices). Hexes with `hextotet / 24` work too, but the walls can be a little rough, because that adds vertices in the middle of the layers. With other tets, or scattered triangles in 2D, the cuts are less straight.
 - Steep layers need columns that are not much wider than the layers are thick. If they are, vertices face each other across columns, the cuts get jagged, and thin places can be left.
 - Do not use `settets` on `mo_out` before `extract / surfmesh`: it can change the units of tets again.
 

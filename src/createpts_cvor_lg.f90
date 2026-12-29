@@ -1097,7 +1097,8 @@ subroutine createpts_cvor(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    integer :: e, bad
    integer, allocatable :: mats(:)
    ! flat: a 2D model, o instead of s
-   logical :: quads, full, flat
+   ! turned: see right_way
+   logical :: quads, full, flat, turned
    ! the filled seeds and their materials
    real(c_double), allocatable :: xf(:, :)
    integer(c_int), allocatable :: mf(:)
@@ -1120,6 +1121,8 @@ subroutine createpts_cvor(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
       call surface_ok(bad)
    end if
    if (bad /= 0) return
+   call right_way(bad)
+   if (bad /= 0) return
    call to_writloga(' ')
    if (flat) then
       call to_writloga('createpts / conforming_voronoi: the lines '// &
@@ -1128,6 +1131,10 @@ subroutine createpts_cvor(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
       call to_writloga('createpts / conforming_voronoi: the surfaces '// &
                        trim(mo_plc))
    end if
+   if (turned .and. flat) call to_writloga( &
+      '  the section faces -z (right-hand rule): read from that side')
+   if (turned .and. .not. flat) call to_writloga( &
+      '  the triangles face from itetclr0 to itetclr1: turned')
    if (field /= ' ') then
       call make_octree(bad)
       if (bad /= 0) return
@@ -1340,6 +1347,64 @@ contains
          ier = 1
       end if
    end subroutine find_materials
+
+   ! The materials are on the right sides of the surfaces (2D: lines) if
+   ! each has a volume (area) over 0. If all are under 0 the whole model
+   ! faces the other way, and is turned: 2D lines from a section that
+   ! faces -z by the right-hand rule are like that, and right, seen from
+   ! that side. If only some materials are, the model is wrong.
+   subroutine right_way(ier)
+      integer, intent(out) :: ier
+      real*8 :: v(0:top), q, p(3, 3), mid(3)
+      integer :: k, a, b
+      v = 0.0d0
+      if (flat) then
+         mid(1) = sum(o%x)/size(o%x)
+         mid(2) = sum(o%y)/size(o%y)
+         do k = 1, o%ns
+            a = o%sg(1, k)
+            b = o%sg(2, k)
+            q = (o%x(a) - mid(1))*(o%y(b) - mid(2)) - &
+                (o%x(b) - mid(1))*(o%y(a) - mid(2))
+            v(o%c1(k)) = v(o%c1(k)) + q
+            v(o%c0(k)) = v(o%c0(k)) - q
+         end do
+      else
+         mid = [sum(s%x), sum(s%y), sum(s%z)]/size(s%x)
+         do k = 1, s%nf
+            do a = 1, 3
+               b = s%tri(a, k)
+               p(:, a) = [s%x(b), s%y(b), s%z(b)] - mid
+            end do
+            q = p(1, 1)*(p(2, 2)*p(3, 3) - p(3, 2)*p(2, 3)) + &
+                p(2, 1)*(p(3, 2)*p(1, 3) - p(1, 2)*p(3, 3)) + &
+                p(3, 1)*(p(1, 2)*p(2, 3) - p(2, 2)*p(1, 3))
+            v(s%c1(k)) = v(s%c1(k)) + q
+            v(s%c0(k)) = v(s%c0(k)) - q
+         end do
+      end if
+      ier = 0
+      turned = all(v(mats) <= 0.0d0)
+      if (turned .and. flat) o%sg = o%sg([2, 1], :)
+      if (turned .and. .not. flat) then
+         do k = 1, s%nf
+            a = s%c0(k)
+            s%c0(k) = s%c1(k)
+            s%c1(k) = a
+         end do
+      end if
+      if (turned) return
+      do k = 1, size(mats)
+         if (v(mats(k)) >= -1.0d-9*sum(abs(v))) cycle
+         write (ln, '(a,i0,a)') 'material ', mats(k), &
+            ' of '//trim(mo_plc)//' is inside out'
+         call fail(trim(ln))
+         call to_writloga('  (it faces the other way than the rest, by '// &
+                          'the right-hand rule)')
+         ier = 1
+         return
+      end do
+   end subroutine right_way
 
    ! Is mo_plc a 2D model: line cells? Then into o.
    subroutine read_lines(yes, ier)
