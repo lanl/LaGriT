@@ -13,10 +13,16 @@ C        nnum on the next line, followed by the number of entries in
 C        the list. (The notation nnum is a holdback from the earlier version
 C        of this command, and really should be nedges.)
 C        The list entries consist of two nodes. The first node is the one
-C        inside the material in question, thee second is the node in the other 
-C        material. The lists are sorted by the first node, but are not 
-C        sorted by the second. Each list entry is on its own separate line, 
+C        inside the material in question, the second is the node in the other
+C        material. The lists are sorted by the first node, then by the
+C        second. Each list entry is on its own separate line,
 C        and the nodes in each entry are separated by a comma.
+C
+C        The edges are put into a list for each node, in two passes over
+C        the elements, and each short list is sorted: time and memory grow
+C        with the size of the mesh. (Until Dec 2026 each connection was
+C        inserted into one sorted list for a material: with the square of
+C        the size, 25 s for 243,000 nodes.)
 C
 C     INPUT ARGUMENTS - 
 C
@@ -35,303 +41,165 @@ CPVCS    Initial revision.
 C
 C ######################################################################
 C
-	IMPLICIT NONE
+      implicit none
 C
       character*(*) ifile
 C
-      include "chydro.h"
       include 'local_element.h'
       integer icharlnf
-c
-      integer
-     >   ierror
-     > , n
-     > , i
-     > , i1
-     > , i2
-     > , i12mat
-     > , i21mat
-     > , it
-     > , ie
-     > , icount
-     > , imaterial
-C     > , itotal
-     > , iunit
-      integer
-     >   min_material
-     > , max_material
-C     Sort Routine (Binary insertion Sort...)
-      integer
-     >   minposition
-     > , maxposition
-     > , currposition
-     > , maxedges
-      logical gotit
-c
+      external icharlnf
+C
+      integer ierror, iunit, n, i, j, k, m, i1, i2, it, ie, ipass
+      integer nnodes, nelements, ilen, ityp
+      integer min_material, max_material, imaterial, icount
       character log_io*132
-c
-c     cmo variables
-c
-      character*32 cmo_name
+      character*32 cmo_name, isubname
 C     a file name: the root (up to 32) and an extension
       character*256 ifilename
-      integer
-     >   ilenimt1
-     > , itypimt1
-      integer
-     >   nelements
-     > , nnodes
-     > , ilennnodes
-     > , itypnnodes
-      integer
-     >   ilenicr1
-     > , itypicr1
-      integer
-     >   ilen
-     > , ityp
-      integer
-     >   ilenitp1
-     > , itypitp1
-      pointer (ipitp1, itp1)
-      integer  itp1(10000000)
+      character*20 fmt
+C
+C     attributes of the mesh object
       pointer (ipimt1, imt1)
-      integer  imt1(10000000)
-      pointer (ipiwork, iwork)
-      integer iwork(10000000)
-C      pointer (ipindex, index)
-C      integer index(10000000)
-      pointer (ipicr1, icr1)
-      integer  icr1(10000000)
+      integer imt1(*)
       pointer (ipitet, itet1)
-      integer itet1(1000000)
+      integer itet1(*)
       pointer (ipitettyp, itettyp)
-      integer itettyp(1000000)
+      integer itettyp(*)
       pointer (ipitetoff, itetoff)
-      integer itetoff(1000000)
+      integer itetoff(*)
 C
-      character*32 isubname
+C     The nodes that node n is connected to and that have another material:
+C     nbr(ioff(n)+1) to nbr(ioff(n)+num(n)). number(m): how many
+C     connections material m has; the nodes of a material are a list:
+C     ifirst(m), then next(n), 0 at the end
+      integer, allocatable :: ioff(:), num(:), nbr(:), next(:)
+      integer, allocatable :: number(:), ifirst(:)
 C
-      integer if_debug
-      data if_debug / 0 /
-c
-*--------------------------------------------------------
-c
-      isubname='dump_mult_mat_con'
-c
+C ----------------------------------------------------------------------
+C
+      isubname = 'dump_mult_mat_con'
+C
       write(log_io,100)
   100 format('*********dump_multi_material_list********')
       call writloga('default',0,log_io,0,ierror)
-c
-      call cmo_get_name
-     >  (cmo_name,ierror)
-      if(ierror .ne. 0)write(6,*)ierror,' ierror value cmo_name'
- 
-      call cmo_get_info
-     >  ('nnodes',cmo_name,nnodes,ilennnodes,itypnnodes,ierror)
-      if(ierror .ne. 0)write(6,*)ierror,' ierror value imt1'
- 
-      call cmo_get_info
-     >  ('imt1',cmo_name,ipimt1,ilenimt1,itypimt1,ierror)
-      if(ierror .ne. 0)write(6,*)ierror,' ierror value imt1'
-
-      call cmo_get_info
-     >  ('icr1',cmo_name,ipicr1,ilenicr1,itypicr1,ierror)
-      if(ierror .ne. 0)write(6,*)ierror,' ierror value itetclr'
- 
-      call cmo_get_info
-     >  ('itp1',cmo_name,ipitp1,ilenitp1,itypitp1,ierror)
-      if(ierror .ne. 0)write(6,*)ierror,' ierror value itp1'
- 
-      call cmo_get_info
-     >  ('nelements',cmo_name,nelements,ilen,ityp,ierror)
-      call cmo_get_info
-     >  ('itet',cmo_name,ipitet,ilen,ityp,ierror)
-      call cmo_get_info
-     >  ('itettyp',cmo_name,ipitettyp,ilen,ityp,ierror)
-      call cmo_get_info
-     >  ('itetoff',cmo_name,ipitetoff,ilen,ityp,ierror)
- 
-      if(ierror .ne. 0)write(6,*)ierror,' ierror value icr1'
-c
-c     set up work vector nnodes long
-c
-      call mmgetblk("iwork",isubname,ipiwork,nelements*12*2,1,ierror)
-c
-      ifilename=ifile(1:icharlnf(ifile)) // '_multi_mat.zone'
-      iunit=-1
+C
+      call cmo_get_name(cmo_name,ierror)
+      if (ierror .ne. 0) then
+         call x3d_error(isubname,'no current mesh object')
+         return
+      endif
+      call cmo_get_info('nnodes',cmo_name,nnodes,ilen,ityp,ierror)
+      call cmo_get_info('nelements',cmo_name,nelements,ilen,ityp,
+     >                  ierror)
+      call cmo_get_info('imt1',cmo_name,ipimt1,ilen,ityp,ierror)
+      call cmo_get_info('itet',cmo_name,ipitet,ilen,ityp,ierror)
+      call cmo_get_info('itettyp',cmo_name,ipitettyp,ilen,ityp,ierror)
+      call cmo_get_info('itetoff',cmo_name,ipitetoff,ilen,ityp,ierror)
+      if (ierror .ne. 0) then
+         call x3d_error(isubname,'cannot read the mesh object')
+         return
+      endif
+C
+      ifilename = ifile(1:icharlnf(ifile)) // '_multi_mat.zone'
+      iunit = -1
       call hassign(iunit,ifilename,ierror)
       if (iunit.lt.0 .or. ierror.lt.0) then
-        call x3d_error(isubname,'hassign bad file unit')
-        goto 9999
+         call x3d_error(isubname,'hassign bad file unit')
+         return
       endif
-
-c
-      min_material =  1e9
-      max_material = -1e9
-      do n = 1, nnodes
-        if(imt1(n) .lt. min_material)min_material = imt1(n)
-        if(imt1(n) .gt. max_material)max_material = imt1(n)
-      enddo
-c
-      do imaterial = min_material, max_material
-         do i = 1, nelements*12
-            iwork(i) = 0
-            iwork(i+nelements*12) = 0 
-         enddo
-         maxedges = 0
-         currposition = 1
+C
+C     pass 1 counts the connections of each node, pass 2 fills them in (an
+C     edge comes once for each element at it)
+C
+      allocate(ioff(nnodes+1), num(nnodes), next(nnodes))
+      num = 0
+      do ipass = 1, 2
          do it = 1, nelements
             do ie = 1, nelmnee(itettyp(it))
-               minposition = 1
-               maxposition = maxedges
                i1 = itet1(itetoff(it)+ielmedge1(1,ie,itettyp(it)))
                i2 = itet1(itetoff(it)+ielmedge1(2,ie,itettyp(it)))
-               i12mat = 0
-               if((imt1(i1) .eq. imaterial) .and.
-     >           (imt1(i2) .ne. imaterial)) then
-                  i12mat = i1
-                  i21mat = i2
-               elseif((imt1(i1) .ne. imaterial) .and.
-     >           (imt1(i2) .eq. imaterial)) then
-                  i12mat = i2
-                  i21mat = i1
-               endif
-               if(i12mat .ne. 0) then
-                  if(maxedges .eq. 0) then
-                     iwork(1) = i12mat
-                     iwork(1+nelements*12) = i21mat
-                     maxedges = 1
-                  else
-                     do while ((maxposition-minposition).gt.1)
-                        currposition = (maxposition+minposition)/2
-                        if(i12mat.gt.iwork(currposition)) then
-                           minposition = currposition
-                        elseif(i12mat.lt.iwork(currposition)) then
-                           maxposition = currposition
-                        else
-                           maxposition = currposition
-                           minposition = currposition
-                        endif
-                     enddo
-                     if((iwork(maxposition) .gt. i12mat) .AND.
-     $                    iwork(minposition) .lt. i12mat) then
-C                        * Shift up from maxposition (i.e., insert
-C                        * before)
-                        do i = maxposition,maxedges
-                           iwork(maxedges+maxposition-i+1) =
-     $                     iwork(maxedges+maxposition-i)
-                           iwork(maxedges+maxposition-i+1+
-     $                           nelements*12) =
-     $                     iwork(maxedges+maxposition-i+
-     $                           nelements*12)
-                        enddo
-                        iwork(maxposition) = i12mat
-                        iwork(maxposition+nelements*12) = i21mat
-                        maxedges = maxedges+1
-                     elseif(iwork(maxposition) .lt. i12mat) then
-C                        * Shift up from minposition+1 (i.e., insert
-C                        * after)
-                        do i = maxposition+1,maxedges
-                           iwork(maxedges+maxposition+1-i+1) =
-     $                     iwork(maxedges+maxposition+1-i)
-                           iwork(maxedges+maxposition+1-i+1+
-     $                           nelements*12) =
-     $                     iwork(maxedges+maxposition+1-i+
-     $                           nelements*12)
-                        enddo
-                        iwork(maxposition+1) = i12mat
-                        iwork(maxposition+1+nelements*12) = i21mat
-                        maxedges = maxedges+1
-                     elseif(iwork(minposition) .gt. i12mat) then
-C                        * Shift up from minposition (i.e., insert
-C                        * before)
-                        do i = minposition,maxedges
-                           iwork(maxedges+minposition-i+1) =
-     $                     iwork(maxedges+minposition-i)
-                           iwork(maxedges+minposition-i+1+
-     $                           nelements*12) =
-     $                     iwork(maxedges+minposition-i+
-     $                           nelements*12)
-                        enddo
-                        iwork(minposition) = i12mat
-                        iwork(minposition+nelements*12) = i21mat
-                        maxedges = maxedges+1
-                     else 
-C                       * we are even on one front... work harder.
-C                       * Find the range in the array corresponding to
-C                       * the node in the material.
-C                       * min & max
-C                       (minposition tested first: iwork(0) does not
-C                       exist)
-                        do while (minposition.ge.1)
-                           if (iwork(minposition).lt.i12mat) exit
-                           minposition = minposition-1
-                        enddo
-                        minposition = minposition + 1
-                        do while (maxposition.le.maxedges)
-                           if (iwork(maxposition).gt.i12mat) exit
-                           maxposition = maxposition+1
-                        enddo
-                        maxposition = maxposition-1
-                        gotit = .FALSE.
-                        do i = minposition,maxposition
-                           if(iwork(i+nelements*12) .eq. i21mat) then
-                              gotit= .TRUE.
-                           endif
-                        enddo
-                        if(.NOT.gotit) then
-C                       * Shift & insert before maxposition
-                           do i = maxposition,maxedges
-                              iwork(maxedges+maxposition-i+1) =
-     $                        iwork(maxedges+maxposition-i)
-                              iwork(maxedges+maxposition-i+1+
-     $                             nelements*12) =
-     $                        iwork(maxedges+maxposition-i+
-     $                             nelements*12)
-                           enddo
-                           iwork(maxposition) = i12mat
-                           iwork(maxposition+nelements*12) = i21mat
-                           maxedges=maxedges+1
-                        endif
-                     endif
-                  endif
+               if (imt1(i1) .eq. imt1(i2)) cycle
+               num(i1) = num(i1) + 1
+               num(i2) = num(i2) + 1
+               if (ipass .eq. 2) then
+                  nbr(ioff(i1)+num(i1)) = i2
+                  nbr(ioff(i2)+num(i2)) = i1
                endif
             enddo
          enddo
-         icount = maxedges
-C         do i = 1, nnodes
-C            if(iwork(i) .ne. 0)then
-C               icount = icount + 1
-C               index(icount) = i
-C            endif
-C         enddo
-         if(icount .ne. 0)then
-C            itotal = itotal + icount
-            write(log_io,900) imaterial, icount
-  900       format
-     >      ('Material ',i9, ' has ',i9, ' multi-material connections.')
-            call writloga('default',0,log_io,0,ierror)
-            write(iunit,265)
-     >              imaterial,
-     >              ' multi-material connections'
- 265        format(i5.5,2x,a)
-            write(iunit,270)'nnum'
- 270        format(a4)
-            write(iunit,*)icount
-            do i = 1,icount
-               write(iunit,275) iwork(i), ',', iwork(i+nelements*12)
- 275           format(I7,A,I7)
+         if (ipass .eq. 1) then
+            ioff(1) = 0
+            do n = 1, nnodes
+               ioff(n+1) = ioff(n) + num(n)
             enddo
+            allocate(nbr(ioff(nnodes+1)))
+            num = 0
          endif
       enddo
-c
+C
+C     sort each node's list, and keep every connection once
+C
+      do n = 1, nnodes
+         m = 0
+         do i = ioff(n)+1, ioff(n)+num(n)
+            k = nbr(i)
+            j = ioff(n) + m
+            do while (j .gt. ioff(n))
+               if (nbr(j) .le. k) exit
+               j = j - 1
+            enddo
+            if (j .gt. ioff(n)) then
+               if (nbr(j) .eq. k) cycle
+            endif
+            nbr(j+2:ioff(n)+m+1) = nbr(j+1:ioff(n)+m)
+            nbr(j+1) = k
+            m = m + 1
+         enddo
+         num(n) = m
+      enddo
+C
+C     the nodes of each material, in order
+C
+      min_material = 0
+      max_material = -1
+      if (nnodes .gt. 0) then
+         min_material = minval(imt1(1:nnodes))
+         max_material = maxval(imt1(1:nnodes))
+      endif
+      allocate(number(min_material:max_material))
+      allocate(ifirst(min_material:max_material))
+      number = 0
+      ifirst = 0
+      do n = nnodes, 1, -1
+         m = imt1(n)
+         number(m) = number(m) + num(n)
+         next(n) = ifirst(m)
+         ifirst(m) = n
+      enddo
+C
+      fmt = '(I7,A,I7)'
+      if (nnodes .gt. 9999999) fmt = '(I12,A,I12)'
+      do imaterial = min_material, max_material
+         icount = number(imaterial)
+         if (icount .eq. 0) cycle
+         write(log_io,900) imaterial, icount
+  900    format
+     >   ('Material ',i9, ' has ',i9, ' multi-material connections.')
+         call writloga('default',0,log_io,0,ierror)
+         write(iunit,265) imaterial, ' multi-material connections'
+  265    format(i5.5,2x,a)
+         write(iunit,270) 'nnum'
+  270    format(a4)
+         write(iunit,*) icount
+         n = ifirst(imaterial)
+         do while (n .gt. 0)
+            do i = ioff(n)+1, ioff(n)+num(n)
+               write(iunit,fmt) n, ',', nbr(i)
+            enddo
+            n = next(n)
+         enddo
+      enddo
+C
       close(iunit)
-
- 9999 continue
-c
-c     release memory of work array
-c
-      call mmrelprt(isubname,ierror)
-c
       return
       end
