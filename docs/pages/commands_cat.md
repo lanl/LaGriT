@@ -24,6 +24,8 @@ header_subtitle: Geometry, mesh creation, refinement, smoothing, I/O and more.
 
 [CREATEPTS](docs/commands/createpts.md) (create points)
 
+[CREATEPTS/CONFORMING_VORONOI](docs/commands/createpts/createpts_conforming_voronoi.md) (vertices whose Voronoi cells follow the surfaces of a model)
+
 [HFIELD](docs/commands/HFIELD.md) (a spacing h from sources, for createpts / poisson_disk)
 
 [QUADXY](docs/commands/QUADXY.md) (define a logical xy node set)

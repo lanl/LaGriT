@@ -26,18 +26,29 @@
 !
 ! No direction, layer or box is assumed, but step 2 needs vertices that
 ! face each other: stacked layers (hextotet / 24 of a stack) have them.
+!
+! A model in 2D is a strip of tets between two copies of its triangles,
+! 2 x t_min wide (strip below): so 8 t_min**3 is 4 t_min**2 of it, a square
+! of side 2 x t_min, and all limits are the same. Its two sides do not
+! count as surfaces, and what is on one side is always also on the other.
+!
+!   strip        triangles as such a model
+!   front        and back: the triangles on its front side
 !-----------------------------------------------------------------------
 module thin_units_lg
    use plc_surface_lg, only: root, number_roots
    use cv_check_lg, only: tree_t, tree_make, tree_free, tree_box2
    implicit none
    private
-   public :: model_t, thin_units
+   public :: model_t, thin_units, strip, front
 
    ! The tets: nv vertices x(:, v), nt tets tet(:, i) (LaGriT's order),
    ! each in unit(i), one of nu. unit0(i): its unit before step 3; the
-   ! volume of tet i is vol(i).
+   ! volume of tet i is vol(i). flat: a strip, width wide; vertex v of
+   ! the front, v = 1 to nv/2, is v + nv/2 at the back.
    type :: model_t
+      logical :: flat = .false.
+      real*8 :: width = 0.0d0
       integer :: nv = 0, nt = 0, nu = 0
       real*8, allocatable :: x(:, :), vol(:)
       integer, allocatable :: tet(:, :), unit(:), unit0(:)
@@ -165,6 +176,12 @@ contains
          call pair_up(u)
          call tree_free(tree)
       end do
+      if (m%flat) then
+         ! the front and the back of a strip stay the same
+         do i = 1, nv0/2
+            call add_link(i, i + nv0/2, 0_8)
+         end do
+      end if
 
       ! 2. cut the units that are thin somewhere
       cut_it = [(is_thin_somewhere(u), u=1, m%nu)]
@@ -239,6 +256,16 @@ contains
 
       ! ------------------------------------------- 1. the thickness
 
+      ! Face a of tet k is on one of the two sides of a strip.
+      logical function on_side(a, k)
+         integer, intent(in) :: a, k
+         integer :: s(3)
+         on_side = m%flat
+         if (.not. m%flat) return
+         s = m%tet(fc(:, a), k)
+         on_side = all(s <= nv0/2) .or. all(s > nv0/2)
+      end function on_side
+
       ! Unit w's boundary: g, gn, the tree over it, and the directions
       ! that each of its vertices faces. Facets of no area are left out.
       subroutine unit_facets(w, ier)
@@ -257,6 +284,8 @@ contains
                   j = nbr(a, k)
                   if (j > 0) then
                      if (m%unit(j) == w) cycle
+                  else if (on_side(a, k)) then
+                     cycle
                   end if
                   ng = ng + 1
                   if (n == 1) g(:, ng) = m%tet(fc(:, a), k)
@@ -396,6 +425,8 @@ contains
                j = nbr(a, k)
                if (j > 0) then
                   if (m%unit(j) == w) cycle
+               else if (on_side(a, k)) then
+                  cycle
                end if
                rim(m%tet(fc(:, a), k)) = .true.
             end do
@@ -426,22 +457,40 @@ contains
       ! itself is cut.
       subroutine pair_up(w)
          integer, intent(in) :: w
-         integer, allocatable :: pa(:), first(:), n(:), near(:)
-         real*8, allocatable :: sm(:)
-         integer :: v, q, r
-         allocate (near(m%nv))
+         integer, allocatable :: pa(:), first(:), n(:), near(:), todo(:)
+         real*8, allocatable :: sm(:), d(:)
+         logical, allocatable :: joined(:), taken(:)
+         integer :: v, q, r, i
+         allocate (near(m%nv), d(m%nv), joined(m%nv), taken(m%nv))
          near = 0
+         d = 0.0d0
          do v = 1, m%nv
             if (f(v, w) < 0.0d0 .or. f(v, w) >= far) cycle
             call across(v, reach*f(v, w)*(1.0d0 + same), near(v))
+            ! (rounded, so that their order does not hang on the last digit)
+            if (near(v) > 0) d(v) = dble(nint( &
+                norm2(xc(:, near(v)) - xc(:, v))/(1.0d-6*tmin)))
          end do
+         ! The nearest pairs first. A vertex can join another one, but
+         ! then nothing can join it: where one surface is flat and the
+         ! other one slopes, each vertex is nearest to one in the next
+         ! column, and all columns would become one group. (joined:
+         ! it has; taken: another one has joined it)
+         joined = .false.
+         taken = .false.
          pa = [(v, v=1, m%nv)]
-         do v = 1, m%nv
+         todo = pack(pa, near > 0)
+         call sort_by(d, todo)
+         do i = 1, size(todo)
+            v = todo(i)
             q = near(v)
-            if (q == 0) cycle
             if (near(q) /= v) then
                if (abs(f(v, w) - f(q, w)) > max(f(v, w), f(q, w))* &
                    merge(alike_t, alike_in, dhead(v) > 0)) cycle
+               ! (nothing joins a vertex inside the unit)
+               if (dhead(v) > 0 .and. (joined(q) .or. taken(v))) cycle
+               joined(v) = .true.
+               taken(q) = .true.
             end if
             pa(root(pa, v)) = root(pa, q)
             if (f(v, w) < link*hc) call add_link(v, q, 0_8)
@@ -1146,6 +1195,84 @@ contains
       end subroutine islands
 
    end subroutine thin_units
+
+   ! ------------------------------------------------- models in 2D
+
+   ! m: the strip of tets over the triangles tri (counterclockwise from
+   ! above) with the vertices x, each in unit(i) of nu, width wide.
+   subroutine strip(x, tri, unit, nu, width, m)
+      real*8, intent(in) :: x(:, :), width
+      integer, intent(in) :: tri(:, :), unit(:), nu
+      type(model_t), intent(out) :: m
+      integer :: n, i, s(3)
+      n = size(x, 2)
+      m%flat = .true.
+      m%width = width
+      m%nv = 2*n
+      m%nt = 3*size(tri, 2)
+      m%nu = nu
+      allocate (m%x(3, 2*n), m%tet(4, m%nt), m%unit(m%nt))
+      m%x(1:2, 1:n) = x(1:2, :)
+      m%x(1:2, n + 1:) = x(1:2, :)
+      m%x(3, 1:n) = 0.0d0
+      m%x(3, n + 1:) = width
+      do i = 1, size(tri, 2)
+         ! the smallest vertex first. The diagonals of the prism's walls
+         ! go from the smaller vertex in front to the larger one behind,
+         ! so that they fit those of the next prism
+         s = cshift(tri(:, i), minloc(tri(:, i), 1) - 1)
+         if (s(2) < s(3)) then
+            m%tet(:, 3*i - 2) = [s(1), s(2), s(3), s(3) + n]
+            m%tet(:, 3*i - 1) = [s(1), s(2), s(3) + n, s(2) + n]
+         else
+            m%tet(:, 3*i - 2) = [s(1), s(2), s(3), s(2) + n]
+            m%tet(:, 3*i - 1) = [s(1), s(2) + n, s(3), s(3) + n]
+         end if
+         m%tet(:, 3*i) = [s(1), s(2) + n, s(3) + n, s(1) + n]
+         m%unit(3*i - 2:3*i) = unit(i)
+      end do
+   end subroutine strip
+
+   ! The triangles on the front side of a strip: tri (counterclockwise),
+   ! their vertices x, unit, and unit0 before step 3. The vertices that
+   ! came with the model are first and keep their order.
+   subroutine front(m, x, tri, unit, unit0)
+      type(model_t), intent(in) :: m
+      real*8, allocatable, intent(out) :: x(:, :)
+      integer, allocatable, intent(out) :: tri(:, :), unit(:), unit0(:)
+      integer, allocatable :: new(:)
+      logical, allocatable :: on(:)
+      integer :: pass, i, a, k, s(3)
+      allocate (on(m%nv), new(m%nv))
+      on = m%x(3, 1:m%nv) == 0.0d0
+      new = 0
+      k = 0
+      do i = 1, m%nv
+         if (on(i)) then
+            k = k + 1
+            new(i) = k
+         end if
+      end do
+      allocate (x(2, k))
+      do i = 1, m%nv
+         if (on(i)) x(:, new(i)) = m%x(1:2, i)
+      end do
+      do pass = 0, 1
+         k = 0
+         do i = 1, m%nt
+            do a = 1, 4
+               s = m%tet(fc(:, a), i)
+               if (.not. all(on(s))) cycle
+               k = k + 1
+               if (pass == 0) cycle
+               tri(:, k) = new(s([1, 3, 2]))
+               unit(k) = m%unit(i)
+               unit0(k) = m%unit0(i)
+            end do
+         end do
+         if (pass == 0) allocate (tri(3, k), unit(k), unit0(k))
+      end do
+   end subroutine front
 
    ! ------------------------------------------------- small things
 

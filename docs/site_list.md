@@ -270,6 +270,8 @@
 
 [~~CRTPTSRZ~~](pages/docs/commands/createpts/CRTPTSRZ)
 
+[~~createpts_conforming_voronoi~~](pages/docs/commands/createpts/createpts_conforming_voronoi)
+
 [~~createpts_interp~~](pages/docs/commands/createpts/createpts_interp)
 
 [~~createpts_median~~](pages/docs/commands/createpts/createpts_median)

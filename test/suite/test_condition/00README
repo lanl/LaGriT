@@ -3,15 +3,16 @@ test_condition -- condition / thin_units (Dec 2026)
 
 QUICK START
 
-  sh run_condition_tests.sh [path-to-lagrit]     17 decks, about 4 s
+  sh run_condition_tests.sh [path-to-lagrit]     20 decks, about 8 s
   open summary.html
 
 WHAT IT TESTS
 
-  condition / thin_units / mo_out / mo_tet / t_min, distance
+  condition / thin_units / mo_out / mo_in / t_min, distance
             / [over, factor] / [prefer, unit [unit ...]]
-  cuts off what is thinner than distance in a tet mesh with units
-  (itetclr) and gives it to the units next to it.
+  cuts off what is thinner than distance in a mesh with units (itetclr)
+  and gives it to the units next to it. mo_in: tets, or triangles for a
+  model in 2D.
 
   co01 to co05   one thin layer: where it is cut, over, prefer, nothing
                  to do, a layer that disappears
@@ -26,6 +27,8 @@ WHAT IT TESTS
   co15           six folded units
   co16           the example of the manual page: hextotet / 24
   co17           a layer that pinches out in a stack of sheets
+  co18           layers between waves that pinch out at four places
+  co19, co20     the same, and co01, as sections in 2D
   cases.txt says more about each.
 
 WHAT IS CHECKED (check_condition.py)
@@ -42,9 +45,11 @@ WHAT IS CHECKED (check_condition.py)
   at least one case fail. (The other one: how far off the straight line
   a vertex across a unit may be, aim.)
 
+  For 2D (Dec 29), 16 mistakes in the new code: all made a case fail.
+
 FILES
 
-  condlib.py          layered tet models; volumes and faces of a mesh
+  condlib.py          layered models; volumes and faces of a mesh
   make_condition.py   writes the models and the decks (work/)
   check_condition.py  the checks, the pictures (logs/*.svg), summary.html
   cases.txt           what each case does

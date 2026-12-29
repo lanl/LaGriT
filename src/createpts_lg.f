@@ -112,11 +112,13 @@ C
 C
 C  FIX 1: every option but poisson_disk writes into the current mesh
 C  object; with none (no cmo / create yet) stop here instead of
-C  writing into arrays that were never allocated. poisson_disk makes
-C  its own output mesh object and needs no current one.
+C  writing into arrays that were never allocated. poisson_disk and
+C  conforming_voronoi make their own output mesh object and need no
+C  current one.
 C
       call cmo_get_name(cmo,ierror)
       if(cmsgin(2)(1:12).ne.'poisson_disk' .and.
+     *   cmsgin(2)(1:18).ne.'conforming_voronoi' .and.
      *   (ierror.ne.0 .or. cmo(1:8).eq.'-notset-')) then
          write(logmess,'(a)')
      *      'ERROR: createpts: there is no current mesh object'
@@ -175,6 +177,9 @@ c
       elseif(cmsgin(2)(1:lenopt2).eq.'poisson_disk') then
          call poisson_disk
      *        (imsgin(2),xmsgin(2),cmsgin(2),msgtype(2),nwds-1,ierr)
+      elseif(cmsgin(2)(1:lenopt2).eq.'conforming_voronoi') then
+         call createpts_cvor(imsgin,xmsgin,cmsgin,msgtype,nwds,ierr)
+         if(ierr.ne.0) return
       else
          write(logmess,'(a,a)') 'ERROR: createpts: unknown option: ',
      *      cmsgin(2)(1:max(1,min(32,lenopt2)))
@@ -200,7 +205,9 @@ C     list the options (after an ERROR about the option itself)
      *   ' line, brick, sphere, diamond,'
       call writloga('default',0,logmess,0,ierror)
       write(logmess,'(a)') 'ERROR:   amr, vector, random, voronoi,'//
-     *   ' median, interp, poisson_disk'
+     *   ' median, interp, poisson_disk,'
+      call writloga('default',0,logmess,0,ierror)
+      write(logmess,'(a)') 'ERROR:   conforming_voronoi'
       call writloga('default',0,logmess,0,ierror)
       return
       end

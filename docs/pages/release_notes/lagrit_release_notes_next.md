@@ -8,13 +8,26 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
 ### New capabilities
 
+- **createpts / conforming_voronoi:** a new command that places the vertices
+  of a mesh so that its Voronoi cells follow the surfaces of a model: every
+  cell is in one material, and the faces of the cells lie on the surfaces,
+  sharp edges and corners included. For control volume codes such as FEHM.
+  In 3D from a surface of triangles, in 2D from lines, both with a material
+  on each side (`extract / surfmesh`). The size is `h` or an `hfield`, and
+  smaller where the model asks for it. Then `connect / exact / noadd` (2D:
+  `connect / noadd`) and `dump / fehm / ... / exclude` with the number of the
+  vertices outside. Steady flow across flat contacts between materials is
+  then exact to round-off. See
+  [CREATEPTS/CONFORMING_VORONOI](../docs/commands/createpts/createpts_conforming_voronoi.md),
+  with two examples in 2D and one in 3D. New suite test_conforming_voronoi.
+
 - **condition / thin_units:** a new command that modifies the geometry of a
   tet model so that it can be meshed with a reasonable number of conforming
   Voronoi cells: thin parts, as where units pinch out, need very many very
   small ones. No unit is left thinner than `t_min`. Where a unit is thinner, it is
   cut off where it is 1.6 x `t_min` thick (`over`), through stacks of thin
   units at once, and that part goes to the units next to it (`prefer`: which
-  ones first). The surfaces between units do not move. It prints each unit's
+  ones first). Also for a model in 2D, a mesh of triangles. The surfaces between units do not move. It prints each unit's
   volume before and after. See [CONDITION](../docs/commands/CONDITION.md).
   New suite test_condition.
 
@@ -709,9 +722,11 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-11-29 | | GitHub checks: the Linux jobs drop the runner's packages.microsoft.com apt source before apt-get update (it failed a job with 403 on Nov 26) |
 | 2026-11-26 | | icharlnf, icharln: no read past the end of a word that fills its length (valgrind) |
 | 2026-11-24 | | exclude: refused when the excluded materials do not surround the model (exclude_force); pieces of the faces shared with them, each closed |
-| 2026-12-28 | | condition / thin_units, a new command: nothing in a tet mesh thinner than t_min; suite test_condition |
+| 2026-12-29 | | createpts / conforming_voronoi, a new command: vertices whose Voronoi cells follow the surfaces of a model, 3D and 2D; suite test_conforming_voronoi |
+| 2026-12-29 | | condition / thin_units: models in 2D (triangles); pinch-outs above or below a thick unit that has one flat and one sloping side were missed; suite cases co18 to co20 |
+| 2026-12-28 | #414 | condition / thin_units, a new command: nothing in a tet mesh thinner than t_min; suite test_condition |
 | 2026-12-28 | | docs: COMPUTE, links to every command and back to the top, a heading and a line between them |
-| 2026-12-28 | | compute / plc_check / t_min, thin: places thinner, closer or shorter than a distance; suite cases pc13, pc14 |
+| 2026-12-28 | #413 | compute / plc_check / t_min, thin: places thinner, closer or shorter than a distance; suite cases pc13, pc14 |
 | 2026-12-26 | | compute / plc_check: closed, materials, geometry; patches, feature lines, corners; suite test_plc_check |
 | 2026-12-26 | #401 | compute / cv_check: the control volumes against the input surface, conformity and volumes; bad_faces; suite test_cv_check |
 | 2026-11-23 | #349 | compute / medial_axis: the medial axis and thickness of a surface; suite test_medial_axis |

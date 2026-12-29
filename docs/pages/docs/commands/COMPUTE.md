@@ -265,7 +265,8 @@ surface and gives the thickness at every surface vertex.
 **`cv_check`** is the keyword for checking the control volumes of a tet
   mesh against the surface they were made for. A mesh for a finite
   volume code can honor its input surface with the faces of its Voronoi
-  control volumes (a conforming Voronoi mesh); `cv_check` measures how
+  control volumes (a
+  [conforming Voronoi mesh](createpts/createpts_conforming_voronoi.md)); `cv_check` measures how
   well it does.
 
 - `mo_mesh`: the mesh, tets that are Delaunay, with the vertices'
