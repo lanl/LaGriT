@@ -46,7 +46,7 @@ The output from these commands are included in the example LaGriT input and outp
 ### Added Mesh Object Attributes
 
 Six new element attributes and one node attribute, are added to the output mesh object.
-- itetclr0 and itetclr1 material colors (itetclr) of each side of the extracted surface. 0 indicates a face on the boundary.
+- itetclr0 and itetclr1 material colors (itetclr) of each side of the extracted surface. The normal (right-hand rule) points into itetclr0, which is 0 on the boundary; see [EXTRACT/SURFMESH](../commands/dump/EXTRACT_SURFMESH.md).
 - idelem0 and idelem1 element number on each side of the extracted surface.
 - idface0 and idface1 the local face number for each element on either side of the extracted surface. A tet will have 4 faces and a hex will have 6 faces.
 - facecol is a model face number constructed from the itetclr0 and itetclr1 attributes and is not guaranteed that the same facecol value will not be given to two disjoint patches of mesh faces.

@@ -39,8 +39,8 @@ C*
 C*                |
 C*                |------> normal
 C*                |
-C*      mregion5  |  mregion1               For this face itetclr0 = 1
-C*                |                                       itetclr1 = 5
+C*      mregion1  |  mregion5               For this face itetclr0 = 5
+C*                |                                       itetclr1 = 1
 C*               Face
 C*
 C*    The convention is that 
