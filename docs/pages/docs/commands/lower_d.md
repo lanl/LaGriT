@@ -16,7 +16,7 @@ This suite of commands creates and handles the lower dimension structures associ
   surfaces and the d3 structures are the nodes at the ends of the d2 lines.
   
  
- ## SYNTAX
+## SYNTAX
 
 <pre>
 <b>lower_d / filter </b>/ [cmo_name] /[<b>iclr1  itp  imt</b> ] / value [ <b>and</b>  or  <b>new</b> ]

@@ -30,7 +30,7 @@ Node quantities for the new Mesh Object will
 This command will also apply the **line_graph** option of the
   **`sort`** command on the new Mesh Object. This will sort the elements
   (which will be line segments) into a reasonable order based on their
-  connectivity, and will also create element attributes **ctype, cid, loop_id. 
+  connectivity, and will also create element attributes **ctype, cid, loop_id**. 
   
 **`intersect`** will create a temporary sort key and use
   that to reorder the elements, so there is no need to use your own

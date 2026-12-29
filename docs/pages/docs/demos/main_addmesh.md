@@ -11,7 +11,7 @@
  
     [Example 1] (description1_add.md) **add**
 
-<img height="300" width="300" src="https://lanl.github.io/LaGriT/assets/images/addmesh_add/addmesh_out2_tn.gif">
+<img height="300" width="300" src="https://lanl.github.io/LaGriT/assets/images/addmesh_out2_tn.gif">
 
 								  [Example 2] (description2_amr.md) **amr**
                                                             

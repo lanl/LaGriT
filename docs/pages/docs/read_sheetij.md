@@ -25,12 +25,11 @@ Argument                   | Description
 --------------------------- | ------------------------------------------------------
 nx |                        columns in x direction
 ny |                        rows in y direction
-min, miny |                 location of lower left corner
+minx, miny |                 location of lower left corner
 xinc, yinc    |             cell size in x and y direction
 -header-    |               keyword meaning read nx, ny,miny,xinc,yinc,from file
 skip n    |                 skip n number of header lines
 istart,istop,jstart,jstop |  gives indices of ij subset  
---------------------------- ------------------------------------------------------
 
 Option | Description 
 --------------------------- | ---------------------------------------------------------------
@@ -39,36 +38,31 @@ Option | Description
 **connect** or **points** | **connect** causes quad grid to be formed and is default. **points** keeps data as points only.
 **float** or **double** |   size of data (default = **float**)
 **xflip** or **yflip**    | reflect along x or y axis (default = no reflection) 
---------------------------- ---------------------------------------------------------------
 
  **EXAMPLES:**
 
   for data file with header - test\_hdr.dat,  showing nx, ny, min x, min y, dx, dy
 
- 
-              
-#  5    
-              
-#  4    
-              
-#         0.0000000  
-              
-#         0.0000000  
-              
-#         5.000000   
-              
-#         5.000000   
+```
+# 5
+# 4
+# 0.0000000
+# 0.0000000
+# 5.000000
+# 5.000000
+```
+
               
 #
 
             to read elevations using information in the file header
             cmo create cmohdr
-            read sheetij test\_hdr.dat / -header- / ascii
+            read sheetij test_hdr.dat / -header- / ascii
 
             to subset read ascii file with header and subset from i=2,5
      and j=3,4
 
-              read sheetij test\_hdr.dat / -header- / 2,5, 3,4 / ascii
+              read sheetij test_hdr.dat / -header- / 2,5, 3,4 / ascii
 
             for binary files with no headers where nx=5, ny=4,
      minx=miny=0., xinc=yinc=5.
@@ -93,14 +87,14 @@ Test file for sheetij: [LaGriT_input00](demos/input/lagrit_input00.txt)
 
 Test data for sheetij: [test_data](demos/input/test_data.txt)
 
-![Quad sheet](image/zall_200w.GIF)
+![Quad sheet](https://lanl.github.io/LaGriT/assets/images/zall_200w.GIF)
     
     * read ascii elevations into quad sheet
     cmo create cmo1
     read sheetij test_data /5,4 /0.0,0.0 &
     / 5.0,5.0 / ascii
 
-![Quad sheet with xflip](image/zall_xflip_200w.GIF)
+![Quad sheet with xflip](https://lanl.github.io/LaGriT/assets/images/zall_xflip_200w.GIF)
 
     * read ascii elevations and flip x
     cmo create cmo1
@@ -108,7 +102,7 @@ Test data for sheetij: [test_data](demos/input/test_data.txt)
     / 5.0,5.0 / xflip, ascii
 
 ![Quad sheet with xy
-flip](image/zall_xyflip_200w.GIF)
+flip](https://lanl.github.io/LaGriT/assets/images/zall_xyflip_200w.GIF)
     
     * read binary elevations and subset along ij
     cmo create cmo1a

@@ -33,7 +33,7 @@ finish
 
  
 
-[Return to LaGriT Home Page](index.md)
+[Return to LaGriT Home Page](../index.md)
 
  
 

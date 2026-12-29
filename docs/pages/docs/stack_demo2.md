@@ -122,7 +122,7 @@ STACK DONE:         4 files read out of         4
 
 ```
 cmo create cmo1
-stack/layers/avs/surf-12.inp 1/surf-5.inp 2/surf5.inp 3/surf\_slope3.inp 4/ trunc 4 / buffer 1. pinch 0.
+stack/layers/avs/surf-12.inp 1/surf-5.inp 2/surf5.inp 3/surf_slope3.inp 4/ trunc 4 / buffer 1. pinch 0.
 stack/fill/ moprism / cmo1
 ```
 
@@ -130,7 +130,7 @@ stack/fill/ moprism / cmo1
 
 Read 5 surface files, truncate by last surface.
 
-buffers at interfaces, no refinements.`
+buffers at interfaces, no refinements.
 
 Warnings are from post-processer that checks buffer points.  It happens because there is not a buffer under the truncated surface.
 IMPLEMENTATION QUESTION: Should this top layer be buffered?

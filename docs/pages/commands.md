@@ -12,6 +12,7 @@ header_subtitle: Alphabetic listing of every command, with links to each command
 |  | | |  | | | |  | | | |  | | | |  | | | |  | | | | | | |
 | :----:  | :----:  | :----:  | :----: | :----:  | :----:  | :----:  | :----: | :----:  | :----:  | :----:  | :----: | :----:  | :----:  | :----:  | :----: | :----:  | :----:  | :----:  | :----: |  :----:  | :----:  | :----: |  :----:  | :----:  | :----: |
 | [&nbsp;A&nbsp;](#a) | [&nbsp;B&nbsp;](#b) | [&nbsp;C&nbsp;](#c) | [&nbsp;D&nbsp;](#d) | [&nbsp;E&nbsp;](#e) | [&nbsp;F&nbsp;](#f) | [&nbsp;G&nbsp;](#g) | [&nbsp;H&nbsp;](#h) | [&nbsp;I&nbsp;](#i) | [&nbsp;J&nbsp;](#j) | [&nbsp;K&nbsp;](#k) | [&nbsp;L&nbsp;](#l) | [&nbsp;M&nbsp;](#m) | [&nbsp;N&nbsp;](#n) | [&nbsp;O&nbsp;](#o) | [&nbsp;P&nbsp;](#p) | [&nbsp;Q&nbsp;](#q) | [&nbsp;R&nbsp;](#r) | [&nbsp;S&nbsp;](#s) | [&nbsp;T&nbsp;](#t) | [&nbsp;U&nbsp;](#u) | [&nbsp;V&nbsp;](#v) | [&nbsp;W&nbsp;](#w) | [&nbsp;X&nbsp;](#x) | [&nbsp;Y&nbsp;](#y) | [&nbsp;Z&nbsp;](#z) |
+{: .lg-letters}
 
 
 

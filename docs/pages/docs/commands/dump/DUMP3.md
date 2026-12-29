@@ -65,13 +65,13 @@ rootname_material.zone      rootname_multi_mat.zone      rootname_outside.zone  
 
     2 = bottom = bottom = negative z direction (0,0,-1)
 
-    3 = left\_w = left or west = negative x direction (-1,0,0)
+    3 = left_w = left or west = negative x direction (-1,0,0)
 
-    4 = front\_s = front or south = negative y direction (0,-1,0)
+    4 = front_s = front or south = negative y direction (0,-1,0)
 
-    5 = right\_e = right or east = positive x direction (1,0,0)
+    5 = right_e = right or east = positive x direction (1,0,0)
 
-    6 = back\_n = back or north = positive y direction (0,1,0)
+    6 = back_n = back or north = positive y direction (0,1,0)
 
  ```
 
@@ -237,9 +237,9 @@ If no area coefficients are negative the arrays are not created.
 
 If the area coefficient A\_ij, between nodes i and j is negative then
 ```
-ccoef(i)    = ccoef(j) = A\_ij
-ij\_ccoef(i) = j
-ij\_ccoef(j) = i
+ccoef(i)    = ccoef(j) = A_ij
+ij_ccoef(i) = j
+ij_ccoef(j) = i
 ```
                                                      
  *Note: The old syntax using the alternate\_scalar keyword is now the

@@ -42,7 +42,7 @@ This table shows the available intersect capabilities. An **X** in the box means
 
 
 | element |  point   | line     |  tri     |   quad   |  tet     |   pyr     |   hex
-| :------- | :-------  | :-------  | :-------  |  :------- |  :------- |  :-------  |  :-------
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | |  :------- |  :-------  |  :-------
 | point |  **X**  | **X** | **X** | **X** | **X** | **X** | **X**
 | line |  **X** | **X** | **X** | **X** | **X** |         |     **X**
 | tri  |   **X**  | **X** | **X** | **X** | **X** |      |    **X**

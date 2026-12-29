@@ -120,3 +120,25 @@
 .lg-more a:hover { border-color: var(--lg-accent); color: var(--lg-accent); }
 .lg-more > p { display: contents; }
 .lg-pair a { color: #9fc0ff; }
+
+/* ---------- tables of the manual pages ----------
+   Tables written in Markdown have no class and no attributes. Headings are
+   aligned like the entries below them: left, or what the Markdown says
+   (:---, :---:, ---:). Space between the columns, a thin line between rows. */
+.tm-main table:not([class]):not([border]):not([style]) {
+  border-collapse: collapse; margin: 0 0 20px;
+}
+.tm-main table:not([class]):not([border]):not([style]) th,
+.tm-main table:not([class]):not([border]):not([style]) td {
+  padding: 6px 28px 6px 0; vertical-align: top;
+  border-bottom: 1px solid var(--lg-line);
+}
+.tm-main table:not([class]):not([border]):not([style]) th:last-child,
+.tm-main table:not([class]):not([border]):not([style]) td:last-child { padding-right: 0; }
+.tm-main table:not([class]):not([border]):not([style]) th { text-align: left; }
+.tm-main table:not([class]):not([border]):not([style]) thead th {
+  border-bottom: 2px solid var(--lg-line);
+}
+@media (max-width: 640px) {   /* narrow screen: scroll a wide table sideways */
+  .tm-main table:not([class]):not([border]):not([style]) { display: block; overflow-x: auto; }
+}

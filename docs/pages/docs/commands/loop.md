@@ -93,4 +93,4 @@ Execute a set of commands in a LaGriT control file that utilize the
   
 
  Modify IO flags of three attributes in three different mesh objects.
-[](../demos/trans/test/md/main_trans.md)
+[Demo: trans](../demos/main_trans.md)

@@ -3,12 +3,12 @@
 To reference LaGriT in a publication use the following citation:
 
 Los Alamos Grid Toolbox, LaGriT, Los Alamos National Laboratory,
-&lt;http://lagrit.lanl.gov&gt;, *year_of_lagrit_version*.
+<http://lagrit.lanl.gov>, *year_of_lagrit_version*.
 
 For example:
 
 Los Alamos Grid Toolbox, LaGriT, Los Alamos National Laboratory,
-&lt;http://lagrit.lanl.gov&gt;, 2013.
+<http://lagrit.lanl.gov>, 2013.
 
 
 1.  Kuprat, Andrew, "[Modeling Microstructure Evolution using

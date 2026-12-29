@@ -22,7 +22,6 @@ Input geometry
 
 <img  width="300" src="https://lanl.github.io/LaGriT/assets/images/pset2_tn.gif"> 
 
-<img  width="300" src="transparent.gif">  
 
 
  

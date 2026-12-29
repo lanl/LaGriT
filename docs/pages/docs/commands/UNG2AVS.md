@@ -10,7 +10,7 @@ tags: ung2avs
 
 This routine is used to convert files in UNGenerate FORMAT to AVS format. UNGenerate files are produced by ARCINFO.
 
-The UNG format is described below, see AVS format at [**READ/AVS**](read_avs.md).
+The UNG format is described below, see AVS format at [**READ/AVS**](../read_avs.md).
 
 
 ## SYNTAX

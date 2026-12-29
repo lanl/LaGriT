@@ -282,6 +282,16 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
   New suite test_attributes: 10 decks.
 
+- **Format of the manual**: tables have space between the columns and
+  headings that line up with the entries. About 80 links and pictures
+  that pointed to the wrong folder work again (most of them on the
+  publications page and in the tutorial on points in regions).
+  Headings, bold text, tables and input files that were shown with
+  stray stars, brackets or backslashes are readable, among them
+  filter, filter / element, read / sheetij, metis and the complete
+  input of the tetrahedral mesh tutorial, which can be copied and run.
+  Nothing in the code changed.
+
 - **extract / plane, isosurf, intrface, intrfac2**:
   - **The normals of plane and isosurf point the other way than
     before**: along the normal of the plane, and toward increasing
@@ -656,6 +666,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-26 | | refine: 18 bugs (wrong or overlapping cells, psets with edge and face, itp1, crashes on triangles), aspect / lambda / cel on triangles, a "did nothing" message; suite test_refine |
 | 2026-12-28 | | hextotet / 5: 1,000,000 hexes in 6 s (before, not done after 9 minutes); tets match in separate pieces and for any vertex numbering |
 | 2026-12-28 | | math: mixed integers and reals, floor and ceiling, one-value attributes, integrate; addatt minnode and maxnode; interpolate: an ERROR for an unknown option; new suite test_attributes |
+| 2026-12-29 | | manual: format of tables, broken links and pictures, stray markup; no code |
 | 2026-12-28 | | extract: normals of plane and isosurf turned (along the plane normal, up the field); no holes on any cell type; intrface on all cell types; 1,000,000 vertices in 2 s; new suite test_extract |
 | 2026-12-26 | | refine / edge on triangles: a triangle cut more than once, the pieces found by their vertices, not by position; test_refine uneven_tri_edge |
 | 2026-12-27 | | docs: COMPUTE, where the examples are in the test suite, links to definitions of the medial axis and the PLC |

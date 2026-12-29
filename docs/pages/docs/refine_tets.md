@@ -20,7 +20,7 @@ Each tetrahedron is tested separately for refinement or derefinement, where V is
 example: For c = 0 refine if f changes sign between any of the four nodes.
 
 
-**2) Constant: Refine if any of the tets field values exceed c. 
+**2) Constant:** Refine if any of the tets field values exceed c. 
 
  Tag for refinement if
 

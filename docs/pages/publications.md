@@ -3,7 +3,7 @@
 ### Year 2017:
 
 Sentis, M.L., Gable, C.W., [Coupling LaGrit unstructured mesh generation
-and model setup with TOUGH2 flow and transport: A case study](doi.org/10.1016/j.cageo.2017.06.012), Computers & Geosciences, 2017, DOI:10.1016/j.cageo.2017.06.012.
+and model setup with TOUGH2 flow and transport: A case study](https://doi.org/10.1016/j.cageo.2017.06.012), Computers & Geosciences, 2017, DOI:10.1016/j.cageo.2017.06.012.
 
 ### Year 2014:
 
@@ -122,7 +122,7 @@ BULLETIN (AUG 2009) Vol.93, iss.8, p.1087-1118.
 Blessent, D; Therrien, R; MacQuarrie, K, [Coupling geological and
 numerical models to simulate groundwater flow and contaminant transport
 in fractured
-media](assets/images/2009_computers_and_geosciences_v35_iss9_blessent.pdf").
+media](../assets/images/2009_computers_and_geosciences_v35_iss9_blessent.pdf).
 COMPUTERS & GEOSCIENCES 35:9, 18-1906, 2009
 
 Stauffer, PH ; Vrugt, JA ; Turin, HJ ; Gable, CW ; Soll, WE, [Untangling
@@ -169,51 +169,51 @@ in automated calibration](https://www.lanl.gov/orgs/ees/staff/monty/papers/Zyvol
 ### Year 2005:
 
 Bower, KM; Gable, CW; Zyvoloski, GA "[Grid resolution study of ground
-water flow and transport](assets/images/2005_groundwater_bower_gable_zyvoloski.pdf)". Ground
+water flow and transport](../assets/images/2005_groundwater_bower_gable_zyvoloski.pdf)". Ground
 Water; 2005; v.43, no.1, p.122-132
 
 Robinson, BA; Cole, G; Carey, JW; Witkowski, M; Gable, CW; Lu, ZM; Gray,
 R "[A vadose zone flow and transport model for Los Alamos Canyon, Los
-Alamos, New Mexico](assets/images/2005_vadose_zone_j_robinson_cole_carey_witkowski_gable_lu_gray.pdf)". VADOSE ZONE JOURNAL; AUG 2005; v.4, no.3, p.729-743
+Alamos, New Mexico](../assets/images/2005_vadose_zone_j_robinson_cole_carey_witkowski_gable_lu_gray.pdf)". VADOSE ZONE JOURNAL; AUG 2005; v.4, no.3, p.729-743
 
 Gruber, J; George, DC; Kuprat, AP; Rohrer, GS; Rollett, AD "[Effect of
 anisotropic grain boundary properties on grain boundary plane
 distributions during grain
-growth](assets/images/2005_scripta_materialia_gruber_george_kuprat_rohrer_rollett.pdf)".
+growth](../assets/images/2005_scripta_materialia_gruber_george_kuprat_rohrer_rollett.pdf)".
 Scripta Materialia; Aug. 2005; vol.53, no.3, p.351-5
 
 Zhang, Ye; Person, Mark; Paola, Chris; Gable, Carl W.; Wen, Xian-Huan;
 Davis, J. Matthew "[Geostatistical analysis of an experimental
-stratigraphy](assets/images/2005_wrr_zhang_person_paola_gable_wen_davis.pdf)".
+stratigraphy](../assets/images/2005_wrr_zhang_person_paola_gable_wen_davis.pdf)".
 Water Resources Research; November 2005; v.41, no.11, p.1-20
 
 ### Year 2003:
 
 Demirel, Melik; Kuprat, Andrew; George, Denise; Rollett, Anthony,
 "[Bridging Simulations and Experiments in Microstructure
-Evolution](assets/images/PRL.pdf)", PRL, vol90, 016106.
+Evolution](../assets/images/PRL.pdf)", PRL, vol90, 016106.
 
 Kuprat, George, Straub, Demirel,"[Modeling Microstructure Evolution in
 Three Dimensions with Grain3D and
-LaGriT](assets/images/2003_computational_materials_sci_kuprat_george_straub_demirel.pdf)",
+LaGriT](../assets/images/2003_computational_materials_sci_kuprat_george_straub_demirel.pdf)",
 Computational Materials Science, 28 (2003) 199-208.
 
 Viswanathan, HS; Robinson, BA; Gable, CW; Carey, JW "[A geostatistical
 modeling study of the effect of heterogeneity on radionuclide transport
 in the unsaturated zone, Yucca
-Mountain](assets/images/2003_jch_viswanathan_robinson_gable_carey.pdf)", Journal
+Mountain](../assets/images/2003_jch_viswanathan_robinson_gable_carey.pdf)", Journal
 of Contaminant Hydrology; April/May 2003; v.62-63, p.319-336
 
 Tseng, PH; Soll, WE; Gable, CW; Turin, HJ; Bussod, GY "[Modeling
 unsaturated flow and transport processes at the Busted Butte Field Test
-Site, Nevada](lagrit.lanl.gov/assets/images/2003_jch_tseng_soll_gable_turin_bussod.pdf)",
+Site, Nevada](../assets/images/2003_jch_tseng_soll_gable_turin_bussod.pdf)",
 Journal of Contaminant Hydrology; April/May 2003; v.62-63, p.303-318
 
 ### Year 2002:
 
 Demirel, Melik; Kuprat, Andrew; George, Denise; Straub, Galen; Rollett,
 Anthony, "[Linking Experimental Characteriztion and Computational
-Modeling of Grain Growh in Al-Foil](assets/images/463433.pdf)", Interface
+Modeling of Grain Growh in Al-Foil](../assets/images/463433.pdf)", Interface
 Science, Vol10, No2-3, pp 137-142, July 2002.
 
 ### Year 2001:
@@ -221,49 +221,49 @@ Science, Vol10, No2-3, pp 137-142, July 2002.
 Fisher, AT; Giambalvo, E; Sclater, J; Kastner, M; Ransom, B; Weinstein,
 Y; Lonsdale, P "[Heat flow, sediment and pore fluid chemistry, and
 hydrothermal circulation on the east flank of Alarcon Ridge, Gulf of
-California](assets/images/2001_epsl_fisher_giambalvo_sclater_kastner_ransom_weinstein_lonsdale.pdf)",
+California](../assets/images/2001_epsl_fisher_giambalvo_sclater_kastner_ransom_weinstein_lonsdale.pdf)",
 EARTH AND PLANETARY SCIENCE LETTERS; JUN 15 2001; v.188, no.3-4,
 p.521-534
 
 Murphy, M; Mount, DM; Gable, CW "[A point-placement strategy for
 conforming Delaunay
-tetrahedralization](assets/images/2000_ijcga_murphy_mount_gable.pdf)",
+tetrahedralization](../assets/images/2000_ijcga_murphy_mount_gable.pdf)",
 International Journal of Computational Geometry & Applications; Dec.
 2001; vol.11, no.6, p.669-82
 
 Kuprat, Andrew; Khamayseh, Ahmed; George, Denise; Larkey, Levi, "[Volume
 Conserving Smoothing for Piecewise Linear Curves, Surfaces, and Triple
-Lines](assets/images/volume_conserving_smoothing.pdf)", Journal of comptational
+Lines](../assets/images/volume_conserving_smoothing.pdf)", Journal of comptational
 Physics, Vol 172, pp99-118 (2001).
 
 ### Year 2000:
 
 Kuprat, Andrew, "[Inspecting and Repairing Physical Topology in a Moving
-Grid Grain Growth Simulation](assets/images/correctedlaur2000.pdf)",
+Grid Grain Growth Simulation](../assets/images/correctedlaur2000.pdf)",
 LA-UR-00-34, July 2000.
 
 Kuprat, Andrew, "[Modeling Microstructure Evolution using
-Gradient-Weighted Moving Finite Elements](assets/images/siam222.pdf)", SIAM J.
+Gradient-Weighted Moving Finite Elements](../assets/images/siam222.pdf)", SIAM J.
 Sci. Comput., Vol22, No. 2,pp. 535-560, July 2000.
 
 Kuprat, Andrew; Khamayseh, Ahmed, George Denise; Larkey, Levi "[Volume
 Conserving Smoothing for Piecewise Linear Curves, Surfaces and Triple
-Lines](assets/images/volume_kuprat.pdf)", LA-UR-00-5004, October 2000.
+Lines](../assets/images/volume_kuprat.pdf)", LA-UR-00-5004, October 2000.
 
 Michael Murphy, David M. Mount, Carl
 Gable  "[A
 Point-Placement Strategy for Conforming Delaunay
-Tetahedralization](assets/images/conformingDT.pdf)", LA-UR 99-3868. 11th Annual
+Tetahedralization](../assets/images/conformingDT.pdf)", LA-UR 99-3868. 11th Annual
 SIAM-ACM Symposium on Discrete Algorithms (SODA 2000) January, 2000 San
 Francisco.
 
 Galen K. Straub, Denise C. George, Andrew P. Kuprat "[Materials
 Microstructural Evolution in 2D Surface Front-Tracking Computer
-Simulations](assets/images/strgeorkup.pdf)", LA-UR-00-1. Theoretical Division 
+Simulations](../assets/images/strgeorkup.pdf)", LA-UR-00-1. Theoretical Division 
 Self Assesment Special Feature, April 2000.
 
 Denise C. George, Andrew P. Kuprat "[Optimizing 3D Tetrahedral
-Grids](assets/images/2pager-massage-20000.pdf)", LA-UR-00-1.  Theoretical
+Grids](../assets/images/2pager-massage-20000.pdf)", LA-UR-00-1.  Theoretical
 Division  Self Assesment Special Feature, April 2000.
 
 Gable, C.W., "Integrated Geological Interpretation for Computational
@@ -273,7 +273,7 @@ Looney, Ronald W. Falta, Battelle Press, 2000. (PDF not available)
 **Year 1999:**
 
 Denise George, Neil Carlson, J. Tinka Gammel, Andrew Kuprat "[3D
-Modelling of Metallic Grain Growth](assets/images/puertorico99.pdf)", Conference
+Modelling of Metallic Grain Growth](../assets/images/puertorico99.pdf)", Conference
 on Modeling and Simulation of Microsystems, San Juan, Puerto Rico, April
 1999.
 
@@ -285,7 +285,7 @@ APS meeting, March 1999.
 
 Kuprat, Andrew and George, Denise, "[Maintaining Tetrahedral Mesh
 Quality in Response to Time-dependent Topological and Geometrical
-Deformation](assets/images/london98_pn.pdf), LA-UR--5187, Proceedings of the
+Deformation](../assets/images/london98_pn.pdf), LA-UR--5187, Proceedings of the
 6th International Conference on  Numerical Grid Generation in
 Computational Field Simulations, M. Cross  (ed.), International Society
 of Grid Generation  (ISBN 0-9651627), pp. 5-598, May 1998.
@@ -315,7 +315,7 @@ CA, Oct. 21-24, 1998.
 
 Kuprat, Andrew, Denise George, Eldon Linnebur, Harold Trease , R. Kent
 Smith,  "[Moving Adaptive Unstructured 3-D Meshes in Semiconductor
-Process Modelling Applications](assets/images/BORON.pdf)", LA-UR-95-4128, VLSI
+Process Modelling Applications](../assets/images/BORON.pdf)", LA-UR-95-4128, VLSI
 Design, Vol. 6(1-4), (1998), pp373-378.
 
 George, Denise, "[Unstructured Toolbox for Modeling and
@@ -324,7 +324,7 @@ Workshop on Computational Electronics and Nanoelectronics, Urbana,
 Illinois, October 20-22, 19.
 
 George, Denise "[Unstructured 3D Grid Toolbox for Modeling and
-Simulation](assets/images/nasa.pdf)", LA-UR--3052, presented at the 19 
+Simulation](../assets/images/nasa.pdf)", LA-UR--3052, presented at the 19 
 Workshop on Computational Electronics and Nanoelectronics, Urbana,
 Illinois, October 20-22, 19
 
@@ -338,13 +338,13 @@ proceedings paper LA-UR-96-1083, 1996.
 
 Carl W. Gable, Harold Trease and Terry Cherry, "[Geological Applications
 of Automatic Grid Generation Tools for Finite Elements Applied to Porous
-Flow Modeling](assets/images/num_grid.pdf)," in Numerical Grid Generation in
+Flow Modeling](../assets/images/num_grid.pdf)," in Numerical Grid Generation in
 Computational Fluid Dynamics and Related Fields, edited by B. K. Soni,
 J. F. Thompson, H. Hausser and P. R. Eiseman, Engineering Research
 Center, Mississippi State Univ. Press, 1996.
 
 Khamayseh, Ahmed and Kuprat, A, "[Anisotropic Smoothing and Solution
-Adaption for Unstructured Grids](assets/images/ahmandrew1.pdf)", LA-UR-95-2205,
+Adaption for Unstructured Grids](../assets/images/ahmandrew1.pdf)", LA-UR-95-2205,
 International Journal for Numerical Methods in Engineering, Vol. 39, pp.
 3163-3174 (1996).
 
@@ -354,14 +354,14 @@ Modelers in Geological Modeling"
 
 Kuprat, Andrew; Cartwright David; Gammel J. Tinka; George Denise;
 Kendrick Brian; Kilcrease David; Trease Harold; Walker, Robert, "[X3D
-Moving Grid Methods for Semiconductor Applications](assets/images/notred.pdf)",
+Moving Grid Methods for Semiconductor Applications](../assets/images/notred.pdf)",
 LA-UR--21.
 
 Kuprat, Andrew,  "[Adaptive Smoothing Techniques for 3D Unstructured
-Meshes](assets/images/MSU96.pdf)",  LA-UR-96-1 (1996).
+Meshes](../assets/images/MSU96.pdf)",  LA-UR-96-1 (1996).
 
 Terry Cherry, C. W. Gable and Harold Trease, "[3-Dimensional Wells and
-Tunnels for Finite Element Grids](assets/images/NGG96.pdf)" in Numerical Grid
+Tunnels for Finite Element Grids](../assets/images/NGG96.pdf)" in Numerical Grid
 Generation in Computational Fluid Dynamics and Related Fields, edited by
 B. K. Soni, J. F. Thompson, H. Hausser and P. R. Eiseman, Engineering
 Research Center, Mississippi State Univ. Press, 1996.

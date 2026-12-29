@@ -14,7 +14,7 @@ or the outside.
 
 ### Cell types
 
-| form | &nbsp;&nbsp;&nbsp;&nbsp;tet&nbsp;&nbsp;&nbsp;&nbsp; | &nbsp;&nbsp;&nbsp;&nbsp;hex&nbsp;&nbsp;&nbsp;&nbsp; | &nbsp;&nbsp;&nbsp;&nbsp;prism&nbsp;&nbsp;&nbsp;&nbsp; | &nbsp;&nbsp;&nbsp;&nbsp;pyramid&nbsp;&nbsp;&nbsp;&nbsp; | &nbsp;&nbsp;&nbsp;&nbsp;mixed&nbsp;&nbsp;&nbsp;&nbsp; | &nbsp;&nbsp;&nbsp;&nbsp;tri, quad&nbsp;&nbsp;&nbsp;&nbsp; |
+| form | tet | hex | prism | pyramid | mixed | tri, quad |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **`plane`** | yes | yes | yes | yes | yes | no: ERROR |
 | **`isosurf`** | yes | yes | yes | yes | yes | no: ERROR |

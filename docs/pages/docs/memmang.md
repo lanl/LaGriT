@@ -22,18 +22,17 @@ routines:
 
  
 
-  ----------- ----------------------------------------------------------------------
-  blk         block name of memory block
-  prt         partition name of memory block 
-  iadr        pointer to memory block (data section) 
-  length      number of words in block or to be allocated
-  itype       1 for integer, 2 for real(real
-*8) , 3 for character
-  icscode     return code, 0 for no errors 
-  increment   numbers of words to use as increment to size of memory block
-  need        required size of memory block
-  extra       extra amount to add to size of memory block when increasing its size
-  ----------- ----------------------------------------------------------------------
+| name | meaning |
+| :--- | :--- |
+| **blk** | block name of memory block |
+| **prt** | partition name of memory block |
+| **iadr** | pointer to memory block (data section) |
+| **length** | number of words in block or to be allocated |
+| **itype** | 1 for integer, 2 for real (real\*8), 3 for character |
+| **icscode** | return code, 0 for no errors |
+| **increment** | numbers of words to use as increment to size of memory block |
+| **need** | required size of memory block |
+| **extra** | extra amount to add to size of memory block when increasing its size |
 
 In the following list underlined parameters are required input
 parameters.

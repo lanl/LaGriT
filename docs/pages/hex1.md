@@ -27,7 +27,7 @@ dump/gmv/gmv\_hex\_xyz/
 
  
 
-[Return to LaGriT Home Page](index.md)
+[Return to LaGriT Home Page](../index.md)
 
  
 

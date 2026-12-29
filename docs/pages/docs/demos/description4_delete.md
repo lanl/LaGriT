@@ -19,11 +19,11 @@ title: "Example 4: addmesh / delete"
 
  Images of GMV output
 
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/addmesh_delete/addmesh_mesh1_tn.gif">
+<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/addmesh_mesh1_tn.gif">
 
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/addmesh_delete/addmesh_mesh2_tn.gif">
+<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/addmesh_mesh2_tn.gif">
 
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/addmesh_delete/addmesh_delete_tn.gif">
+<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/addmesh_delete_tn.gif">
 
   
 

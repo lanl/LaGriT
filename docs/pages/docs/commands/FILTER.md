@@ -13,9 +13,9 @@ tags: filter, filterkd, filter element
 ----------------------------
 
   This command is used to filter (mark for deletion) a set of nodes
-  that are geometricly close, within the tolerance value. This command
+  that are geometrically close, within the tolerance value. This command
   changes the node type of the deleted nodes to type 'dudded' (itp=21)
-  but does not remove them from the point list. There must be least
+  but does not remove them from the point list. At least
   one point must be specified in the point range in order for this
   command to work properly.
 
@@ -45,7 +45,7 @@ tags: filter, filterkd, filter element
   within the tolerance value.*
 
  
-   iirst,ilast,istride defines the node set where 1,0,0 are all nodes
+   ifirst,ilast,istride defines the node set where 1,0,0 are all nodes
    in the mesh object.
 
   
@@ -67,7 +67,7 @@ tags: filter, filterkd, filter element
 
    This option is available with **filterkd** where
    a mesh has connected elements. The algorithm removes flat elements
-   as using the tolerence value as mininum edge length. Duplicate
+   as using the tolerance value as mininum edge length. Duplicate
    nodes not associated with these flat elements are not removed.
   
    **minmax** / attribute 
@@ -76,7 +76,7 @@ tags: filter, filterkd, filter element
    command. Nodes for deletion are detected based on the standard
    geometric criteria however, the choice about which node is
    retained is determined based on comparison of the attribute values
-   and the node with either the ** min** or ** max** value is retained.
+   and the node with either the **min** or **max** value is retained.
  
   **filter**/[element]/[search\_range]/ [**nodelete** OR **delete**]
  
@@ -84,14 +84,14 @@ tags: filter, filterkd, filter element
    is defined as having the exact same set of nodes in the element
    connectivity list (itet). The order of the nodes in the
    connectivity does not matter. The element with the larger itetclr
-   value (master) wi ll be kept. The duplicate element will have its
+   value (master) will be kept. The duplicate element will have its
    material color (itetclr) changed to max(itetclr) + 1. Two new
    element attributes (iclr1, iclr2) are added to the mesh object to
    keep track of the correspondence of
    master(retained)/duplicate(removed) elements and their original
-   material id (itetclr).  The option **nodelete**is the default and
+   material id (itetclr).  The option **nodelete** is the default and
    elements are not removed. Use option **delete** to remove the
-   elements marked as duplicate. ]{style="font-family: times;"
+   elements marked as duplicate.
 
    The search\_range can be set by the user. This number limits the
    number of elements above and below an element (in numerical order)
@@ -118,10 +118,10 @@ tags: filter, filterkd, filter element
 
   
 
-  **filterkd** / [pset] / get_point\_set
+  **filterkd** / pset,get,name
 
   Filter a subset of the nodes and delete duplicates with epsilon
-  tolerance set automaticly.
+  tolerance set automatically.
 
   
 
@@ -135,7 +135,7 @@ tags: filter, filterkd, filter element
   **filter** / 1 0 0 / / min / imt
 
   Filter all nodes and delete duplicates with epsilon tolerance set
-  automaticly. When duplicate nodes are detected the imt attribute is
+  automatically. When duplicate nodes are detected the imt attribute is
   examined and the node with minimum imt value is retained.
 
   
