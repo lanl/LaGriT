@@ -1,0 +1,33 @@
+test_sets -- pset, eltset, rmpoint
+==================================
+
+QUICK START
+
+  sh run_sets_tests.sh [path-to-lagrit]     15 decks, 1 s
+  open summary.html
+
+THE DECKS
+
+  st01_pset            every way to make a pset, on a block of hexes
+  st02_eltset          every way to make an eltset
+  st03_mixed           hexes, prisms, pyramids, tets (mixed.inp)
+  st04_pset_again      a name used again: the old members must be gone
+  st05_eltset_again    the same for eltset
+  st06_not             not / one set must not change other sets
+  st07_limit           64 sets of each kind; the 65th is refused
+  st08_write           write, zone, zonn, ascii, binary; list
+  st09_errors          refused input; the set is then empty
+  st10_rmpoint         every option, compress, the sets after compress
+  st11_sparse          rmpoint / sparse on tets
+  st12_local           pset / geom while coordsys is on
+  st13_keep            40 sets of each kind in cmo / copy, dump / lagrit
+  st14_materials       vertices of two materials after settets
+  st15_constraints     vertices on 1, 2, 3 reflecting planes
+
+After each step a deck writes all sets to files. check_sets.py works out
+the members every set must have from the coordinates and the cells, and
+compares all sets of the step, so a set that a command should not touch
+is checked too. test_set_logic has more of union, inter and not.
+
+With the LaGriT of Dec 29, 2026 (master a1396f28) 11 of the 15 fail: all
+but st03, st11, st14 and st15; sparse on hexes ends in a segfault there.

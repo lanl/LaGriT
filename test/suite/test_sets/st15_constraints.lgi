@@ -1,0 +1,26 @@
+######################################################################
+#  st15_constraints.lgi
+#
+#  constraints: the vertices of a box on 1, 2 or 3 of its six reflecting
+#  planes: in the faces, on the edges, at the corners.
+######################################################################
+cmo / create / m / / / tet
+surface / xl / reflect / plane / 0. 0. 0. / 0. 0. 1. / 0. 1. 0.
+surface / xh / reflect / plane / 4. 0. 0. / 4. 1. 0. / 4. 0. 1.
+surface / yl / reflect / plane / 0. 0. 0. / 1. 0. 0. / 0. 0. 1.
+surface / yh / reflect / plane / 0. 4. 0. / 0. 4. 1. / 1. 4. 0.
+surface / zl / reflect / plane / 0. 0. 0. / 0. 1. 0. / 1. 0. 0.
+surface / zh / reflect / plane / 0. 0. 4. / 1. 0. 4. / 0. 1. 4.
+region / rb / le xl and le xh and le yl and &
+   le yh and le zl and le zh
+mregion / mb / le xl and le xh and le yl and &
+   le yh and le zl and le zh
+createpts / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+setpts
+dump / avs / st15_0.inp / m
+pset / c1 / constraints / 1
+pset / c2 / constraints / 2
+pset / c3 / constraints / 3
+# step a: write every set
+pset / -all- / write / st15_a / ascii
+finish

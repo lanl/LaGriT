@@ -18,19 +18,33 @@ The following are the syntax and parameter definitions, click on options in tabl
 |    |    |    |    |
 | :------ | :---------- | :------ | :---------- | 
 | [**`attribute`**](#attribute) | [**`constraints`**](#constraints) | [**`delete`**](#delete) | [**`eltset`**](#eltset) |
-| [**`geom`**](#geom) | [**`list`**](#list) | [**`logicals`**](#logicals) | [**`region`**](#region) |
-| [**`seq`**](#geom) | [**`surface`**](#list) | [**`write`**](#write) | [**`zone`**](#zone) |
+| [**`geom`**](#geom) | [**`list`**](#list) | [**`logicals`**](#logicals) | [**`materials`**](#materials) |
+| [**`region`**](#region) | [**`seq`**](#seq) | [**`surface`**](#surface) | [**`write`**](#write) |
+| [**`zone`**](#zone) | [names and limits](#names) | | |
 
 <hr>
 
+### Names and limits <a name="names"></a>
+
+- **A name used again starts from an empty set.** If `pset_name` exists, its old members are removed before the new ones are put in; nothing is merged. To add to a set, use **`union`** with the set itself: `pset/a/union/a b`. The old members are read first when a set is used in its own definition.
+- **Nothing found: the set is empty.** The same after an ERROR in the command, such as a region that does not exist, so that later commands can not use the old members by mistake.
+- **A command changes only the set it names.**
+- **A mesh object can hold 64 psets.** Each vertex has one 64-bit integer (attribute `isetwd`), with one bit for each set. The 65th pset is refused with an ERROR; it is not made, the other sets do not change, and LaGriT goes on. Remove a set that is no longer needed with **`delete`**, and there is room for a new one. (LaGriT V3.4.0 and earlier: 64 psets also, but an option that found nothing could leave the old members in the set.)
+- A set keeps its vertices when others are removed from the mesh with [**`rmpoint / compress`**](RMPOINT.md), and goes along with **`cmo / copy`** and the binary files of **`dump / lagrit`**.
+
+
 ### **`attribute`** <a name="attribute"></a>
 <pre>
-<b>pset</b>/pset_name/ <b>attribute</b> / attribute_name /ifirst,ilast,istride/[<b>eq</b> or <b>ne</b> or <b>lt</b> or <b>gt</b> ] / [value]
+<b>pset</b>/pset_name/<b>attribute</b>/attribute_name/ifirst,ilast,istride/[<b>eq</b> or <b>ne</b> or <b>lt</b> or <b>le</b> or <b>gt</b> or <b>ge</b>] / value
 </pre>
 
 forms a pset from points in selected range which have the specified value for a node based attribute. 
 If the optional comparator field is given; that operation is used to compare the attribute value to the requested value. 
+Without it the value must be equal.
 Note the comparator fields and the value can swap argument order.
+
+The attribute must have a value for every vertex. An attribute can be integer or real and the value can be written either way (3 or 3.0). For an attribute of rank more than 1 (a vector), a vertex is in the set when the comparison is true for at least one of its values. The attribute name **imd** compares the material with the name of an **mregion**.
+
 *This option was previously named zq in old releases*.
 
 
@@ -67,11 +81,13 @@ forms a pset of nodes in the element set with the name `element_set_name`.
 </pre>
 forms a pset from all points inside a geometric shape as defined in the following options:
 
--  **xyz** forms a pset from all points inside a box whose corners are xl,yl,zl and xu,yu,zu relative to the geometry center at xc,yc,zc.
+-  **xyz** forms a pset from all points inside a box whose corners are xl,yl,zl and xu,yu,zu relative to the geometry center at xcen,ycen,zcen. Vertices on the faces of the box are in the set.
 
 -  **rtz** forms a pset of nodes within the cylinder or cylindrical shell given by radius r1 to r2, angle theta t1 to t2 and height z1 to z2.
 
 -  **rtp** forms a pset of nodes within the sphere, sperical shell or sperical section given by radius r1 to r2, and angles theta t1 to t2 and angles phi p1 to p2.  [See  Conventions](../conventions.md) for an explanation of angles theta and phi.
+
+While a local coordinate system is on ([**`coordsys`**](COORDSY.md)), the numbers are in that system.
     
 
 
@@ -81,7 +97,7 @@ forms a pset from all points inside a geometric shape as defined in the followin
 
 <b>pset</b> /  / <b>list</b> 
 </pre>
-list all nodes in `pset_name`. If the 2nd argument is empty, list all names all of psets for the mesh object
+list all nodes in `pset_name`, on the screen and in the output file. If the 2nd argument is empty, list the names of all psets of the mesh object; **pset/list** does the same.
 
 
 
@@ -98,15 +114,24 @@ logical operations on previously defined psets. Each takes a list of any number 
 - **`inter`**: the vertices in every one of the listed psets.
 - **`not`** with one pset: the vertices not in it. With two or more: the vertices in pset1 and in none of the others, so **`not`**/p1/p2 means p1 and (not(p2)).
 
-One command can list up to 63 psets, and a mesh object can hold at most 64 psets at a time; remove the ones no longer needed with **`delete`**.
+One command can list up to 64 psets, the most a mesh object can hold.
+
+In LaGriT V3.4.0 and earlier, **`not`** with one pset could damage others: when `pset_name` was already there, or took the place of a deleted one, all vertices were put into every pset made after it, without a message.
+
+
+### **`materials`** <a name="materials"></a>
+<pre>
+<b>pset</b>/pset_name/ <b>materials</b> or <b>mats</b> / num_materials / [ifirst,ilast,istride]
+</pre>
+forms a pset of the vertices where `num_materials` materials meet. It counts the child vertices at the same place, so use it after [**`settets`**](SETTETS.md) has made a vertex for each material on the interfaces; before that every vertex has one material.
 
 
 
 ### **`region`** **`mregion`** <a name="region"></a>
 <pre>
-<b>pset</b>/pset_name/<b>region</b> or <b>mregion</b> / region_name / ifirst,ilast,istride
+<b>pset</b>/pset_name/<b>region</b> or <b>mregion</b> / region_name / [ifirst,ilast,istride]
 </pre>
-will return all nodes that are in the specified region or mregion as given by its `region_name`.
+will return all nodes that are in the specified region or mregion as given by its `region_name`. Without a range all vertices are tested.
 
 
 
@@ -148,13 +173,11 @@ write pset node list to a file (FEHM Flow and Transport code zone file format). 
 
 
 
-### zq (deprecrated)
+### zq (deprecated)
 <pre>
-<b>pset</b>/pset_name / attribute_name/ ifirst,ilast,istride / [value] / [<b>eq</b> or <b>ne</b> or <b>lt</b> or <b>gt</b> ]
-  
-replaces:
-<b>zq</b> / attribute_name / ifirst,ilast,istride / [value] / [<b>eq</b> or <b>ne</b> or <b>lt</b> or <b>gt</b> ]
+<b>pset</b>/pset_name / <b>zq</b> / attribute_name / ifirst,ilast,istride / value / [<b>eq</b> or <b>ne</b> or <b>lt</b> or <b>le</b> or <b>gt</b> or <b>ge</b>]
 </pre>
+the old name of [**`attribute`**](#attribute); it does the same.
 
   
   
@@ -162,7 +185,7 @@ replaces:
 
     pset/apset/seq/1,0,0/
 
-associate the pset name apsetwith all points.
+associate the pset name apset with all points.
 
     pset/apset/seq/0,0,0/
 

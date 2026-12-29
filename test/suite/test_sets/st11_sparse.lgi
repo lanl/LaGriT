@@ -1,0 +1,16 @@
+######################################################################
+#  st11_sparse.lgi
+#
+#  rmpoint / sparse on a mesh of tets removes vertices inside the mesh.
+#  The vertices on the outside must stay, and the new tets, made by sparse
+#  itself, must fill the block.
+######################################################################
+cmo / create / m / / / tet
+createpts / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / m / imt / 1 0 0 / 1
+connect / noadd
+resetpts / itp
+dump / avs / st11_0.inp / m
+rmpoint / sparse / 1 0 0 / 0. / 0 / 0
+dump / avs / st11_1.inp / m
+finish

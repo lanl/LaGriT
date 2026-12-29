@@ -133,7 +133,8 @@ c     arguments
 c     character*(*) ifile
 
       integer nbitsmax
-      parameter (nbitsmax=32)
+C     most sets a mesh object can have, see pset.F and eset.f
+      parameter (nbitsmax=64)
       integer nwds
       integer imsgin(nwds), msgtype(nwds)
       real*8 xmsgin(nwds)

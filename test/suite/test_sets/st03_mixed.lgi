@@ -1,0 +1,34 @@
+######################################################################
+#  st03_mixed.lgi
+#
+#  Sets on a mesh of hexes, prisms, pyramids and tets (mixed.inp).
+#  a: eltsets by inclusive, exclusive, face, volume and cell type, and the
+#  pset of the vertices of an eltset. b: rmpoint / element of one of them:
+#  those cells are gone, the others and their vertices stay.
+######################################################################
+read / avs / mixed.inp / m
+cmo / setatt / m / imt / 1 0 0 / 1
+pset / p1 / geom / xyz / 1 0 0 / 0. 0. 0. / 1. 3. 1.
+pset / p2 / attribute / yic / 1 0 0 / ge 2.
+eltset / inc1 / inclusive / pset get p1
+eltset / exc1 / exclusive / pset get p1
+eltset / fac1 / face / pset get p1
+eltset / inc2 / inclusive / pset get p2
+eltset / exc2 / exclusive / pset get p2
+eltset / fac2 / face / pset get p2
+eltset / vol1 / volume / lt / 0.2
+eltset / hex1 / itettyp / eq / 8
+eltset / hex2 / not / hex1
+pset / v1 / eltset / vol1
+pset / v2 / eltset / hex2
+dump / avs / st03_0.inp / m
+# step a: write every set
+pset / -all- / write / st03_a / ascii
+eltset / -all- / write / st03_a / ascii
+rmpoint / element / eltset get vol1
+rmpoint / compress
+dump / avs / st03_b.inp / m
+# step b: write every set
+pset / -all- / write / st03_b / ascii
+eltset / -all- / write / st03_b / ascii
+finish

@@ -1,0 +1,24 @@
+######################################################################
+#  st14_materials.lgi
+#
+#  materials: the vertices that belong to 1 or 2 materials, on a block of
+#  tets in two materials, after settets has made a vertex for each material
+#  on the plane between them.
+######################################################################
+cmo / create / m / / / tet
+surface / s1 / intrface / plane / 0. 0. 2. / 1. 0. 2. / 1. 1. 2.
+region / r1 / le s1
+region / r2 / gt s1
+mregion / m1 / lt s1
+mregion / m2 / gt s1
+createpts / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+setpts
+connect / noadd
+settets
+pset / one / materials / 1
+pset / two / materials / 2
+pset / low / mats / 2 / 1 60 1
+dump / avs / st14_0.inp / m
+# step a: write every set
+pset / -all- / write / st14_a / ascii
+finish

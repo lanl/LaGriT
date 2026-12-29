@@ -88,7 +88,8 @@ C
       implicit none
       include 'cmo_lg.h'
       integer nbitsmax
-      parameter (nbitsmax=32)
+C     must be the same as in eset.f
+      parameter (nbitsmax=64)
       integer itest(nbitsmax)
       integer nwds, imsgin(nwds), msgtype(nwds)
       REAL*8 xmsgin(nwds)

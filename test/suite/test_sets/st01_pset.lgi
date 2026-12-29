@@ -1,0 +1,67 @@
+######################################################################
+#  st01_pset.lgi
+#
+#  Every way to make a pset, on a block of 5 x 5 x 5 vertices, 0 to 4.
+#  The surface s1 is the plane z = 2; r1, m1 are below it, r2, m2 above.
+#  seq* ranges; xyz* boxes (one with a center, one of a pset only, one with
+#  its faces off by round-off); rtz*, rtp* cylinders and spheres; att* the
+#  six tests in both orders, with 2 and 2., integer and real; imd the name
+#  of a material; reg*, mreg* with and without a range; sur* a surface, the
+#  outside, all; elt* the vertices of an eltset; zq the old name.
+######################################################################
+cmo / create / m / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / m / imt / 1 0 0 / 1
+cmo / setatt / m / itetclr / 1
+resetpts / itp
+surface / s1 / reflect / plane / 0. 0. 2. / 1. 0. 2. / 1. 1. 2.
+region / r1 / le s1
+region / r2 / gt s1
+mregion / m1 / le s1
+mregion / m2 / gt s1
+cmo / set_id / m / both / id_node id_elem
+dump / avs / st01_0.inp / m
+cmo / addatt / m / vec / VDOUBLE / vector / nnodes
+cmo / setatt / m / vec / 1 0 0 / 0.
+cmo / setatt / m / vec / 11 20 1 / 7.
+cmo / setatt / m / imt / 101 125 1 / 2
+pset / seq1 / seq / 1 0 0
+pset / seq2 / seq / 5 50 5
+pset / seq3 / seq / 125 125 1
+pset / xyz1 / geom / xyz / 1 0 0 / 0. 0. 0. / 2. 2. 1.
+pset / xyz2 / geom / xyz / 1 0 0 / -1. -1. -1. / 1. 1. 1. / 2. 2. 3.
+pset / xyz3 / geom / xyz / pset get seq2 / 0. 0. 0. / 4. 1. 4.
+pset / xyz4 / geom / xyz / 1 0 0 / 1.000000000000001 0. 0. / 2. 4. 4.
+pset / rtz1 / geom / rtz / 1 0 0 / 0. 0. 0. / 2. 360. 4. / 2. 2. 0.
+pset / rtz2 / geom / rtz / 1 0 0 / 1. 0. 1. / 3. 90. 3.
+pset / rtp1 / geom / rtp / 1 0 0 / 0. 0. 0. / 2. 180. 360. / 2. 2. 2.
+pset / rtp2 / geom / rtp / 1 0 0 / 1. 0. 0. / 3. 45. 90.
+pset / att1 / attribute / zic / 1 0 0 / eq 2.
+pset / att2 / attribute / zic / 1 0 0 / 2 / eq
+pset / att3 / attribute / zic / 1 0 0 / ne 2
+pset / att4 / attribute / zic / 1 0 0 / lt 2.
+pset / att5 / attribute / zic / 1 0 0 / 2. / le
+pset / att6 / attribute / zic / 1 0 0 / gt 2
+pset / att7 / attribute / zic / 1 0 0 / ge / 2.
+pset / att8 / attribute / id_node / 1 0 0 / eq 7.
+pset / att9 / attribute / id_node / 1 0 0 / gt 120.5
+pset / att10 / attribute / id_node / 1 0 0 / 3
+pset / att11 / attribute / vec / 1 0 0 / eq 7.
+pset / att12 / attribute / zic / pset get seq2 / gt 0.
+pset / imd / attribute / imd / 1 0 0 / eq m2
+pset / zq / zq / xic / 1 0 0 / 4. / eq
+pset / reg1 / region / r1
+pset / reg2 / region / r2 / 1 0 0
+pset / reg3 / region / r1 / pset get seq2
+pset / mreg1 / mregion / m1
+pset / mreg2 / mregion / m2 / 1 0 0
+pset / mreg3 / mregion / m2 / 51 100 1
+pset / sur1 / surface / s1
+pset / sur2 / surface / -boundary-
+pset / sur3 / surface / -all- / 1 0 0
+pset / sur4 / surface / s1 / pset get xyz2
+eltset / e1 / id_elem / le / 2
+pset / elt1 / eltset / e1
+# step a: write every set
+pset / -all- / write / st01_a / ascii
+finish

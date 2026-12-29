@@ -130,8 +130,11 @@ C #####################################################################
  
         implicit none
         include 'chydro.h'
+        include 'local_element.h'
  
         integer nwds, imsgin(nwds), msgtyp(nwds), ierror
+        integer nelem,itettyp(*)
+        pointer (ip_ityp,itettyp)
         real*8 xmsgin(nwds)
         character*(*) cmsgin(nwds)
  
@@ -164,6 +167,23 @@ c.... get cmo name
  
         call cmo_get_name(cmo,ierr)
         if (ierr.ne.0) goto 9999
+
+c       sparse_lg removes edges of tets; it reads past the arrays when a
+c       cell is anything else
+        call cmo_get_info('nelements',cmo,nelem,len,ityp,ierr)
+        if (ierr.ne.0) nelem=0
+        if (nelem.gt.0) then
+           call cmo_get_info('itettyp',cmo,ip_ityp,len,ityp,ierr)
+           if (ierr.ne.0) goto 9999
+           do i=1,nelem
+              if (itettyp(i).ne.ifelmtet) then
+                 cbuf='ERROR RMPOINT: sparse needs a mesh of tets'
+                 call writloga('default',1,cbuf,1,ierr)
+                 ierror=1
+                 return
+              endif
+           enddo
+        endif
  
 C.... set the point index boundaries
  

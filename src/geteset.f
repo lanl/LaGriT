@@ -79,7 +79,8 @@ C ######################################################################
 C
 C
       integer nbitsmax,ibitpos,num,ierr,ndup,i1,icharlnf
-      parameter (nbitsmax=32)
+C     must be the same as in eset.f
+      parameter (nbitsmax=64)
 C
  
       pointer( ipxtet  , xtet )
@@ -129,7 +130,7 @@ C
          ierr=1
          write(logmess,1000) name
          call writloga('default',1,logmess,1,ierr)
- 1000    format(' ERROR - THE NAME ',2x,a8,2x,' DOES NOT EXIST !')
+ 1000    format(' ERROR - THE NAME ',2x,a32,2x,' DOES NOT EXIST !')
          goto 9999
       endif
       ibitpos=itest(1)
