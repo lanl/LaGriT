@@ -1,0 +1,37 @@
+######################################################################
+# ex07_isosurf.lgi
+#
+# extract / isosurf on all cell types.
+# s: rad = 0.33, a sphere: closed, normals outward (rad is larger there),
+#    area a little less than that of the sphere, and rad, carried over to
+#    the surface, is 0.33 at every vertex.
+# i: near = 0.5, an integer field, 1 inside and 0 outside: closed, normals
+#    inward.
+# Until Dec 2026: normals the other way, and holes with pyramids.
+######################################################################
+read / avs / r_hex.inp / mo_hex
+extract/isosurf/rad/.33/1,0,0/mo_o/mo_hex
+dump / avs / ex07_s_hex.inp / mo_o
+extract/isosurf/near/.5/1,0,0/mo_o/mo_hex
+dump / avs / ex07_i_hex.inp / mo_o
+read / avs / r_tet.inp / mo_tet
+extract/isosurf/rad/.33/1,0,0/mo_o/mo_tet
+dump / avs / ex07_s_tet.inp / mo_o
+extract/isosurf/near/.5/1,0,0/mo_o/mo_tet
+dump / avs / ex07_i_tet.inp / mo_o
+read / avs / r_prism.inp / mo_prism
+extract/isosurf/rad/.33/1,0,0/mo_o/mo_prism
+dump / avs / ex07_s_prism.inp / mo_o
+extract/isosurf/near/.5/1,0,0/mo_o/mo_prism
+dump / avs / ex07_i_prism.inp / mo_o
+read / avs / r_pyr.inp / mo_pyr
+extract/isosurf/rad/.33/1,0,0/mo_o/mo_pyr
+dump / avs / ex07_s_pyr.inp / mo_o
+extract/isosurf/near/.5/1,0,0/mo_o/mo_pyr
+dump / avs / ex07_i_pyr.inp / mo_o
+read / avs / r_mix.inp / mo_mix
+extract/isosurf/rad/.33/1,0,0/mo_o/mo_mix
+dump / avs / ex07_s_mix.inp / mo_o
+extract/isosurf/near/.5/1,0,0/mo_o/mo_mix
+dump / avs / ex07_i_mix.inp / mo_o
+finish

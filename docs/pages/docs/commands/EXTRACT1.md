@@ -8,23 +8,39 @@ tags: extract
 
 --------------
 
-  This command produces a 2D mesh object from a 3D mesh object. A
-  material interface, a plane , an isosurface or a network may be
-  extracted. 
- 
-The output mesh object will be oriented such that the outward normal of the
-  plane that defines the surface will point in the same direction as
-  the normals for the triangles in the output MO. If the command
-  extracts on an isosurface, the output MO will be oriented such that
-  the normals for the triangles point in the direction of increasing
-  field. If the command extracts on an interface, the output MO
-  triangles will be oriented the same as the triangles extracted from
-  region1 of the input MO. In the case of a plane extracted along all
-  or a portion of a material interface, only those points that lie
-  inside the material (i.e.: away from the direction of the normal)
-  will be picked up. If the extraction is on a boundary, the normal to
-  the extraction plane must point out of the material in order for
-  points to be picked up.
+This command makes a 2D mesh object (a surface) from a 3D mesh object: a
+plane, an isosurface, a material interface, the network of all interfaces,
+or the outside.
+
+### Cell types
+
+| form | &nbsp;&nbsp;&nbsp;&nbsp;tet&nbsp;&nbsp;&nbsp;&nbsp; | &nbsp;&nbsp;&nbsp;&nbsp;hex&nbsp;&nbsp;&nbsp;&nbsp; | &nbsp;&nbsp;&nbsp;&nbsp;prism&nbsp;&nbsp;&nbsp;&nbsp; | &nbsp;&nbsp;&nbsp;&nbsp;pyramid&nbsp;&nbsp;&nbsp;&nbsp; | &nbsp;&nbsp;&nbsp;&nbsp;mixed&nbsp;&nbsp;&nbsp;&nbsp; | &nbsp;&nbsp;&nbsp;&nbsp;tri, quad&nbsp;&nbsp;&nbsp;&nbsp; |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`plane`** | yes | yes | yes | yes | yes | no: ERROR |
+| **`isosurf`** | yes | yes | yes | yes | yes | no: ERROR |
+| **`intrface`** | yes | yes | yes | yes | yes | yes, makes lines |
+| **`intrfac2`** | yes | yes | yes | yes | yes | yes, makes lines |
+| **`network`** | yes | yes | yes | yes | yes | yes, makes lines |
+
+For `surfmesh` see [**`extract/surfmesh`**](dump/EXTRACT_SURFMESH.md). `plane` and
+`isosurf` make a mesh object of triangles, of quads, or, if the surface has
+both, a hybrid one.
+
+### Which way the normals point
+
+The normal of a cell is given by the right-hand rule and the order of its
+vertices.
+
+- **`plane`**: along the normal of the plane. For `threepts` that is the right-hand rule for points 1, 2, 3; for `ptnorm` it is `xn,yn,zn`; for `abcd` it is (a,b,c); for `axes` it is (1/xv, 1/yv, 1/zv).
+- **`isosurf`**: toward increasing values of the field, along its gradient.
+- **`intrface`**, **`intrfac2`**: out of `region1`.
+- **`surfmesh`**: out of the material.
+
+Until December 2026 `plane` and `isosurf` gave normals the other way, against
+what this page said. An input file that uses the direction of such a surface,
+for example with [**`extrude`**](extrude.md) or
+[**`offsetsurf`**](OFFSETSURF.md), now goes the other way: turn the normal of
+the plane around to get the old surface.
 
 ## SYNTAX 
 
@@ -56,9 +72,9 @@ The following options are available:
 
 - **`plane/axes`**/  three points on the axes of the space `xv,yv,zv`
 
-- **`plane/abcd`**/ `a,b,c,d` are the coefficients of the plane equation ax+by+cz=d
+- **`plane/abcd`**/ `a,b,c,d` are the coefficients of the plane equation ax + by + cz + d = 0
 
-- **`isosurf`**/ An isosurface is defined by the value of the surface and the `attribute` to test for this `value`.
+- **`isosurf`**/ the surface where `attribute` has this `value`. The attribute must have one number, real or integer, at every vertex. A vector or tensor, a text, or an attribute of the cells is refused with an ERROR; for the length of a vector, make a new attribute with [**`math`**](MATH.md) from its components (see the last example).
 
 - **`intrface`**/ An interface is defined by the material(s) bounding the interface `region1`
 
@@ -70,7 +86,11 @@ The following options are available:
 
 `cmoout` and `cmoin` are the new output mesh object name and source input mesh object name.
 
-`1,0,0` is the range ifirst, ilast, istride selection to work on.
+`1,0,0` is the selection of vertices ifirst,ilast,istride (or pset,get,name). `intrface`, `intrfac2` and `network` use it: a face is taken if all its vertices are selected. `plane` and `isosurf` ignore it and always work on the whole mesh.
+
+If the surface does not meet the mesh, LaGriT says "Nothing found for new mesh object" and the new mesh object is empty.
+
+`plane` and `isosurf` take the memory they need. If the temporary arrays would be larger than 4 GB, the command stops with an ERROR before it makes them. That is a surface of 6 to 8 million vertices.
 
 
 ## EXAMPLES
@@ -88,6 +108,20 @@ extract /plane /ptnorm/ XP YP ZP / XVEC YVEC ZVEC / 1 0 0 / mo_extract / mo_hex
 
 ```
 extract / isosurf / dfield_1 / 0.0 /1,0,0/ mo_iso1 / mohex
+```
+
+The surface where the length of the vector (va, vb, vc) is 2.5. The three
+components are squared in place.
+
+```
+cmo / addatt / mo / vmag / VDOUBLE / scalar / nnodes
+math / multiply / mo / va / 1,0,0 / mo / va / mo / va
+math / multiply / mo / vb / 1,0,0 / mo / vb / mo / vb
+math / multiply / mo / vc / 1,0,0 / mo / vc / mo / vc
+math / add / mo / vmag / 1,0,0 / mo / va / mo / vb
+math / add / mo / vmag / 1,0,0 / mo / vmag / mo / vc
+math / power / mo / vmag / 1,0,0 / mo / vmag / 0.5
+extract / isosurf / vmag / 2.5 / 1,0,0 / mo_iso2 / mo
 ```
 
 ## DEMO

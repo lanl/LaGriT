@@ -1,0 +1,28 @@
+######################################################################
+# ex10_network.lgi
+#
+# extract / network on all cell types: the interface z = 1/2 once, normals
+# from material 1 to 2. The new attribute map holds, for every vertex, its
+# number in the mesh it comes from. (This was right before.)
+######################################################################
+read / avs / s_hex.inp / mo_hex
+resetpts / itp
+extract/network/1,0,0/mo_o/mo_hex
+dump / avs / ex10_n_hex.inp / mo_o / 1 1 1 0
+read / avs / s_tet.inp / mo_tet
+resetpts / itp
+extract/network/1,0,0/mo_o/mo_tet
+dump / avs / ex10_n_tet.inp / mo_o / 1 1 1 0
+read / avs / s_prism.inp / mo_prism
+resetpts / itp
+extract/network/1,0,0/mo_o/mo_prism
+dump / avs / ex10_n_prism.inp / mo_o / 1 1 1 0
+read / avs / s_pyr.inp / mo_pyr
+resetpts / itp
+extract/network/1,0,0/mo_o/mo_pyr
+dump / avs / ex10_n_pyr.inp / mo_o / 1 1 1 0
+read / avs / s_mix.inp / mo_mix
+resetpts / itp
+extract/network/1,0,0/mo_o/mo_mix
+dump / avs / ex10_n_mix.inp / mo_o / 1 1 1 0
+finish

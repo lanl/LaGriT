@@ -1,0 +1,25 @@
+######################################################################
+# ex08_isosurf_rough.lgi
+#
+# extract / isosurf of random numbers, noise = 0: nearly every cell is
+# cut, many of them in several pieces, and the surface has more cells than
+# the mesh has vertices. No holes, no edge with more than two cells, and
+# neighbors are turned the same way.
+# Until Dec 2026 LaGriT stopped or crashed here: too little memory.
+######################################################################
+read / avs / r_hex.inp / mo_hex
+extract/isosurf/noise/0./1,0,0/mo_o/mo_hex
+dump / avs / ex08_n_hex.inp / mo_o
+read / avs / r_tet.inp / mo_tet
+extract/isosurf/noise/0./1,0,0/mo_o/mo_tet
+dump / avs / ex08_n_tet.inp / mo_o
+read / avs / r_prism.inp / mo_prism
+extract/isosurf/noise/0./1,0,0/mo_o/mo_prism
+dump / avs / ex08_n_prism.inp / mo_o
+read / avs / r_pyr.inp / mo_pyr
+extract/isosurf/noise/0./1,0,0/mo_o/mo_pyr
+dump / avs / ex08_n_pyr.inp / mo_o
+read / avs / r_mix.inp / mo_mix
+extract/isosurf/noise/0./1,0,0/mo_o/mo_mix
+dump / avs / ex08_n_mix.inp / mo_o
+finish

@@ -1,0 +1,38 @@
+test_extract -- plane, isosurf, intrface, intrfac2 and network
+==============================================================
+
+QUICK START
+
+  sh run_extract_tests.sh [path-to-lagrit]      13 decks, about 5 s
+  open summary.html
+
+THE DECKS
+
+  ex01_plane_forms    threepts, ptnorm, axes, abcd; a turned normal; a
+                      plane that misses the mesh
+  ex02_plane_hex      6 planes through a cube of hexes,
+  ex03_plane_tet      tets,
+  ex04_plane_prism    prisms,
+  ex05_plane_pyr      pyramids,
+  ex06_plane_mix      and all four together
+  ex07_isosurf        a sphere, and an integer field, on every cell type
+  ex08_isosurf_rough  random numbers: a surface with more cells than the
+                      mesh has vertices
+  ex09_interface      intrface and intrfac2, one material and -all-, on
+                      every cell type
+  ex10_network        network, and its attribute map, on every cell type
+  ex11_errors         attributes and meshes extract refuses
+  ex12_large          a plane with 160,801 vertices, in time
+  ex13_interface_2d   intrface, intrfac2 and network of quads and triangles
+
+extract / surfmesh is tested by test_extract_surfmesh.
+
+WHAT IS CHECKED (check_extract.py)
+
+  The meshes are written by make_extract_inputs.py. Python reads every
+  surface and checks its area against the exact one, that it has no
+  holes and no edge of more than two cells, which way the normals point,
+  that all vertices are on it, and that no two are at the same place.
+
+  With the LaGriT of Dec 28, 2026 (master d39aa992) all but ex10 and ex13 fail;
+  the comment at the top of a deck says what was wrong.

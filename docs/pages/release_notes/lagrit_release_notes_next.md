@@ -282,6 +282,35 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
   New suite test_attributes: 10 decks.
 
+- **extract / plane, isosurf, intrface, intrfac2**:
+  - **The normals of plane and isosurf point the other way than
+    before**: along the normal of the plane, and toward increasing
+    values of the field, as the manual says and by the right-hand rule.
+    An input file that uses the direction of such a surface, for example
+    with extrude or offsetsurf, now goes the other way; turn the normal
+    of the plane around to get the old surface.
+  - plane and isosurf had holes and wrong areas with pyramids, with
+    hexes when the surface went through vertices, and where cells of
+    different types meet. Every cell is now cut by following its faces,
+    so that neighbors agree. The surfaces of tets are the same as before,
+    but their vertices and cells are in another order; on the other
+    types a cut with 5 or 6 sides may be split into other triangles.
+  - isosurf of a field that goes up and down from vertex to vertex
+    stopped LaGriT or crashed (too little memory). The memory needed is
+    now counted first; above 4 GB there is an ERROR.
+  - Every vertex was compared with all others: a plane of 160,801
+    vertices took 31 s, now 1 s, and one of 1,002,001 vertices 2 s.
+  - isosurf of a vector used only its last component, and an attribute
+    of the cells was read as if it had a value per vertex. Both are
+    refused now, with an ERROR; so are a 2D mesh as input and the same
+    name for input and output.
+  - intrface and intrfac2 stopped LaGriT or crashed on hexes, prisms,
+    pyramids and mixed meshes (memory overwritten).
+  - Manual: abcd is a x + b y + c z + d = 0; plane and isosurf ignore
+    the selection 1,0,0.
+
+  New suite test_extract: 13 decks.
+
 - **extract / surfmesh of a 2D mesh in the x-z or y-z plane** (GitHub
   #4) set z to 0 on the boundary lines; all three coordinates are now
   copied. New suite test_extract_surfmesh.
@@ -627,5 +656,6 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-26 | | refine: 18 bugs (wrong or overlapping cells, psets with edge and face, itp1, crashes on triangles), aspect / lambda / cel on triangles, a "did nothing" message; suite test_refine |
 | 2026-12-28 | | hextotet / 5: 1,000,000 hexes in 6 s (before, not done after 9 minutes); tets match in separate pieces and for any vertex numbering |
 | 2026-12-28 | | math: mixed integers and reals, floor and ceiling, one-value attributes, integrate; addatt minnode and maxnode; interpolate: an ERROR for an unknown option; new suite test_attributes |
+| 2026-12-28 | | extract: normals of plane and isosurf turned (along the plane normal, up the field); no holes on any cell type; intrface on all cell types; 1,000,000 vertices in 2 s; new suite test_extract |
 | 2026-12-26 | | refine / edge on triangles: a triangle cut more than once, the pieces found by their vertices, not by position; test_refine uneven_tri_edge |
 | 2026-12-27 | | docs: COMPUTE, where the examples are in the test suite, links to definitions of the medial axis and the PLC |
