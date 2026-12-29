@@ -205,7 +205,8 @@ C
       character*32 isubname,name,mode,iregnam,geom_name
 C
       integer nbitsmax
-      parameter (nbitsmax=32)
+C     one bit of the 64-bit integer xtetwd for every set
+      parameter (nbitsmax=64)
  
       character*32  names(nbitsmax)
 C
@@ -215,7 +216,16 @@ C
       character*10 elemtyp_name(nelmtypes)
 
 C
-      integer itest(nbitsmax),ibpos(nbitsmax)
+      integer itest(nbitsmax),ibpos(nbitsmax+1)
+
+C     lset  = .true. once this command has begun to make the set: when
+C             it then stops early the set is left empty
+      logical lset
+      integer iop,iattr,irank,ivaltyp,ivaltypa,l
+      integer icmpop_lg
+      logical lcmpnum_lg,lhit
+      external icmpop_lg,lcmpnum_lg
+      character*32 cattyp,catrank,catlen,catint,catper,catio
  
       integer emask
 
@@ -281,6 +291,7 @@ C
  
 C
       ierror = 0
+      lset=.false.
 C
 C     ******************************************************************
 C
@@ -350,6 +361,12 @@ C
 C
       name=cmsgin(2)
       lenname=icharlnf(name)
+      if(nwds.lt.3) then
+         write(logmess,9100) name(1:lenname)
+         call writloga('default',1,logmess,1,ierr)
+         ierror=1
+         goto 9998
+      endif
       mode=cmsgin(3)
       lenmode=icharlnf(mode)
       if ((name(1:lenname).eq.'0' .or. name(1:lenname).eq. ' ') .and.
@@ -454,7 +471,12 @@ C
 C     CHECK TO SEE IF THE NAME HAS ALREADY BEEN USED AND SET THE
 C     BIT POSITION.
 C
-      if(msgtype(2).ne.3.or.msgtype(3).ne.3) goto 9998
+      if(msgtype(2).ne.3.or.msgtype(3).ne.3) then
+         write(logmess,9101)
+         call writloga('default',1,logmess,1,ierr)
+         ierror=1
+         goto 9998
+      endif
       do i=1,nbitsmax
          len2=icharlnf(eltsetnames(i))
          len1=max(lenname,len2)
@@ -462,7 +484,16 @@ C
          if(name(1:len1).eq.eltsetnames(i)(1:len1)) itest(i)=i
       enddo
       call kmprsn(nbitsmax,itest,1,itest,1,itest,1,ndup)
+      nsetcnt=0
       if(ndup.eq.0) then
+C        a set that does not exist can not be deleted; stop here, so
+C        that its name does not take one of the places
+         if(mode(1:lenmode).eq.'delete') then
+            write(logmess,1005) name
+            call writloga('default',1,logmess,1,ierr)
+            ierror=1
+            goto 9998
+         endif
          do 15 i=1,nbitsmax
             if(eltsetnames(i).eq.' '.or.eltsetnames(i)(1:5).eq.'-def-')
      *       then
@@ -472,9 +503,15 @@ C
  15      continue
  16      continue
          ibitpos=nsetcnt
-         if(nsetcnt.gt.nbitsmax) then
+C        nsetcnt is still 0 when no place is free
+         if(nsetcnt.gt.nbitsmax.or.nsetcnt.le.0) then
             write(logmess,1000) nbitsmax
-            call writloga('default',1,logmess,1,ierr)
+            call writloga('default',1,logmess,0,ierr)
+            write(logmess,1004) name(1:icharlnf(name))
+            call writloga('default',0,logmess,0,ierr)
+            write(logmess,1006)
+            call writloga('default',0,logmess,1,ierr)
+            ierror=1
             goto 9998
          endif
          if(nsetcnt.le.0) nsetcnt=1
@@ -489,18 +526,29 @@ C
 C
 C     ******************************************************************
 C
-C     SAVE OLD DATA AND ZERO OUT THE POINT SET.
+C     SAVE OLD DATA AND ZERO OUT THE ELEMENT SET.
+C     itmpwd holds the bits of all the other sets, and the bit of this
+C     set is 0 at every cell: the new set is always made from nothing.
+C     xtetwd keeps the old members until the end, because the set can be
+C     used in its own definition (eltset/e/union/e f). So every option
+C     below adds the cells it finds to itmpwd and goes to 9996.
 C
       do 30 i=1,ntets
          itmpwd(i)=iand(xtetwd(i),nmask)
  30   continue
+      lset=.true.
 C     PROCESS THE 'UNION' AND 'INTER' (OR INTERSECTION) MODE.
 C
       if(mode(1:lenmode).eq.'union' .or.
      *   mode(1:lenmode).eq.'inter' .or.
      *   mode(1:lenmode).eq.'not') then
          nsets=nwds-3
-         if(nsets.le.0.or.nsets.ge.nbitsmax) goto 9998
+         if(nsets.le.0.or.nsets.gt.nbitsmax) then
+            write(logmess,9102) mode(1:lenmode),nbitsmax
+            call writloga('default',1,logmess,1,ierr)
+            ierror=1
+            goto 9998
+         endif
 C
 C        ...............................................................
 C        READ IN THE NAMES OF THE SETS TO BE UNIONED AND CHECK TO
@@ -527,6 +575,7 @@ C
             if(ndup.eq.0) then
                write(logmess,1005) names(i)
                call writloga('default',1,logmess,1,ierr)
+               ierror=1
                goto 9998
             endif
             ibpos(i)=itest(1)
@@ -588,7 +637,9 @@ C
                ipos1=ibpos(1)
                do 145 j=1,ntets
                   nwd1=shiftr(iand(xtetwd(j),imask(ipos1)),ipos1-1)
-                  iintrfce=shiftl(not(nwd1),ibitpos-1)
+C                 iand( ,1) keeps one bit: without it not() also sets
+C                 the bits of all the sets made after this one
+                  iintrfce=shiftl(iand(not(nwd1),1),ibitpos-1)
                   itmpwd(j)=ior(iand(xtetwd(j),nmask),iintrfce)
   145          continue
             elseif(nsets.gt.1) then
@@ -625,19 +676,27 @@ C
       if(mode(1:lenmode).eq.'inclusive'   .or.
      *   mode(1:lenmode).eq.'face'        .or.
      *   mode(1:lenmode).eq.'exclusive' ) then
+         if(nwds.lt.6) then
+            write(logmess,"('Error in eltset command - no point set')")
+            call writloga('default',1,logmess,1,ierrw)
+            ierror=1
+            go to 9998
+         endif
          if(msgtype(6).eq.3) then
             cpset=cmsgin(6)
             call pntlimc('pset','get',cpset,ipmpary4,mpno,
      *                   npoints,isetwd,itp1)
       elseif (msgtype(6).eq.1) then
          call pntlimn(imsgin(4),imsgin(5),imsgin(6),ipmpary4,mpno,
-     *                 npoints,isetwd,ipt1)
+     *                 npoints,isetwd,itp1)
       else
          write(logmess,"('Error in eltset command - no point set')")
          call writloga('default',1,logmess,1,ierrw)
+         ierror=1
          go to 9998
       endif
-         if (mpno .le. 0) goto 9998
+C        no vertices: the set of cells is empty
+         if (mpno .le. 0) goto 9996
          do i=1,npoints
            mpary1(i)=0
          enddo
@@ -749,6 +808,8 @@ C
  6020    format(' ELTSET ',a32,' DELETED')
          call writloga('default',1,logmess,1,ierrw)
          ierror=0
+C        the set is gone, there is nothing to empty at 9998
+         lset=.false.
          go to 9998
       endif
 C     _______________________________________________________________
@@ -774,8 +835,8 @@ C
             endif
          enddo
          ierror=1
-         write(logmess,9001) iregnam
- 9001    format('  ERROR - MREGION ',a8,' DOES NOT EXIST')
+         write(logmess,9001) iregnam(1:icharlnf(iregnam))
+ 9001    format('  ERROR - MREGION ',a,' DOES NOT EXIST')
          call writloga('default',1,logmess,1,ierr)
          go to 9998
 C        ...............................................................
@@ -821,10 +882,10 @@ C
      &                ierr)
 C
          do it=1,ntets
-            if(iregno(it).eq.iregck) xtetwd(it)=
-     *              ior(xtetwd(it),mask)
+            if(iregno(it).eq.iregck) itmpwd(it)=
+     *              ior(itmpwd(it),mask)
          enddo
-         go to 9997
+         go to 9996
       endif
 C   PROCESS REGION ELTSET COMMAND
       if(mode(1:lenmode).eq.'region') then
@@ -845,8 +906,8 @@ C
             endif
          enddo
          ierror=1
-         write(logmess,9000) iregnam
- 9000    format('  ERROR - REGION ',a8,' DOES NOT EXIST')
+         write(logmess,9000) iregnam(1:icharlnf(iregnam))
+ 9000    format('  ERROR - REGION ',a,' DOES NOT EXIST')
          call writloga('default',1,logmess,1,ierr)
          go to 9998
 C        ...............................................................
@@ -892,11 +953,50 @@ C
      &                    ierr)
 C
          do it=1,ntets
-            if(iregno(it).eq.1) xtetwd(it)=
-     *              ior(xtetwd(it),mask)
+            if(iregno(it).eq.1) itmpwd(it)=
+     *              ior(itmpwd(it),mask)
          enddo
-         go to 9997
+         go to 9996
  
+      endif
+C
+C     READ THE TEST AND THE VALUE of the options volume, aspect and
+C     attribute name:
+C     iop     = number of the test (eq, ne, lt, le, gt, ge = 1 to 6)
+C     ivaltyp = 1 value is the integer ivalue, 2 the real value,
+C               3 the name of a region (attribute itetclr)
+C
+      iop=0
+      operation=' '
+      if(nwds.ge.4) then
+         if(msgtype(4).eq.3) operation=cmsgin(4)
+         iop=icmpop_lg(operation)
+      endif
+      lenop=icharlnf(operation)
+      ivalue=0
+      value=0.d0
+      ivaltyp=0
+      if(nwds.ge.5) ivaltyp=msgtype(5)
+      if(ivaltyp.eq.1) then
+         ivalue=imsgin(5)
+         value=dble(ivalue)
+      elseif(ivaltyp.eq.2) then
+         value=xmsgin(5)
+      endif
+      if(mode(1:lenmode).eq.'volume'.or.
+     *   mode(1:lenmode).eq.'aspect') then
+         if(iop.eq.0) then
+            write(logmess,9104) operation(1:lenop)
+            call writloga('default',1,logmess,1,ierrw)
+            ierror=1
+            go to 9998
+         endif
+         if(ivaltyp.ne.1.and.ivaltyp.ne.2) then
+            write(logmess,9109) mode(1:lenmode)
+            call writloga('default',1,logmess,1,ierrw)
+            ierror=1
+            go to 9998
+         endif
       endif
 C
 C   PROCESS VOLUME ELTSET COMMAND
@@ -910,21 +1010,10 @@ C
                zv(j)=zic(itet(itetoff(it)+j))
             enddo
             call volume_element(ityp,xv,yv,zv,volelm)
-            if (cmsgin(4)(1:2).eq.'le'.and.volelm.le.xmsgin(5)) then
-               xtetwd(it)=ior(xtetwd(it),mask)
-            elseif (cmsgin(4)(1:2).eq.'lt'.and.volelm.lt.xmsgin(5)) then
-               xtetwd(it)=ior(xtetwd(it),mask)
-            elseif (cmsgin(4)(1:2).eq.'ge'.and.volelm.ge.xmsgin(5)) then
-                xtetwd(it)=ior(xtetwd(it),mask)
-            elseif (cmsgin(4)(1:2).eq.'gt'.and.volelm.gt.xmsgin(5)) then
-                xtetwd(it)=ior(xtetwd(it),mask)
-            elseif (cmsgin(4)(1:2).eq.'eq'.and.volelm.eq.xmsgin(5)) then
-                xtetwd(it)=ior(xtetwd(it),mask)
-            elseif (cmsgin(4)(1:2).eq.'ne'.and.volelm.ne.xmsgin(5)) then
-                xtetwd(it)=ior(xtetwd(it),mask)
-            endif
+            if (lcmpnum_lg(iop,2,0,volelm,2,0,value))
+     *         itmpwd(it)=ior(itmpwd(it),mask)
          enddo
-         go to 9997
+         go to 9996
       endif
 C
 C   PROCESS ASPECT ELTSET COMMAND
@@ -945,25 +1034,8 @@ C           protect the routine against invalid element types
 
               call aratio_element(ityp,xv,yv,zv,volelm,eps)
 
-          if (cmsgin(4)(1:2).eq.'le'.and.volelm.le.xmsgin(5)) then
-               xtetwd(it)=ior(xtetwd(it),mask)
-              ict=ict+1
-          elseif (cmsgin(4)(1:2).eq.'lt'.and.volelm.lt.xmsgin(5)) then
-                 xtetwd(it)=ior(xtetwd(it),mask)
-              ict=ict+1
-          elseif (cmsgin(4)(1:2).eq.'ge'.and.volelm.ge.xmsgin(5)) then
-                 xtetwd(it)=ior(xtetwd(it),mask)
-              ict=ict+1
-          elseif (cmsgin(4)(1:2).eq.'gt'.and.volelm.gt.xmsgin(5)) then
-                 xtetwd(it)=ior(xtetwd(it),mask)
-              ict=ict+1
-          elseif (cmsgin(4)(1:2).eq.'eq'.and.volelm.eq.xmsgin(5)) then
-                 xtetwd(it)=ior(xtetwd(it),mask)
-              ict=ict+1
-          elseif (cmsgin(4)(1:2).eq.'ne'.and.volelm.ne.xmsgin(5)) then
-                 xtetwd(it)=ior(xtetwd(it),mask)
-              ict=ict+1
-          endif
+              if (lcmpnum_lg(iop,2,0,volelm,2,0,value))
+     *           itmpwd(it)=ior(itmpwd(it),mask)
 
             else
                 volelm = -1. 
@@ -982,26 +1054,46 @@ C           protect the routine against invalid element types
      >      "Warning: Number of invalid elements: ", nelm_invalid
             call writloga('default',0,logmess ,0,ierrw)
          endif
-         go to 9997
+         go to 9996
       endif
  
 C
 C     PROCESS THE attribute name MODE.
 C
-      call cmo_get_info(mode,cmo,ipattribute,ilen,ityp,ierr)
+C     The word must be the name of an attribute with a value for every
+C     cell.
+C
+      call cmo_get_attparam(mode,cmo,iattr,cattyp,catrank,
+     *   catlen,catint,catper,catio,ierr)
       if(ierr.ne.0) then
-         write(logmess,"('Attribute ',a10, ' not found in mesh object '
-     *            ,a10)") mode,cmo
+         write(logmess,9108) mode(1:lenmode)
          call writloga('default',1,logmess,1,ierrw)
+         ierror=1
          go to 9998
       endif
+      call cmo_get_length(mode,cmo,ilen,irank,ierr)
+      if(ilen.lt.ntets.or.catlen(1:6).eq.'nnodes') then
+         write(logmess,9106) mode(1:lenmode),catlen(1:icharlnf(catlen))
+         call writloga('default',1,logmess,1,ierrw)
+         ierror=1
+         go to 9998
+      endif
+      if(iop.eq.0) then
+         write(logmess,9104) operation(1:lenop)
+         call writloga('default',1,logmess,1,ierrw)
+         ierror=1
+         go to 9998
+      endif
+      call mmgetpr(mode,cmo,ipattribute,icscode)
+      call mmgettyp(ipattribute,ivaltypa,icscode)
 C
-C     Test for case where attribute is not nelements long.
+C     Test for case where attribute is longer than nelements.
 C     This would be non-standard but not an automatic error.
 C     Test and issue a warning.
 C
       if(ilen.ne.ntets) then
-         write(logmess,"('WARNING ELTSET: Attribute ',a10)") mode
+         write(logmess,"('WARNING ELTSET: Attribute ',a)")
+     *      mode(1:lenmode)
          call writloga('default',0,logmess,0,ierrw)
          write(logmess,"('WARNING ELTSET: length= ',i10)")ilen
          call writloga('default',0,logmess,0,ierrw)
@@ -1011,64 +1103,58 @@ C
      *           ") 
          call writloga('default',0,logmess,1,ierrw)
       endif
-C  get value to test
-      if(msgtype(5).eq.3) then
-C  get material number corresponding to this name
-        iregnam=cmsgin(5)
-C  see if region exists
-        call mmfindbk('cregs',geom_name,ipcregs,length,ierror)
-        call mmfindbk('matregs',geom_name,ipmatregs,length,ierror)
 C
-C        ...............................................................
-C        CHECK THAT THIS REGION EXISTS
+C     The value is a name: use the material number of the mregion with
+C     this name, or else of the region with this name.
 C
-         do ir=1,nregs
-            len1=icharlnf(iregnam)
-            len2=icharlnf(cregs(ir))
-            len3=max(len1,len2)
-            if (cregs(ir)(1:len3).eq.iregnam(1:len3).and.len1.eq.len2)
-     *             then
-               iregck=ir
-               ivalue=matregs(ir)
-               go to 307
-            endif
+      if(ivaltyp.eq.3) then
+         iregnam=cmsgin(5)
+         iregck=0
+         call mmfindbk('matregs',geom_name,ipmatregs,length,ierr)
+         call mmfindbk('cmregs',geom_name,ipcmregs,length,ierr)
+         do ir=1,nmregs
+            if(iregck.eq.0.and.cmregs(ir).eq.iregnam) iregck=ir
          enddo
+         if(iregck.eq.0) then
+            call mmfindbk('cregs',geom_name,ipcregs,length,ierr)
+            do ir=1,min(nregs,nmregs)
+               if(iregck.eq.0.and.cregs(ir).eq.iregnam) iregck=ir
+            enddo
+         endif
+         if(iregck.eq.0) then
+            write(logmess,9110) iregnam(1:icharlnf(iregnam))
+            call writloga('default',1,logmess,1,ierrw)
+            ierror=1
+            go to 9998
+         endif
+         ivalue=matregs(iregck)
+         ivaltyp=1
+      endif
+      if((ivaltyp.ne.1.and.ivaltyp.ne.2).or.
+     *   (ivaltypa.ne.1.and.ivaltypa.ne.2)) then
+         write(logmess,9109) mode(1:lenmode)
+         call writloga('default',1,logmess,1,ierrw)
          ierror=1
-      else
-        if(msgtype(5).eq.1) ivalue=imsgin(5)
-        if(msgtype(5).eq.2) value=xmsgin(5)
+         go to 9998
       endif
-307   if(msgtype(4).ne.3) go to 9998
-      operation=cmsgin(4)
-      lenop=icharlnf(operation)
+C
+C     A cell is in the set when the test is true for its value, or for
+C     at least one of the values of an attribute of rank > 1.
+C     The attribute is read as what it is, integer or real; the value can
+C     be written either way (3 or 3.0).
+C
       do it=1,ntets
-      if(msgtype(5).eq.2) then
-         if(operation(1:lenop).eq.'eq'.and.
-     *       attribute(it).eq.value) itmpwd(it)=ior(itmpwd(it),mask)
-         if(operation(1:lenop).eq.'le'.and.
-     *       attribute(it).le.value) itmpwd(it)=ior(itmpwd(it),mask)
-         if(operation(1:lenop).eq.'lt'.and.
-     *       attribute(it).lt.value) itmpwd(it)=ior(itmpwd(it),mask)
-         if(operation(1:lenop).eq.'ge'.and.
-     *       attribute(it).ge.value) itmpwd(it)=ior(itmpwd(it),mask)
-         if(operation(1:lenop).eq.'gt'.and.
-     *       attribute(it).gt.value) itmpwd(it)=ior(itmpwd(it),mask)
-         if(operation(1:lenop).eq.'ne'.and.
-     *       attribute(it).ne.value) itmpwd(it)=ior(itmpwd(it),mask)
-      else
-         if(operation(1:lenop).eq.'eq'.and.
-     *        iattribute(it).eq.ivalue) itmpwd(it)=ior(itmpwd(it),mask)
-         if(operation(1:lenop).eq.'le'.and.
-     *        iattribute(it).le.ivalue) itmpwd(it)=ior(itmpwd(it),mask)
-         if(operation(1:lenop).eq.'lt'.and.
-     *        iattribute(it).lt.ivalue) itmpwd(it)=ior(itmpwd(it),mask)
-         if(operation(1:lenop).eq.'ge'.and.
-     *        iattribute(it).ge.ivalue) itmpwd(it)=ior(itmpwd(it),mask)
-         if(operation(1:lenop).eq.'gt'.and.
-     *        iattribute(it).gt.ivalue) itmpwd(it)=ior(itmpwd(it),mask)
-         if(operation(1:lenop).eq.'ne'.and.
-     *        iattribute(it).ne.ivalue) itmpwd(it)=ior(itmpwd(it),mask)
-      endif
+         do l=1,irank
+            i=(it-1)*irank+l
+            if(ivaltypa.eq.1) then
+               lhit=lcmpnum_lg(iop,ivaltypa,iattribute(i),0.d0,
+     *                             ivaltyp,ivalue,value)
+            else
+               lhit=lcmpnum_lg(iop,ivaltypa,0,attribute(i),
+     *                             ivaltyp,ivalue,value)
+            endif
+            if(lhit) itmpwd(it)=ior(itmpwd(it),mask)
+         enddo
       enddo
       go to 9996
 C
@@ -1079,6 +1165,7 @@ C
  9996 do 490 i=1,ntets
          xtetwd(i)=itmpwd(i)
   490 continue
+      lset=.false.
 C
 C     ******************************************************************
 C
@@ -1155,7 +1242,6 @@ C
          write(logmess,7007)name(1:icharlnf(name)),icnt
  7007    format('ELTSET: OUTPUT ',a,'  ',i3,' ELTSETS TO FILE ')
          call writloga('default',0,logmess,0,ierr)
-         print *, 5, msgtype(5), cmsgin(5)
          if ((msgtype(5).eq.3.and.cmsgin(5)(1:5).eq.'ascii') .or.
      *        (msgtype(5).eq.3.and.cmsgin(5)(1:5).eq.'-def-') .or.
      *        (nwds .eq. 4)                                   .or.
@@ -1208,6 +1294,15 @@ C
 C     RELEASE THE LOCAL MEMORY ALLOCATED FOR THIS ROUTINE.
 C
  9998 continue
+C
+C     The command stopped before the new set was made (ERROR): the set is
+C     empty, its old members are not kept.
+C
+      if(lset) then
+         do i=1,ntets
+            xtetwd(i)=iand(xtetwd(i),nmask)
+         enddo
+      endif
 C     ******************************************************************
 C
       call mmrelprt(isubname,icscode)
@@ -1215,7 +1310,18 @@ C
 C     ******************************************************************
 C
  1000 format ('ERROR - THE NUMBER OF ELTSETS EXCEEDS ',i4)
+ 1004 format('ERROR - the eltset ',a,' is not made.')
  1005 format(' ERROR - THE NAME ',2x,a32,2x,' DOES NOT EXIST !')
+ 1006 format('Remove a set no longer needed with: eltset/name/delete')
+ 9100 format('ERROR ELTSET: no option after the name ',a)
+ 9101 format('ERROR ELTSET: the name and the option must be words')
+ 9102 format('ERROR ELTSET: ',a,' needs from 1 to',i3,' names of sets')
+ 9104 format('ERROR ELTSET: unknown test ',a,
+     *       ': use eq, ne, lt, le, gt or ge')
+ 9106 format('ERROR ELTSET: ',a,' is not a cell attribute, length ',a)
+ 9108 format('ERROR ELTSET: no option and no attribute ',a)
+ 9109 format('ERROR ELTSET: ',a,' needs a number to compare with')
+ 9110 format('ERROR ELTSET: there is no mregion or region ',a)
 C
 C
 C     ******************************************************************
@@ -1225,5 +1331,67 @@ C
       goto 9999
  9999 continue
 C
+      return
+      end
+C
+C#######################################################################
+C
+      integer function icmpop_lg(word)
+C
+C     PURPOSE - number of the test that a word stands for
+C     INPUT   - word: eq, ne (or neq), lt, le, gt or ge, small letters
+C                     or capitals
+C     OUTPUT  - 1, 2, 3, 4, 5, 6 in that order; 0 for any other word
+C     Used by pset and eltset.
+C
+      implicit none
+      character*(*) word
+      icmpop_lg=0
+      if(word.eq.'eq'.or.word.eq.'EQ') icmpop_lg=1
+      if(word.eq.'ne'.or.word.eq.'NE') icmpop_lg=2
+      if(word.eq.'neq'.or.word.eq.'NEQ') icmpop_lg=2
+      if(word.eq.'lt'.or.word.eq.'LT') icmpop_lg=3
+      if(word.eq.'le'.or.word.eq.'LE') icmpop_lg=4
+      if(word.eq.'gt'.or.word.eq.'GT') icmpop_lg=5
+      if(word.eq.'ge'.or.word.eq.'GE') icmpop_lg=6
+      return
+      end
+C
+C#######################################################################
+C
+      logical function lcmpnum_lg(iop,itya,ia,ra,ityv,iv,rv)
+C
+C     PURPOSE - compare the value of an attribute with a given value
+C     INPUT   - iop:  number of the test, from icmpop_lg
+C               itya: 1 the attribute is the integer ia, 2 the real ra
+C               ityv: 1 the value is the integer iv, 2 the real rv
+C     OUTPUT  - .true. when  attribute test value  is true
+C     Two integers are compared as integers, anything else as reals, so
+C     3 and 3.0 give the same answer. Used by pset and eltset.
+C
+      implicit none
+      integer iop,itya,ia,ityv,iv
+      real*8 ra,rv,a,v
+      logical llt,leq,lgt
+      if(itya.eq.1.and.ityv.eq.1) then
+         llt=ia.lt.iv
+         leq=ia.eq.iv
+         lgt=ia.gt.iv
+      else
+         a=ra
+         if(itya.eq.1) a=dble(ia)
+         v=rv
+         if(ityv.eq.1) v=dble(iv)
+         llt=a.lt.v
+         leq=a.eq.v
+         lgt=a.gt.v
+      endif
+      lcmpnum_lg=.false.
+      if(iop.eq.1) lcmpnum_lg=leq
+      if(iop.eq.2) lcmpnum_lg=.not.leq
+      if(iop.eq.3) lcmpnum_lg=llt
+      if(iop.eq.4) lcmpnum_lg=llt.or.leq
+      if(iop.eq.5) lcmpnum_lg=lgt
+      if(iop.eq.6) lcmpnum_lg=lgt.or.leq
       return
       end

@@ -419,7 +419,17 @@ C ######################################################################
 
       integer nbitsmax
       parameter (nbitsmax=8*NBYTES_INT)
-      integer itest(nbitsmax),ibpos(nbitsmax)
+      integer itest(nbitsmax),ibpos(nbitsmax+1)
+
+C     lset  = .true. once this command has begun to make the set: when
+C             it then stops early the set is left empty
+C     lnorm = .true. while the vertices are in the local coordinates of
+C             coordsys (option geom)
+      logical lset,lnorm
+      integer iop,iattr
+      integer icmpop_lg
+      logical lcmpnum_lg,lhit
+      external icmpop_lg,lcmpnum_lg
 
 
       real*8  xxlarge,xsmall,dummy,xc,yc,zc,
@@ -476,6 +486,7 @@ C
      *             cfirst, clast, cstride
       character*32  cgeom
       character*32 cmo,cvalue
+      character*32 cattyp,catrank,catlen,catint,catper,catio
       character*128 file_name
       integer lenf_tok
       character*132 logmess
@@ -484,6 +495,8 @@ C ######################################################################
 C BEGIN begin
 C
       isubname='psetnames'
+      lset=.false.
+      lnorm=.false.
 C
       ierror = 0
       i = 0
@@ -549,6 +562,8 @@ C
       xxlarge=alargenumber
       xxsmall=asmallnumber
       xsmall=alargenumber
+      mode=' '
+      lenmode=1
 C
 C     get pset name or special optional 2nd argument
 C     -all- or list
@@ -623,16 +638,18 @@ C     name has been found
 C
 C        ---------------------------------------------------------------
 C        IF NO NAME ENTERED, DISPLAY LIST OF PSET NAMES
+C        (pset/name/list goes on below: it lists the vertices)
 C
          if ((msgtype(2).eq.1.and.imsgin(2).eq.0) .or.
      *       (msgtype(2).eq.3.and.cmsgin(2)(1:5).eq.'-def-') .or.
      *       (msgtype(2).eq.3.and.cmsgin(2).eq.' ') .or.
-     *       (mode(1:lenmode).eq.'write') 
-     *        .or. (mode(1:lenmode).eq.'list') ) then 
+     *       (name(1:5).eq.'-all-') .or.
+     *       (mode(1:lenmode).eq.'write') ) then
             ierror=0
             icnt=0
             do 1 i=1,nbitsmax
-               if (psetnames(i) .ne.' ') icnt=i
+               if (psetnames(i) .ne.' ' .and.
+     *             psetnames(i)(1:5) .ne.'-def-') icnt=i
     1       continue
             write(logmess,6000) icnt
  6000       format('PSET: THERE ARE ',i2,' PSETS DEFINED')
@@ -685,7 +702,18 @@ C
 C     CHECK TO SEE IF THE NAME HAS ALREADY BEEN USED AND SET THE
 C     BIT POSITION.
 C
-      if(msgtype(2).ne.3.or.msgtype(3).ne.3) goto 9998
+      if(nwds.lt.3) then
+         write(logmess,9100) name(1:icharlnf(name))
+         call writloga('default',1,logmess,1,ierr)
+         ierror=1
+         goto 9998
+      endif
+      if(msgtype(2).ne.3.or.msgtype(3).ne.3) then
+         write(logmess,9101)
+         call writloga('default',1,logmess,1,ierr)
+         ierror=1
+         goto 9998
+      endif
       do i=1,nbitsmax
          len2=icharlnf(psetnames(i))
          len1=max(lenname,len2)
@@ -695,6 +723,15 @@ C
       call kmprsn(nbitsmax,itest,1,itest,1,itest,1,ndup)
       nsetcnt=0
       if(ndup.eq.0) then
+C        a set that does not exist can not be deleted; stop here, so
+C        that its name does not take one of the places
+         if(mode(1:lenmode).eq.'delete'.or.
+     *      mode(1:lenmode).eq.'release') then
+            write(logmess,1005) name
+            call writloga('default',1,logmess,1,ierr)
+            ierror=1
+            goto 9998
+         endif
          do 15 i=1,nbitsmax
             if(psetnames(i).eq.' '.or.psetnames(i)(1:5).eq.'-def-') then
                nsetcnt=i
@@ -705,7 +742,12 @@ C
          ibitpos=nsetcnt
          if(nsetcnt.gt.nbitsmax.or.nsetcnt.le.0) then
             write(logmess,1000) nbitsmax
-            call writloga('default',1,logmess,1,ierr)
+            call writloga('default',1,logmess,0,ierr)
+            write(logmess,1004) name(1:icharlnf(name))
+            call writloga('default',0,logmess,0,ierr)
+            write(logmess,1006)
+            call writloga('default',0,logmess,1,ierr)
+            ierror=1
             goto 9998
          endif
          if(nsetcnt.le.0) nsetcnt=1
@@ -723,10 +765,15 @@ C
 C     ******************************************************************
 C
 C     SAVE OLD DATA AND ZERO OUT THE POINT SET.
+C     itmpwd holds the bits of all the other sets, and the bit of this
+C     set is 0 at every vertex: the new set is always made from nothing.
+C     isetwd keeps the old members until the end, because the set can be
+C     used in its own definition (pset/p/union/p q).
 C
       do 30 i=1,npoints
          itmpwd(i)=iand(isetwd(i),nmask)
  30   continue
+      lset=.true.
 C
 C     ******************************************************************
 C
@@ -832,7 +879,12 @@ C
      *   mode(1:lenmode).eq.'inter' .or.
      *   mode(1:lenmode).eq.'not') then
          nsets=nwds-3
-         if(nsets.le.0.or.nsets.ge.nbitsmax) goto 9998
+         if(nsets.le.0.or.nsets.gt.nbitsmax) then
+            write(logmess,9102) mode(1:lenmode),nbitsmax
+            call writloga('default',1,logmess,1,ierr)
+            ierror=1
+            goto 9998
+         endif
 C
 C        ...............................................................
 C        READ IN THE NAMES OF THE SETS TO BE UNIONED AND CHECK TO
@@ -859,6 +911,7 @@ C
             if(ndup.eq.0) then
                write(logmess,1005) names(i)
                call writloga('default',1,logmess,1,ierr)
+               ierror=1
                goto 9998
             endif
             ibpos(i)=itest(1)
@@ -919,7 +972,9 @@ C
                ipos1=ibpos(1)
                do 145 j=1,npoints
                   nwd1=shiftr(iand(isetwd(j),imask(ipos1)),ipos1-1)
-                  iintrfce=shiftl(not(nwd1),ibitpos-1)
+C                 iand( ,1) keeps one bit: without it not() also sets
+C                 the bits of all the sets made after this one
+                  iintrfce=shiftl(iand(not(nwd1),1),ibitpos-1)
                   itmpwd(j)=ior(iand(isetwd(j),nmask),iintrfce)
   145          continue
             elseif(nsets.gt.1) then
@@ -954,8 +1009,20 @@ C
 C     PROCESS THE 'GEOM' MODE.
 C
       if(mode(1:lenmode).eq.'geom') then
-          if(normflgc.eq.1) call chglocl(1,npoints,1)
          cgeom   =cmsgin(4)
+         if(cgeom(1:3).ne.'xyz'.and.cgeom(1:3).ne.'rtz'.and.
+     *      cgeom(1:3).ne.'rtp') then
+            write(logmess,9103) cgeom(1:icharlnf(cgeom))
+            call writloga('default',1,logmess,1,ierr)
+            ierror=1
+            goto 9998
+         endif
+C        coordsys is on: the box is given in its local coordinates, so
+C        change the vertices to them; label 9998 changes them back
+         if(normflgc.eq.1) then
+            call chglocl(1,npoints,1)
+            lnorm=.true.
+         endif
          if(msgtype(5).eq.1) then
             cfirst  ='number'
             ifirst  =imsgin(5)
@@ -1222,7 +1289,6 @@ C
             j=mpary4(i)
             itmpwd(j)=ior(itmpwd(j),mask)
  230     continue
-         if(normflgc.eq.1) call chgnorm(1,npoints,1)
       endif
 C
 C     __________________________________________________________________
@@ -1265,15 +1331,26 @@ C
          inotflg=0
          if(nwds.lt.8)then
             write(logmess,9002)
- 9002       format(' value and test missing ')
-            call writloga('default',0,logmess,0,ierror)
+ 9002       format('ERROR PSET: attribute: value and test missing')
+            call writloga('default',1,logmess,1,ierr)
+            ierror=1
+            goto 9998
          endif
-         if(msgtype(8).eq.3.and.msgtype(9).ne.3) then
-           k=8
-           kk=9
-         elseif(msgtype(9).eq.3) then
-           k=9
-           kk=8
+C        the value and the test come in either order;
+C        k is the word with the test and kk the word with the value
+         k=9
+         kk=8
+         if(nwds.gt.8) then
+            if(msgtype(9).ne.3) then
+               k=8
+               kk=9
+            elseif(msgtype(8).eq.3) then
+               if(icmpop_lg(cmsgin(9)).eq.0.and.
+     *            icmpop_lg(cmsgin(8)).ne.0) then
+                  k=8
+                  kk=9
+               endif
+            endif
          endif
          if(nwds.le.8) then
             operation='eq'
@@ -1282,6 +1359,16 @@ C
             len1=icharlnf(cmsgin(k))
             if(cmsgin(k)(1:len1).eq.'n'.and.nwds.ge.k) inotflg=1
             operation=cmsgin(k)(1:len1)
+         endif
+C        iop is the number of the test; no word means equal
+         if(operation(1:1).eq.' '.or.operation(1:5).eq.'-def-')
+     *      operation='eq'
+         iop=icmpop_lg(operation)
+         if(iop.eq.0) then
+            write(logmess,9104) operation(1:icharlnf(operation))
+            call writloga('default',1,logmess,1,ierr)
+            ierror=1
+            goto 9998
          endif
          len2=icharlnf(name2)
          if(name2(1:len2).eq.'imd') then
@@ -1293,7 +1380,12 @@ C
                 iprtindx=matregs(j)
               endif
             enddo
-            if(iprtindx.eq.0) goto 9998
+            if(iprtindx.eq.0) then
+               write(logmess,9001) cmsgin(kk)(1:icharlnf(cmsgin(kk)))
+               call writloga('default',1,logmess,1,ierr)
+               ierror=1
+               goto 9998
+            endif
             name2='imt'
             ivalue=iprtindx
             ivaltyp=1
@@ -1309,6 +1401,36 @@ C
          if((name2(1:3).eq.'icr') .and. (len2 .eq. 3)) name2='icr1'
          if((name2(1:3).eq.'isn') .and. (len2 .eq. 3)) name2='isn1'
          len2=icharlnf(name2)
+C
+C        the attribute must exist and have a value for every vertex
+C
+         call cmo_get_attparam(name2,cmo,iattr,cattyp,catrank,
+     *      catlen,catint,catper,catio,ier)
+         if(ier.ne.0) then
+            write(logmess,9105) name2(1:len2)
+            call writloga('default',1,logmess,1,ierrw)
+            ierror=1
+            goto 9998
+         endif
+         call cmo_get_length(name2,cmo,ilen,irank,ier)
+         if(ilen.lt.npoints.or.catlen(1:9).eq.'nelements') then
+            write(logmess,9106) name2(1:len2),
+     *         catlen(1:icharlnf(catlen))
+            call writloga('default',1,logmess,1,ierrw)
+            ierror=1
+            goto 9998
+         endif
+         call mmgetpr(name2,cmo,ipxfield,icscode)
+         call mmgettyp(ipxfield,ivaltypa,icscode)
+C        text can only be compared with text, and only eq or ne
+         if(((ivaltypa.eq.3).neqv.(ivaltyp.eq.3)).or.
+     *      (ivaltypa.eq.3.and.iop.gt.2)) then
+            write(logmess,9107) operation(1:icharlnf(operation)),
+     *         name2(1:len2)
+            call writloga('default',1,logmess,1,ierrw)
+            ierror=1
+            goto 9998
+         endif
          mpno=npoints
          if(msgtype(5).eq.1.or.msgtype(5).eq.2) then
 c           if(ifirst.le.0) then
@@ -1338,102 +1460,25 @@ c           ilast=max(1,min(ilast,npoints))
      *                   npoints,isetwd,itp1)
          endif
          len2=icharlnf(name2)
+C
+C        a vertex is in the set when the test is true for its value, or
+C        for at least one of the values of an attribute of rank > 1
+C
          do 300 i=1,mpno
             j=mpary1(i)
-            if(i.eq.1) then
-c      look for added attribute
-               call mmgetpr(name2,cmo,ipxfield,icscode)
-               call mmgettyp(ipxfield,ivaltypa,icscode)
-               if(ivaltypa.eq.1.and.ivaltyp.eq.2)then
-                  ivaltyp=1
-                  ivalue=nint(xvalue)
-               elseif(ivaltypa.eq.2.and.ivaltyp.eq.1)then
-                  ivaltyp=2
-                  xvalue=ivalue
-               elseif((ivaltypa.eq.3.and.ivaltyp.ne.3).or.
-     *               (ivaltypa.eq.3.and. (operation(1:2).ne.'eq'
-     *                .and.operation(1:2).ne.'EQ'
-     *                .and.operation(1:2).ne.'ne'
-     *                .and.operation(1:2).ne.'NE'))) then
-                  write(logmess,9004) name2,cmo,operation
- 9005             format(' illegal type for operation',3a)
-                  call writloga('default',0,logmess,0,ierrw)
-                  go to 9999
-               endif
-C   found existing attribute
-               if(icscode.ne.0) then
-                  write(logmess,9005) name2,cmo
- 9004             format(' pset cannot find attribute ',a,' in ',a)
-                  call writloga('default',0,logmess,0,ierrw)
-                  go to 9999
-               else
-                 call cmo_get_length
-     *            (name2,cmo,ilen,irank,ier)
-               endif
-            endif
             do l=1,irank
-               if(operation(1:2).eq.'EQ'.or.
-     *                  operation(1:2).eq.'eq'.or.
-     *                  nwds.lt.k.or.operation(1:1).eq.' ') then
-                  if(ivaltyp.eq.1) then
-                     if(ivalue.eq.ifield((j-1)*irank+l))
-     *                  itmpwd(j)=ior(itmpwd(j),mask)
-                  elseif(ivaltyp.eq.2) then
-                     if(xvalue.eq.xfield((j-1)*irank+l))
-     *                  itmpwd(j)=ior(itmpwd(j),mask)
-                  elseif(ivaltyp.eq.3) then
-                     if( cvalue.eq.cfield((j-1)*irank+l))
-     *                  itmpwd(j)=ior(itmpwd(j),mask)
-                  endif
-                elseif(operation(1:2).eq.'NE'.or.
-     *                  operation(1:2).eq.'ne') then
-                  if(ivaltyp.eq.1) then
-                     if(ivalue.ne.ifield((j-1)*irank+l))
-     *                  itmpwd(j)=ior(itmpwd(j),mask)
-                  elseif(ivaltyp.eq.2) then
-                     if(xvalue.ne.xfield((j-1)*irank+l))
-     *                  itmpwd(j)=ior(itmpwd(j),mask)
-                  elseif(ivaltyp.eq.3) then
-                     if( cvalue.ne.cfield((j-1)*irank+l))
-     *                  itmpwd(j)=ior(itmpwd(j),mask)
-                  endif
-                elseif(operation(1:2).eq.'GE'.or.
-     *                  operation(1:2).eq.'ge') then
-                   if(ivaltyp.eq.1) then
-                      if(ivalue.le.ifield((j-1)*irank+l))
-     *                    itmpwd(j)=ior(itmpwd(j),mask)
-                   elseif(ivaltyp.eq.2) then
-                      if(xvalue.le.xfield((j-1)*irank+l))
-     *                    itmpwd(j)=ior(itmpwd(j),mask)
-                   endif
-                elseif(operation(1:2).eq.'GT'.or.
-     *                  operation(1:2).eq.'gt') then
-                   if(ivaltyp.eq.1) then
-                      if(ivalue.lt.ifield((j-1)*irank+l))
-     *                    itmpwd(j)=ior(itmpwd(j),mask)
-                   elseif(ivaltyp.eq.2) then
-                      if(xvalue.lt.xfield((j-1)*irank+l))
-     *                    itmpwd(j)=ior(itmpwd(j),mask)
-                   endif
-                elseif(operation(1:2).eq.'LE'.or.
-     *                  operation(1:2).eq.'le') then
-                   if(ivaltyp.eq.1) then
-                      if(ivalue.ge.ifield((j-1)*irank+l))
-     *                    itmpwd(j)=ior(itmpwd(j),mask)
-                   elseif(ivaltyp.eq.2) then
-                      if(xvalue.ge.xfield((j-1)*irank+l))
-     *                    itmpwd(j)=ior(itmpwd(j),mask)
-                   endif
-                elseif(operation(1:2).eq.'LT'.or.
-     *                  operation(1:2).eq.'lt') then
-                   if(ivaltyp.eq.1) then
-                      if(ivalue.gt.ifield((j-1)*irank+l))
-     *                    itmpwd(j)=ior(itmpwd(j),mask)
-                   elseif(ivaltyp.eq.2) then
-                      if(xvalue.gt.xfield((j-1)*irank+l))
-     *                    itmpwd(j)=ior(itmpwd(j),mask)
-                   endif
-                endif
+               ii=(j-1)*irank+l
+               if(ivaltypa.eq.3) then
+                  lhit=(cvalue.eq.cfield(ii))
+                  if(iop.eq.2) lhit=.not.lhit
+               elseif(ivaltypa.eq.1) then
+                  lhit=lcmpnum_lg(iop,ivaltypa,ifield(ii),0.d0,
+     *                                ivaltyp,ivalue,xvalue)
+               else
+                  lhit=lcmpnum_lg(iop,ivaltypa,0,xfield(ii),
+     *                                ivaltyp,ivalue,xvalue)
+               endif
+               if(lhit) itmpwd(j)=ior(itmpwd(j),mask)
             enddo
  300     continue
          ierror=0
@@ -1463,8 +1508,8 @@ C
             endif
          enddo
          ierror=1
-         write(logmess,9000) iregnam
- 9000    format('  ERROR - REGION ',a8,' DOES NOT EXIST')
+         write(logmess,9000) iregnam(1:icharlnf(iregnam))
+ 9000    format('  ERROR - REGION ',a,' DOES NOT EXIST')
          call writloga('default',1,logmess,1,ierr)
          go to 9998
 C        ...............................................................
@@ -1584,8 +1629,8 @@ C
             endif
          enddo
          ierror=1
-         write(logmess,9001) iregnam
- 9001    format('  ERROR - MREGION ',a8,' DOES NOT EXIST')
+         write(logmess,9001) iregnam(1:icharlnf(iregnam))
+ 9001    format('  ERROR - MREGION ',a,' DOES NOT EXIST')
          call writloga('default',1,logmess,1,ierr)
          go to 9998
 C        ...............................................................
@@ -1611,7 +1656,13 @@ C
 C        ...............................................................
 C        LOOP THROUGH THE SELECTED POINTS
 C
-         if(msgtype(5).eq.1) then
+C        no range given: all the vertices
+         if(nwds.le.4) then
+            cfirst='number'
+            ifirst=1
+            ilast=0
+            istride=0
+         elseif(msgtype(5).eq.1) then
             cfirst  ='number'
             ifirst  =imsgin(5)
          elseif(msgtype(5).eq.2) then
@@ -1621,7 +1672,9 @@ C
             ifirst  =0
             cfirst  =cmsgin(5)
          endif
-         if(msgtype(6).eq.1) then
+         if(nwds.le.4) then
+            clast='number'
+         elseif(msgtype(6).eq.1) then
             clast  ='number'
             ilast  =imsgin(6)
          elseif(msgtype(6).eq.2) then
@@ -1631,7 +1684,9 @@ C
             ilast  =0
             clast  =cmsgin(6)
          endif
-         if(msgtype(7).eq.1) then
+         if(nwds.le.4) then
+            cstride='number'
+         elseif(msgtype(7).eq.1) then
             cstride  ='number'
             istride  =imsgin(7)
          elseif(msgtype(7).eq.2) then
@@ -1641,7 +1696,7 @@ C
             istride  =0
             cstride  =cmsgin(7)
          endif
-         if(msgtype(5).eq.1.or.msgtype(5).eq.2) then
+         if(cfirst(1:6).eq.'number') then
 c           if(ifirst.le.0) then
 c              ifirst=ipointi
 c           endif
@@ -1731,8 +1786,8 @@ C
                endif
             enddo
             ierror=1
-            write(logmess,9025) isurfnam
- 9025       format('  ERROR - SURFACE ',a8,' DOES NOT EXIST')
+            write(logmess,9025) isurfnam(1:icharlnf(isurfnam))
+ 9025       format('  ERROR - SURFACE ',a,' DOES NOT EXIST')
             call writloga('default',1,logmess,1,ierr)
             go to 9998
          endif
@@ -2023,7 +2078,8 @@ C        FIND LAST SET
 C
          icnt=0
          do 410 i=1,nbitsmax
-            if (psetnames(i) .ne. ' ') icnt=i
+            if (psetnames(i) .ne. ' ' .and.
+     *          psetnames(i)(1:5) .ne. '-def-') icnt=i
   410    continue
 C
 C        ...............................................................
@@ -2065,7 +2121,30 @@ C
  6020    format(' PSET ',a8,' DELETED')
          call writloga('default',1,logmess,1,ierrw)
          ierror=0
+C        the set is gone, there is nothing to empty at 9998
+         lset=.false.
          go to 9998
+      endif
+C
+C     ******************************************************************
+C
+C     A WORD THAT IS NOT ONE OF THE OPTIONS.
+C
+      if(mode(1:lenmode).ne.'geom'.and.
+     *   mode(1:lenmode).ne.'zq'.and.
+     *   mode(1:lenmode).ne.'attribute'.and.
+     *   mode(1:lenmode).ne.'region'.and.
+     *   mode(1:lenmode).ne.'regions'.and.
+     *   mode(1:lenmode).ne.'mregion'.and.
+     *   mode(1:lenmode).ne.'surface'.and.
+     *   mode(1:lenmode).ne.'constraint'.and.
+     *   mode(1:lenmode).ne.'constraints'.and.
+     *   mode(1:lenmode).ne.'materials'.and.
+     *   mode(1:lenmode).ne.'mats') then
+         write(logmess,9108) mode(1:lenmode)
+         call writloga('default',1,logmess,1,ierr)
+         ierror=1
+         goto 9998
       endif
 C
 C     ******************************************************************
@@ -2075,6 +2154,7 @@ C
  9996 do 490 i=1,npoints
          isetwd(i)=itmpwd(i)
   490 continue
+      lset=.false.
 C
 C     ******************************************************************
 C
@@ -2276,6 +2356,17 @@ C
 C     RELEASE THE LOCAL MEMORY ALLOCATED FOR THIS ROUTINE.
 C
  9998 continue
+C
+C     The command stopped before the new set was made (nothing found, or
+C     an ERROR): the set is empty, its old members are not kept.
+C
+      if(lset) then
+         do i=1,npoints
+            isetwd(i)=iand(isetwd(i),nmask)
+         enddo
+      endif
+C     change the vertices back from the local coordinates
+      if(lnorm) call chgnorm(1,npoints,1)
 c
       call mmrelprt(isubname,icscode)
 C
@@ -2286,7 +2377,19 @@ C
  1002 format(' ERROR - The new set name is the same as one
      *                  of the sets to be worked on !')
  1003 format(' THERE ARE NO POINTS IN THE SET !!')
- 1005 format(' ERROR - THE NAME ',2x,a8,2x,' DOES NOT EXIST !')
+ 1004 format('ERROR - the pset ',a,' is not made.')
+ 1005 format(' ERROR - THE NAME ',2x,a32,2x,' DOES NOT EXIST !')
+ 1006 format('Remove a set no longer needed with: pset/name/delete')
+ 9100 format('ERROR PSET: no option after the name ',a)
+ 9101 format('ERROR PSET: the name and the option must be words')
+ 9102 format('ERROR PSET: ',a,' needs from 1 to',i3,' names of sets')
+ 9103 format('ERROR PSET: geom must be xyz, rtz or rtp, not ',a)
+ 9104 format('ERROR PSET: unknown test ',a,
+     *       ': use eq, ne, lt, le, gt or ge')
+ 9105 format('ERROR PSET: there is no attribute ',a)
+ 9106 format('ERROR PSET: ',a,' is not a vertex attribute, length ',a)
+ 9107 format('ERROR PSET: test ',a,' not possible with attribute ',a)
+ 9108 format('ERROR PSET: unknown option ',a)
 C
 C     ******************************************************************
  9999 continue

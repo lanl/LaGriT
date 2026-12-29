@@ -8,13 +8,13 @@ tags: rmpoint
 ---------------------
 
 
-Tag or remove nodes and elements from a mesh.   
+Tag or remove nodes and elements from a mesh.   
 
 
-Dudded nodes, or nodes marked for removal have  their  itp array mareked with **ifitpdud** (21).
-Dudded elements have a negative value for the first entry in the **itet** vertex list.  
+Dudded nodes, or nodes marked for removal have  their  itp array marked with **ifitpdud** (21).
+Dudded elements have a negative value for the first entry in the **itet** vertex list.  
 
-The tagged mesh object nodes and elements are treated as invisible until they are removed from the mesh object. 
+The tagged mesh object nodes and elements are treated as invisible until they are removed from the mesh object. 
 
 
 ## SYNTAX
@@ -30,30 +30,32 @@ The tagged mesh object nodes and elements are treated as invisible until they ar
 
 <b>rmpoint/womesh</b> 
 
-<b>rmpoint/sparse</b> 
+<b>rmpoint/sparse</b> / ifirst,ilast,istride / [sparsity] / [outside_distance] / [interface_distance]
 
 </pre>
 
 
-`/ifirst,ilast,istride` / [**exclusive** or **inclusive** ] does not remove but marks the selected nodes and elements for removal.
-If  **exclusive** (default), an element is marked only if all of its nodes are in the selection. If  **inclusive**, any element with a node from the selected set  will be marked.  
+`/ifirst,ilast,istride` / [**exclusive** or **inclusive** ] removes the elements at once and marks nodes for removal; **`compress`** then removes the marked nodes.
+If  **exclusive** (default), an element is removed only if all of its nodes are in the selection. If  **inclusive**, any element with a node from the selected set is removed. A selected node is marked (dudded) when no element that is left uses it.
 
 
 
-**`compress`** remove and update all tagged nodes and elements. This will update arrays  and material-wise resequences all remaining nodes. This will change the node ordering and numbers of the mesh.
+**`compress`** remove all marked nodes and update the arrays. The nodes and elements that are left stay in the same order, and get new numbers without gaps. Psets and eltsets keep their members. (To order the nodes by material, use [**`sort`**](SORT.md) and [**`reorder`**](REORDER.md).)
 
  
 
-**`zero_volume`** will remove elements whose volumes are less than or equal to the specified `threshold`. 
+**`zero_volume`** will remove elements whose volumes are less than or equal to the specified `threshold`. 
 
 
-**`element`** will remove all marked (negative **itet**) elements from the mesh. Elements can be specified by a `tet_list` or **eltset,get**,esetname.
+**`element`** will remove elements at once: those of a `tet_list` or of **eltset,get**,esetname, and without either all marked (negative **itet**) elements. Nodes that no element uses any more are marked for **`compress`**.
 
 
-**`womesh`** will delete stray nodes that are not connected to any element and that are not parent nodes. 
+**`womesh`** will mark stray nodes that are not connected to any element and that are not parent nodes. 
 
 
-**`sparse`** is to be used with caution and requires reconnection when done.
+**`sparse`** makes a mesh of tets coarser: it removes nodes of the selection that are inside the mesh, compresses the mesh and connects it again. It is for tets only; any other mesh is refused with an ERROR. Use it with caution; [**`massage`**](MASSAGE.md) is almost always better. `sparsity` (default 0) is the part of the nodes to keep, chosen at random: 0 removes them all, 1 none. `outside_distance` and `interface_distance` (default 1) are how many layers of nodes are kept next to the outside and next to interfaces between materials; the nodes on them always stay.
+
+An unknown option is refused with an ERROR, and nothing is changed.
 
 
 
@@ -66,8 +68,8 @@ If  **exclusive** (default), an element is marked only if all of its nodes are i
 rmpoint/ pset,get,pset1
 rmpoint/compress
 ```
-Mark all the nodes in pset1 for removal.  Remove elements all of whose vertices are members of pset1.
-Remove all marked nodes and update the mesh object arrays. 
+Remove the elements all of whose nodes are in pset1, and mark the nodes of pset1 that no other element uses.
+Then remove the marked nodes and update the mesh object arrays. 
 
 
 ```

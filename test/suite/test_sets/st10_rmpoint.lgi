@@ -1,0 +1,242 @@
+######################################################################
+#  st10_rmpoint.lgi
+#
+#  rmpoint, on a block of 4 x 4 x 4 cells; p is the corner of 8 cells with
+#  all its vertices (z up to 2). a, b: pset, exclusive; c: inclusive; d: a
+#  range of vertices; e: a list of cells, one twice; f: an eltset; g: an
+#  empty eltset; h: womesh, with 3 vertices that belong to no cell; i:
+#  zero_volume, the cells of p made flat; j, k, l: refused: unknown words,
+#  sparse on hexes. Checked: the cells that are left, the vertices marked
+#  (itp1 = 21), and after compress the vertices left, in the same order,
+#  and that the sets q and e hold the same vertices and cells as before.
+######################################################################
+# a
+cmo / create / m / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / m / imt / 1 0 0 / 1
+cmo / setatt / m / itetclr / 1
+resetpts / itp
+cmo / set_id / m / both / id_node id_elem
+pset / p / geom / xyz / 1 0 0 / 0. 0. 0. / 2. 2. 2.
+pset / q / seq / 20 125 7
+eltset / e / id_elem / le / 16
+eltset / none / id_elem / eq / 0
+dump / avs / st10_a0.inp / m
+rmpoint / pset get p
+dump / avs / st10_a1.inp / m
+rmpoint / compress
+dump / avs / st10_a2.inp / m
+pset / q / write / st10_a / ascii
+eltset / e / write / st10_a / ascii
+# b
+cmo / delete / m
+cmo / create / m / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / m / imt / 1 0 0 / 1
+cmo / setatt / m / itetclr / 1
+resetpts / itp
+cmo / set_id / m / both / id_node id_elem
+pset / p / geom / xyz / 1 0 0 / 0. 0. 0. / 2. 2. 2.
+pset / q / seq / 20 125 7
+eltset / e / id_elem / le / 16
+eltset / none / id_elem / eq / 0
+dump / avs / st10_b0.inp / m
+rmpoint / pset get p / exclusive
+dump / avs / st10_b1.inp / m
+rmpoint / compress
+dump / avs / st10_b2.inp / m
+pset / q / write / st10_b / ascii
+eltset / e / write / st10_b / ascii
+# c
+cmo / delete / m
+cmo / create / m / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / m / imt / 1 0 0 / 1
+cmo / setatt / m / itetclr / 1
+resetpts / itp
+cmo / set_id / m / both / id_node id_elem
+pset / p / geom / xyz / 1 0 0 / 0. 0. 0. / 2. 2. 2.
+pset / q / seq / 20 125 7
+eltset / e / id_elem / le / 16
+eltset / none / id_elem / eq / 0
+dump / avs / st10_c0.inp / m
+rmpoint / pset get p / inclusive
+dump / avs / st10_c1.inp / m
+rmpoint / compress
+dump / avs / st10_c2.inp / m
+pset / q / write / st10_c / ascii
+eltset / e / write / st10_c / ascii
+# d
+cmo / delete / m
+cmo / create / m / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / m / imt / 1 0 0 / 1
+cmo / setatt / m / itetclr / 1
+resetpts / itp
+cmo / set_id / m / both / id_node id_elem
+pset / p / geom / xyz / 1 0 0 / 0. 0. 0. / 2. 2. 2.
+pset / q / seq / 20 125 7
+eltset / e / id_elem / le / 16
+eltset / none / id_elem / eq / 0
+dump / avs / st10_d0.inp / m
+rmpoint / 1 25 1
+dump / avs / st10_d1.inp / m
+rmpoint / compress
+dump / avs / st10_d2.inp / m
+pset / q / write / st10_d / ascii
+eltset / e / write / st10_d / ascii
+# e
+cmo / delete / m
+cmo / create / m / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / m / imt / 1 0 0 / 1
+cmo / setatt / m / itetclr / 1
+resetpts / itp
+cmo / set_id / m / both / id_node id_elem
+pset / p / geom / xyz / 1 0 0 / 0. 0. 0. / 2. 2. 2.
+pset / q / seq / 20 125 7
+eltset / e / id_elem / le / 16
+eltset / none / id_elem / eq / 0
+dump / avs / st10_e0.inp / m
+rmpoint / element / 5 5 9
+dump / avs / st10_e1.inp / m
+rmpoint / compress
+dump / avs / st10_e2.inp / m
+pset / q / write / st10_e / ascii
+eltset / e / write / st10_e / ascii
+# f
+cmo / delete / m
+cmo / create / m / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / m / imt / 1 0 0 / 1
+cmo / setatt / m / itetclr / 1
+resetpts / itp
+cmo / set_id / m / both / id_node id_elem
+pset / p / geom / xyz / 1 0 0 / 0. 0. 0. / 2. 2. 2.
+pset / q / seq / 20 125 7
+eltset / e / id_elem / le / 16
+eltset / none / id_elem / eq / 0
+dump / avs / st10_f0.inp / m
+rmpoint / element / eltset get e
+dump / avs / st10_f1.inp / m
+rmpoint / compress
+dump / avs / st10_f2.inp / m
+pset / q / write / st10_f / ascii
+eltset / e / write / st10_f / ascii
+# g
+cmo / delete / m
+cmo / create / m / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / m / imt / 1 0 0 / 1
+cmo / setatt / m / itetclr / 1
+resetpts / itp
+cmo / set_id / m / both / id_node id_elem
+pset / p / geom / xyz / 1 0 0 / 0. 0. 0. / 2. 2. 2.
+pset / q / seq / 20 125 7
+eltset / e / id_elem / le / 16
+eltset / none / id_elem / eq / 0
+dump / avs / st10_g0.inp / m
+rmpoint / element / eltset get none
+dump / avs / st10_g1.inp / m
+rmpoint / compress
+dump / avs / st10_g2.inp / m
+pset / q / write / st10_g / ascii
+eltset / e / write / st10_g / ascii
+# h
+cmo / delete / m
+cmo / create / m / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / m / imt / 1 0 0 / 1
+cmo / setatt / m / itetclr / 1
+resetpts / itp
+cmo / set_id / m / both / id_node id_elem
+pset / p / geom / xyz / 1 0 0 / 0. 0. 0. / 2. 2. 2.
+pset / q / seq / 20 125 7
+eltset / e / id_elem / le / 16
+eltset / none / id_elem / eq / 0
+createpts / xyz / 3 1 1 / 7. 7. 7. / 8. 7. 7. / 1 1 1
+dump / avs / st10_h0.inp / m
+rmpoint / womesh
+dump / avs / st10_h1.inp / m
+rmpoint / compress
+dump / avs / st10_h2.inp / m
+pset / q / write / st10_h / ascii
+eltset / e / write / st10_h / ascii
+# i
+cmo / delete / m
+cmo / create / m / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / m / imt / 1 0 0 / 1
+cmo / setatt / m / itetclr / 1
+resetpts / itp
+cmo / set_id / m / both / id_node id_elem
+pset / p / geom / xyz / 1 0 0 / 0. 0. 0. / 2. 2. 2.
+pset / q / seq / 20 125 7
+eltset / e / id_elem / le / 16
+eltset / none / id_elem / eq / 0
+cmo / setatt / m / zic / pset get p / 2.
+dump / avs / st10_i0.inp / m
+rmpoint / zero_volume / 1.e-9
+dump / avs / st10_i1.inp / m
+rmpoint / compress
+dump / avs / st10_i2.inp / m
+pset / q / write / st10_i / ascii
+eltset / e / write / st10_i / ascii
+# j
+cmo / delete / m
+cmo / create / m / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / m / imt / 1 0 0 / 1
+cmo / setatt / m / itetclr / 1
+resetpts / itp
+cmo / set_id / m / both / id_node id_elem
+pset / p / geom / xyz / 1 0 0 / 0. 0. 0. / 2. 2. 2.
+pset / q / seq / 20 125 7
+eltset / e / id_elem / le / 16
+eltset / none / id_elem / eq / 0
+dump / avs / st10_j0.inp / m
+rmpoint / wrong
+dump / avs / st10_j1.inp / m
+rmpoint / compress
+dump / avs / st10_j2.inp / m
+pset / q / write / st10_j / ascii
+eltset / e / write / st10_j / ascii
+# k
+cmo / delete / m
+cmo / create / m / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / m / imt / 1 0 0 / 1
+cmo / setatt / m / itetclr / 1
+resetpts / itp
+cmo / set_id / m / both / id_node id_elem
+pset / p / geom / xyz / 1 0 0 / 0. 0. 0. / 2. 2. 2.
+pset / q / seq / 20 125 7
+eltset / e / id_elem / le / 16
+eltset / none / id_elem / eq / 0
+dump / avs / st10_k0.inp / m
+rmpoint / pset get p / wrong
+dump / avs / st10_k1.inp / m
+rmpoint / compress
+dump / avs / st10_k2.inp / m
+pset / q / write / st10_k / ascii
+eltset / e / write / st10_k / ascii
+# l
+cmo / delete / m
+cmo / create / m / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / m / imt / 1 0 0 / 1
+cmo / setatt / m / itetclr / 1
+resetpts / itp
+cmo / set_id / m / both / id_node id_elem
+pset / p / geom / xyz / 1 0 0 / 0. 0. 0. / 2. 2. 2.
+pset / q / seq / 20 125 7
+eltset / e / id_elem / le / 16
+eltset / none / id_elem / eq / 0
+dump / avs / st10_l0.inp / m
+rmpoint / sparse
+dump / avs / st10_l1.inp / m
+rmpoint / compress
+dump / avs / st10_l2.inp / m
+pset / q / write / st10_l / ascii
+eltset / e / write / st10_l / ascii
+finish

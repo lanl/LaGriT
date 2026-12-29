@@ -1,0 +1,67 @@
+######################################################################
+#  st02_eltset.lgi
+#
+#  Every way to make an eltset, on a block of 4 x 4 x 4 unit cells. The
+#  upper two layers have itetclr 2.
+#  vol*, asp* volume and aspect; clr* itetclr by number and by the name of
+#  a material; id*, rea*, vec* the six tests on integer, real and vector
+#  attributes, the number written as 3 and as 3.0; reg*, mreg* the center
+#  of the cell in a region; inc*, exc*, fac* by a pset or a range of
+#  vertices.
+######################################################################
+cmo / create / m / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / m / imt / 1 0 0 / 1
+cmo / setatt / m / itetclr / 1
+resetpts / itp
+surface / s1 / reflect / plane / 0. 0. 2. / 1. 0. 2. / 1. 1. 2.
+region / r1 / le s1
+region / r2 / gt s1
+mregion / m1 / le s1
+mregion / m2 / gt s1
+cmo / set_id / m / both / id_node id_elem
+dump / avs / st02_0.inp / m
+cmo / setatt / m / itetclr / 33 64 1 / 2
+cmo / addatt / m / v / VDOUBLE / scalar / nelements
+cmo / setatt / m / v / 1 0 0 / 2.5
+cmo / setatt / m / v / 1 10 1 / 3.0
+cmo / setatt / m / v / 60 64 1 / 3.5
+cmo / addatt / m / w / VDOUBLE / vector / nelements
+cmo / setatt / m / w / 1 0 0 / 0.
+cmo / setatt / m / w / 11 20 1 / 7.
+eltset / vol1 / volume / gt / 0
+eltset / vol2 / volume / lt / 0.5
+eltset / vol3 / volume / ge / 0.999999
+eltset / asp1 / aspect / gt / 0.
+eltset / clr1 / itetclr / eq / 2
+eltset / clr2 / itetclr / eq / m2
+eltset / clr3 / itetclr / eq / r1
+eltset / id1 / id_elem / eq / 5
+eltset / id2 / id_elem / eq / 5.
+eltset / id3 / id_elem / ne / 5
+eltset / id4 / id_elem / neq / 5
+eltset / id5 / id_elem / lt / 5.5
+eltset / id6 / id_elem / ge / 60
+eltset / rea1 / v / eq / 3
+eltset / rea2 / v / eq / 3.0
+eltset / rea3 / v / ne / 3
+eltset / rea4 / v / lt / 3
+eltset / rea5 / v / le / 3
+eltset / rea6 / v / gt / 3
+eltset / rea7 / v / ge / 3
+eltset / vec1 / w / eq / 7.
+eltset / reg1 / region / r1
+eltset / reg2 / region / r2
+eltset / mreg1 / mregion / m1
+eltset / mreg2 / mregion / m2
+pset / p1 / geom / xyz / 1 0 0 / 0. 0. 0. / 1. 2. 0.
+eltset / inc1 / inclusive / pset get p1
+eltset / inc2 / inclusive / 1 7 1
+pset / p2 / geom / xyz / 1 0 0 / 0. 0. 0. / 2. 1. 3.
+eltset / exc1 / exclusive / pset get p2
+eltset / fac1 / face / pset get p1
+eltset / fac2 / face / pset get p2
+# step a: write every set
+pset / -all- / write / st02_a / ascii
+eltset / -all- / write / st02_a / ascii
+finish

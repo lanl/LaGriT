@@ -1,0 +1,43 @@
+######################################################################
+#  st06_not.lgi
+#
+#  not with one set must change one set only. a, b, c, d hold 2 members
+#  each; then the oldest, a, is made again as not / b. b, c and d must stay
+#  the same (step a). Step b: a set takes the place of a deleted one. Step
+#  c: not with two sets.
+######################################################################
+cmo / create / m / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / m / imt / 1 0 0 / 1
+cmo / setatt / m / itetclr / 1
+resetpts / itp
+cmo / set_id / m / both / id_node id_elem
+dump / avs / st06_0.inp / m
+pset / a / seq / 1 2 1
+eltset / a / inclusive / 124 124 1
+pset / b / seq / 3 4 1
+eltset / b / inclusive / 123 123 1
+pset / c / seq / 5 6 1
+eltset / c / inclusive / 122 122 1
+pset / d / seq / 7 8 1
+eltset / d / inclusive / 121 121 1
+pset / a / not / b
+eltset / a / not / b
+# step a: write every set
+pset / -all- / write / st06_a / ascii
+eltset / -all- / write / st06_a / ascii
+pset / b / delete
+eltset / b / delete
+pset / n / not / d
+eltset / n / not / d
+pset / c / not / c
+eltset / c / not / c
+# step b: write every set
+pset / -all- / write / st06_b / ascii
+eltset / -all- / write / st06_b / ascii
+pset / a / not / c d
+eltset / a / not / c d
+# step c: write every set
+pset / -all- / write / st06_c / ascii
+eltset / -all- / write / st06_c / ascii
+finish

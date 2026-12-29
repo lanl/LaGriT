@@ -103,6 +103,7 @@ test_element_angles:run_angle_tests.sh:2:quality,2d,3d
 test_improve_tets:run_improve_tests.sh:15:quality,3d
 test_avs_io:run_avs_io_tests.sh:5:io
 test_transform:run_transform_tests.sh:2:errors,2d,3d
+test_sets:run_sets_tests.sh:1:errors,3d
 test_extract:run_extract_tests.sh:5:extract,errors,2d,3d
 test_extract_surfmesh:run_extract_surfmesh_tests.sh:1:extract,2d,3d
 test_stor_utm:run_stor_utm_tests.sh:2:io,stor,2d,3d

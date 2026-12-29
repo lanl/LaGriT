@@ -282,6 +282,49 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
   New suite test_attributes: 10 decks.
 
+- **pset, eltset, rmpoint**. Input files that relied on the old behavior
+  can give other results: check those that use a set name again, or `not`
+  with one set.
+
+  **A name used again now always starts from an empty set**, in every form
+  of **pset** and **eltset**. `eltset` with `volume`, `aspect`, `region` and
+  `mregion` added the cells to the old ones; `pset / geom` that found
+  nothing, and most commands that ended with an ERROR, left the old members
+  in the set. Use `union` to add to a set.
+
+  **not with one set damaged other sets**, without a message: when the name
+  was already there, or took the place of a deleted set, all vertices (all
+  cells) were put into every set made after it. Now it changes its own set
+  only.
+
+  **eltset holds 64 sets**, as pset does; it was 32. The 65th is refused by
+  both with the same ERROR, which says how to make room; eltset said that
+  the name does not exist. `dump / exodusII` writes all 64 of both.
+
+  Other fixes. *pset:* `pset / name / list` lists the vertices, as the
+  manual says, not only the names; `mregion` without a range takes all
+  vertices, as region does, and is no longer empty; an integer attribute can
+  be compared with 120.5; `attribute / imd / 1,0,0 / eq / name` works; after
+  `geom` that finds nothing while `coordsys` is on, the mesh is no longer
+  left in the local coordinates. *eltset:* a real attribute compared with 3
+  and an integer one with 3. gave wrong sets; now both can be written either
+  way; `neq` works for every option; `itetclr / eq / name` finds the material
+  of an mregion; a wrong read of memory with `inclusive / 1,8,1` is gone.
+  *rmpoint:* `element / 5 5` removed two cells, now one; `womesh` did
+  nothing, now it marks the vertices that no cell uses; `sparse` crashed on
+  anything but tets and is now refused.
+
+  Unknown words, attributes that do not exist or that belong to vertices
+  when cells are needed (and the other way around) now give an ERROR; before,
+  most gave an empty or a wrong set without a message.
+
+  The manual pages [PSET](../docs/commands/PSET.md),
+  [ELTSET](../docs/commands/ELTSET2.md) and
+  [RMPOINT](../docs/commands/RMPOINT.md) have these rules and limits, and the
+  options that were missing (pset / materials, rmpoint / sparse); they now say
+  that rmpoint removes cells at once, and that compress keeps the order of the
+  vertices. New suite test_sets.
+
 - **rotatept, rotateln, trans, scale, coordsys, rm**. Input files that
   use these forms can give another mesh than before:
   - **rotatept with theta other than 0** is a true rotation now: by
@@ -694,6 +737,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-26 | | refine: 18 bugs (wrong or overlapping cells, psets with edge and face, itp1, crashes on triangles), aspect / lambda / cel on triangles, a "did nothing" message; suite test_refine |
 | 2026-12-28 | | hextotet / 5: 1,000,000 hexes in 6 s (before, not done after 9 minutes); tets match in separate pieces and for any vertex numbering |
 | 2026-12-28 | | math: mixed integers and reals, floor and ceiling, one-value attributes, integrate; addatt minnode and maxnode; interpolate: an ERROR for an unknown option; new suite test_attributes |
+| 2026-12-29 | | pset, eltset, rmpoint: a name used again starts empty, not no longer changes other sets, 64 eltsets, 12 more fixes; new suite test_sets |
 | 2026-12-29 | | rotatept: a true rotation; rotateln, trans original and center, scale absolute (degrees), coordsys with brick and quadxy, rm on faces: fixed; new suite test_transform |
 | 2026-12-29 | | manual: format of tables, broken links and pictures, stray markup; no code |
 | 2026-12-28 | | extract: normals of plane and isosurf turned (along the plane normal, up the field); no holes on any cell type; intrface on all cell types; 1,000,000 vertices in 2 s; new suite test_extract |

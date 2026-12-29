@@ -159,7 +159,7 @@ C
          ierr=1
          write(logmess,1000) name
          call writloga('default',1,logmess,1,ierr)
- 1000    format(' ERROR - THE NAME ',2x,a8,2x,' DOES NOT EXIST !')
+ 1000    format(' ERROR - THE NAME ',2x,a32,2x,' DOES NOT EXIST !')
          goto 9999
       endif
       ibitpos=itest(1)

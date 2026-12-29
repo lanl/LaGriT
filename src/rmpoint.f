@@ -282,6 +282,7 @@ C
 c
       integer icharlnf,iimax,ismax,icharln,ismin,local_debug, if_reorder
       real*8 cvmgt
+      logical lbad
 
 C#######################################################################
 C     Begin
@@ -361,6 +362,45 @@ C
 C
 C     ******************************************************************
 C
+C     A first or fourth word that is not one of the options: stop, and
+C     do not mark or remove anything.
+C
+      lbad=.false.
+      if(msgtype(1).eq.3) then
+         cpt1=cmsgin(1)
+         if(cpt1(1:4).ne.'pset'.and.cpt1(1:7).ne.'element'.and.
+     *      cpt1(1:8).ne.'compress'.and.cpt1(1:6).ne.'womesh'.and.
+     *      cpt1(1:11).ne.'zero_volume'.and.cpt1(1:5).ne.'-def-'
+     *      .and.cpt1(1:1).ne.' ') then
+            lbad=.true.
+         elseif(cpt1(1:4).eq.'pset'.and.nwds.lt.3) then
+            lbad=.true.
+         endif
+      endif
+      if(lbad) then
+         write(logmess,'(a,a)') 'ERROR RMPOINT: unknown option ',
+     *      cpt1(1:icharlnf(cpt1))
+         call writloga('default',1,logmess,1,ierrw)
+         ierr1=1
+         return
+      endif
+      if(nwds.ge.4.and.msgtype(4).eq.3.and.
+     *   cmsgin(1)(1:7).ne.'element'.and.
+     *   cmsgin(1)(1:8).ne.'compress') then
+         cpt1=cmsgin(4)
+         if(cpt1.ne.'inclusive'.and.cpt1.ne.'exclusive'.and.
+     *      cpt1(1:5).ne.'-def-'.and.cpt1.ne.' ') then
+            write(logmess,'(a,a,a)') 'ERROR RMPOINT: ',
+     *         cpt1(1:icharlnf(cpt1)),
+     *         ' must be exclusive or inclusive'
+            call writloga('default',1,logmess,1,ierrw)
+            ierr1=1
+            return
+         endif
+      endif
+C
+C     ******************************************************************
+C
 C     RMPOINT/ELEMENT/...
 C     Decide whether the points are to be dudded and their associated
 C     elements removed, or the dudded points are to be removed; and
@@ -398,7 +438,8 @@ C  itet values in itet(1,?)
             do i=1,nmelts
                itremove=ielts(i)
                if(itremove.gt.0.and.itremove.le.nelements) then
-                  nremtet=nremtet+1
+C                 count a cell once, also when it is listed twice
+                  if(iremtet(itremove).eq.0) nremtet=nremtet+1
                   iremtet(itremove)=1
                endif
             enddo
@@ -408,7 +449,8 @@ c        RMPOINT/ELEMENT/ TET LIST
             do i=2,nwds
                itremove=imsgin(i)
                if(itremove.gt.0.and.itremove.le.nelements) then
-                  nremtet=nremtet+1
+C                 count a cell once, also when it is listed twice
+                  if(iremtet(itremove).eq.0) nremtet=nremtet+1
                   iremtet(itremove)=1
                endif
             enddo
@@ -614,7 +656,7 @@ C        RMPOINT/WOMESH cont.
                   mpary(itet1(itetoff(it)+i))=0
                enddo
             enddo
-            call kmprsn(nnodes,mpary,1,mpary,1,mpary,1,npoints)
+            call kmprsn(nnodes,mpary,1,mpary,1,mpary,1,mpno)
          else
             npoints=nnodes
             if(msgtype(1).eq.1.or.msgtype(1).eq.2) then
@@ -841,7 +883,8 @@ C
 C        ...............................................................
 C        Write message giving point dudding information.
 C
-         if (nremtet .gt. 0) then
+C        nelements is the number of elements that are left
+         if (nremtet .gt. 0 .or. nelements .gt. 0) then
            write(logmess,2100) npoints2,nremtet
  2100      format(' Dudded',1x,i10,1x,
      *       'points plus parents, plus',1x,i11,1x,

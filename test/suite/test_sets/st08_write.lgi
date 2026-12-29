@@ -1,0 +1,39 @@
+######################################################################
+#  st08_write.lgi
+#
+#  The files of write, zone and zonn, ascii and binary, and what list
+#  prints. The files must hold the vertices and cells of the set.
+######################################################################
+cmo / create / m / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / m / imt / 1 0 0 / 1
+cmo / setatt / m / itetclr / 1
+resetpts / itp
+cmo / set_id / m / both / id_node id_elem
+dump / avs / st08_0.inp / m
+pset / low / seq / 1 25 1
+pset / one / seq / 7 7 1
+eltset / some / id_elem / le / 23
+pset / low / write / st08_low / ascii
+pset / one / write / st08_one.vertexset
+pset / low / write / st08_low_bin / binary
+pset / low / zone / st08_low / ascii
+pset / one / zone / st08_one / ascii / 42
+pset / low / zonn / st08_low / ascii
+pset / -all- / zone / st08_all / ascii
+eltset / some / write / st08_some / ascii
+eltset / some / write / st08_some_bin / binary
+eltset / -all- / write / st08_all / ascii
+# lists of names
+pset / list
+pset / / list
+pset / -all- / list
+eltset / / list
+# lists of members
+pset / low / list
+eltset / some / list
+# not there
+pset / nothere / list
+pset / nothere / write / st08_nothere / ascii
+eltset / nothere / list
+finish

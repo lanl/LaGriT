@@ -1,0 +1,107 @@
+######################################################################
+#  st13_keep.lgi
+#
+#  40 psets and 40 eltsets. c: they go along with cmo / copy. a: they are
+#  in the file of dump / lagrit, and read / lagrit gives them back.
+######################################################################
+cmo / create / m / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / m / imt / 1 0 0 / 1
+cmo / setatt / m / itetclr / 1
+resetpts / itp
+cmo / set_id / m / both / id_node id_elem
+dump / avs / st13_0.inp / m
+pset / p1 / seq / 1 2 1
+eltset / e1 / id_elem / eq / 64
+pset / p2 / seq / 2 3 1
+eltset / e2 / id_elem / eq / 63
+pset / p3 / seq / 3 4 1
+eltset / e3 / id_elem / eq / 62
+pset / p4 / seq / 4 5 1
+eltset / e4 / id_elem / eq / 61
+pset / p5 / seq / 5 6 1
+eltset / e5 / id_elem / eq / 60
+pset / p6 / seq / 6 7 1
+eltset / e6 / id_elem / eq / 59
+pset / p7 / seq / 7 8 1
+eltset / e7 / id_elem / eq / 58
+pset / p8 / seq / 8 9 1
+eltset / e8 / id_elem / eq / 57
+pset / p9 / seq / 9 10 1
+eltset / e9 / id_elem / eq / 56
+pset / p10 / seq / 10 11 1
+eltset / e10 / id_elem / eq / 55
+pset / p11 / seq / 11 12 1
+eltset / e11 / id_elem / eq / 54
+pset / p12 / seq / 12 13 1
+eltset / e12 / id_elem / eq / 53
+pset / p13 / seq / 13 14 1
+eltset / e13 / id_elem / eq / 52
+pset / p14 / seq / 14 15 1
+eltset / e14 / id_elem / eq / 51
+pset / p15 / seq / 15 16 1
+eltset / e15 / id_elem / eq / 50
+pset / p16 / seq / 16 17 1
+eltset / e16 / id_elem / eq / 49
+pset / p17 / seq / 17 18 1
+eltset / e17 / id_elem / eq / 48
+pset / p18 / seq / 18 19 1
+eltset / e18 / id_elem / eq / 47
+pset / p19 / seq / 19 20 1
+eltset / e19 / id_elem / eq / 46
+pset / p20 / seq / 20 21 1
+eltset / e20 / id_elem / eq / 45
+pset / p21 / seq / 21 22 1
+eltset / e21 / id_elem / eq / 44
+pset / p22 / seq / 22 23 1
+eltset / e22 / id_elem / eq / 43
+pset / p23 / seq / 23 24 1
+eltset / e23 / id_elem / eq / 42
+pset / p24 / seq / 24 25 1
+eltset / e24 / id_elem / eq / 41
+pset / p25 / seq / 25 26 1
+eltset / e25 / id_elem / eq / 40
+pset / p26 / seq / 26 27 1
+eltset / e26 / id_elem / eq / 39
+pset / p27 / seq / 27 28 1
+eltset / e27 / id_elem / eq / 38
+pset / p28 / seq / 28 29 1
+eltset / e28 / id_elem / eq / 37
+pset / p29 / seq / 29 30 1
+eltset / e29 / id_elem / eq / 36
+pset / p30 / seq / 30 31 1
+eltset / e30 / id_elem / eq / 35
+pset / p31 / seq / 31 32 1
+eltset / e31 / id_elem / eq / 34
+pset / p32 / seq / 32 33 1
+eltset / e32 / id_elem / eq / 33
+pset / p33 / seq / 33 34 1
+eltset / e33 / id_elem / eq / 32
+pset / p34 / seq / 34 35 1
+eltset / e34 / id_elem / eq / 31
+pset / p35 / seq / 35 36 1
+eltset / e35 / id_elem / eq / 30
+pset / p36 / seq / 36 37 1
+eltset / e36 / id_elem / eq / 29
+pset / p37 / seq / 37 38 1
+eltset / e37 / id_elem / eq / 28
+pset / p38 / seq / 38 39 1
+eltset / e38 / id_elem / eq / 27
+pset / p39 / seq / 39 40 1
+eltset / e39 / id_elem / eq / 26
+pset / p40 / seq / 40 41 1
+eltset / e40 / id_elem / eq / 25
+cmo / copy / m2 / m
+cmo / select / m2
+pset / p40 / write / st13_c / ascii
+eltset / e40 / write / st13_c / ascii
+cmo / select / m
+dump / lagrit / st13.lg / m
+cmo / delete / m
+cmo / delete / m2
+read / lagrit / st13.lg / m
+cmo / select / m
+# step a: write every set
+pset / -all- / write / st13_a / ascii
+eltset / -all- / write / st13_a / ascii
+finish

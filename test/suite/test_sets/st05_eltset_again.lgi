@@ -1,0 +1,100 @@
+######################################################################
+#  st05_eltset_again.lgi
+#
+#  The same as st04 for eltset: y holds all the cells, and is then made
+#  again in 18 ways. Nothing found: b, c, i, j. ERROR: p, q, r. The old set
+#  is used in n and o. The other sets must not change.
+######################################################################
+cmo / create / m / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / m / imt / 1 0 0 / 1
+cmo / setatt / m / itetclr / 1
+resetpts / itp
+surface / s1 / reflect / plane / 0. 0. 2. / 1. 0. 2. / 1. 1. 2.
+region / r1 / le s1
+region / r2 / gt s1
+mregion / m1 / le s1
+mregion / m2 / gt s1
+cmo / set_id / m / both / id_node id_elem
+dump / avs / st05_0.inp / m
+pset / p / seq / 1 9 1
+pset / q / seq / 5 20 1
+pset / none / inter / p q
+pset / none / not / none p
+eltset / y / volume / gt / 0.
+eltset / f / id_elem / le / 9
+eltset / g / id_elem / eq / 7
+eltset / z / id_elem / eq / 3
+# a
+eltset / y / volume / gt / 0.
+eltset / y / id_elem / le / 5
+eltset / -all- / write / st05_a / ascii
+# b
+eltset / y / volume / gt / 0.
+eltset / y / volume / gt / 5.
+eltset / -all- / write / st05_b / ascii
+# c
+eltset / y / volume / gt / 0.
+eltset / y / aspect / gt / 5.
+eltset / -all- / write / st05_c / ascii
+# d
+eltset / y / volume / gt / 0.
+eltset / y / region / r2
+eltset / -all- / write / st05_d / ascii
+# e
+eltset / y / volume / gt / 0.
+eltset / y / mregion / m2
+eltset / -all- / write / st05_e / ascii
+# f
+eltset / y / volume / gt / 0.
+eltset / y / inclusive / pset get p
+eltset / -all- / write / st05_f / ascii
+# g
+eltset / y / volume / gt / 0.
+eltset / y / exclusive / pset get p
+eltset / -all- / write / st05_g / ascii
+# h
+eltset / y / volume / gt / 0.
+eltset / y / face / pset get p
+eltset / -all- / write / st05_h / ascii
+# i
+eltset / y / volume / gt / 0.
+eltset / y / inclusive / pset get none
+eltset / -all- / write / st05_i / ascii
+# j
+eltset / y / volume / gt / 0.
+eltset / y / inclusive / pset get nothere
+eltset / -all- / write / st05_j / ascii
+# k
+eltset / y / volume / gt / 0.
+eltset / y / union / f g
+eltset / -all- / write / st05_k / ascii
+# l
+eltset / y / volume / gt / 0.
+eltset / y / inter / f g
+eltset / -all- / write / st05_l / ascii
+# m
+eltset / y / volume / gt / 0.
+eltset / y / not / f
+eltset / -all- / write / st05_m / ascii
+# n
+eltset / y / volume / gt / 0.
+eltset / y / union / y f
+eltset / -all- / write / st05_n / ascii
+# o
+eltset / y / volume / gt / 0.
+eltset / y / not / y f
+eltset / -all- / write / st05_o / ascii
+# p
+eltset / y / volume / gt / 0.
+eltset / y / region / nothere
+eltset / -all- / write / st05_p / ascii
+# q
+eltset / y / volume / gt / 0.
+eltset / y / volume / wrong / 1.
+eltset / -all- / write / st05_q / ascii
+# r
+eltset / y / volume / gt / 0.
+eltset / y / wrong / eq / 1
+eltset / -all- / write / st05_r / ascii
+finish
