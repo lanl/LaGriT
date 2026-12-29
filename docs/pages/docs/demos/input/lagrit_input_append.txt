@@ -1,18 +1,44 @@
-* TEST addmesh/append (lagrit_input_append)
-read / gmv / input_mesh3.gmv/  cmo1
-cmo status cmo1
-read / gmv / input_mesh4.gmv/  cmo2
-cmo status cmo2
-addmesh / append / cmo3 / cmo1 / cmo2
-*
-* run filter to get rid of duplicate nodes
-*
-filter 1 0 0
+######################################################################
+#  lagrit_input_append
+#
+#  addmesh / append: as merge, but no material number is used twice.
+#  mo_1 has the materials 1 and 2, mo_2 has 1, 2 and 3. In the result those
+#  of mo_2 are 3, 4 and 5.
+#  Output: app_mesh1.inp, app_mesh2.inp, app_out.inp
+######################################################################
+* mesh1: two layers
+cmo / create / mo_1 / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+pset / p1 / geom / xyz / 1 0 0 / -9. -9. -0.010 / 9. 9. 0.510
+eltset / e1 / exclusive / pset, get, p1
+cmo / setatt / mo_1 / itetclr / eltset, get, e1 / 1
+cmo / setatt / mo_1 / imt / pset, get, p1 / 1
+pset / p1 / geom / xyz / 1 0 0 / -9. -9. 0.490 / 9. 9. 1.010
+eltset / e1 / exclusive / pset, get, p1
+cmo / setatt / mo_1 / itetclr / eltset, get, e1 / 2
+cmo / setatt / mo_1 / imt / pset, get, p1 / 2
 resetpts / itp
-cmo status cmo3
-dump / gmv / output_append.gmv/ cmo3
-* begin compare here
-cmo/status
-cmo/printatt//-all-/minmax
-quality
+* mesh2: three layers
+cmo / create / mo_2 / / / hex
+createpts / brick / xyz / 5 5 7 / 1. 0. 0. / 2. 1. 1. / 1 1 1
+pset / p1 / geom / xyz / 1 0 0 / -9. -9. -0.010 / 9. 9. 0.343
+eltset / e1 / exclusive / pset, get, p1
+cmo / setatt / mo_2 / itetclr / eltset, get, e1 / 1
+cmo / setatt / mo_2 / imt / pset, get, p1 / 1
+pset / p1 / geom / xyz / 1 0 0 / -9. -9. 0.323 / 9. 9. 0.677
+eltset / e1 / exclusive / pset, get, p1
+cmo / setatt / mo_2 / itetclr / eltset, get, e1 / 2
+cmo / setatt / mo_2 / imt / pset, get, p1 / 2
+pset / p1 / geom / xyz / 1 0 0 / -9. -9. 0.657 / 9. 9. 1.010
+eltset / e1 / exclusive / pset, get, p1
+cmo / setatt / mo_2 / itetclr / eltset, get, e1 / 3
+cmo / setatt / mo_2 / imt / pset, get, p1 / 3
+resetpts / itp
+* the largest imt and itetclr of mo_1 is 2: it is added to those of mo_2
+addmesh / append / mo_app / mo_1 / mo_2
+cmo / printatt / mo_app / itetclr / minmax
+cmo / printatt / mo_app / imt / minmax
+dump / avs / app_mesh1.inp / mo_1
+dump / avs / app_mesh2.inp / mo_2
+dump / avs / app_out.inp / mo_app
 finish

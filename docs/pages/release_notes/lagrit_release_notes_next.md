@@ -746,6 +746,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
 | Date | PR | Description |
 | --- | --- | --- |
+| 2026-12-29 | | Documentation: the pictures of the demo page work again; new demos for add, append, delete, intersect, match and merge of addmesh, with input files that need no other files |
 | 2026-12-29 | | docs: EXTRACT/SURFMESH, a new drawing: the normal points from itetclr1 to itetclr0 (the old one had it the other way) |
 | 2026-12-02 | | test_connect_timing (BIG=1): 3D connect / exact, with and without desliver, on random points and on a jittered lattice; the cost of exact and desliver, the slivers flipped and left |
 | 2026-12-02 | | connect / exact / desliver [, tol] (default 1e-10; desliver, 0 off): near-tie slivers removed by 3-2 and 4-4 flips, Delaunay within tol; suite test_connect_desliver; test_connect_exact with and without |

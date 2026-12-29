@@ -1,21 +1,22 @@
 ---
-title: "Example 5: addmesh / intersect"
+title: "Demo: addmesh / intersect"
+tags: addmesh intersect
 ---
 
- Example 5: addmesh / intersect
+# Demo: addmesh / intersect
 
-  The objective is to create a point set that are the nodes in mesh1
-  that intersect elements of mesh2.
-  Two cubes defined by mesh1 and mesh2 are read. The perimeter of
-  mesh2 lies within that of mesh1. The **addmesh / intersect** command
-  is used to determine the nodes in mesh1 that intersect elements of
-  mesh2.
+[**`addmesh / intersect`**](../commands/ADDMESH.md#intersect) makes a pset of the vertices of one mesh that are in a cell of another mesh. Here a long box of hexes goes through a cube of tets.
 
- Input
+<a href="output/addmesh_intersect.svg"><img width="980" src="output/addmesh_intersect.svg" alt="Result of addmesh / intersect"></a>
 
-      [lagrit_input_inter](input/lagrit_input_inter.txt)
+LaGriT input file: [lagrit_input_inter.txt](input/lagrit_input_inter.txt)
 
+```
+addmesh / intersect / p_in / mo_1 / mo_2
+cmo / select / mo_1
+cmo / setatt / mo_1 / imt / pset, get, p_in / 2
+```
 
- Images of GMV output
+p_in is a pset of mo_1. No mesh is made. The last line gives these vertices the material 2.
 
-IMAGES_TODO
+[Back to the demos of addmesh](main_addmesh.md)

@@ -1,13 +1,45 @@
-*TEST addmesh/add (lagrit_input_add)
-read / gmv / input_mesh1.gmv / cmo_mesh1
-read / gmv / input_mesh2.gmv / cmo_mesh2
-*
-addmesh / add / cmo3 / cmo_mesh1 / cmo_mesh2 / 3 / edge
-*
+######################################################################
+#  lagrit_input_add
+#
+#  addmesh / add: a mesh of small tets is put into one of large tets.
+#  Output: add_mesh1.inp, add_mesh2.inp, add_out.inp with a gap between
+#  the two, add_connect.inp without. add also writes polygon.inp.
+######################################################################
+* mesh1: the unit cube, points at least 0.2 apart
+define / POI_XMIN / 0.
+define / POI_YMIN / 0.
+define / POI_ZMIN / 0.
+define / POI_XMAX / 1.
+define / POI_YMAX / 1.
+define / POI_ZMAX / 1.
+createpts / poisson_disk / 3d_box / mo_1 / 0.2 / connect
+cmo / setatt / mo_1 / imt / 1 0 0 / 1
+cmo / setatt / mo_1 / itetclr / 1 0 0 / 1
 resetpts / itp
-dump / gmv / output_add.gmv/ cmo3
-* begin compare here
-cmo/status
-cmo/printatt//-all-/minmax
+* mesh2: a small cube in its middle, points at least 0.05 apart
+define / POI_XMIN / 0.35
+define / POI_YMIN / 0.35
+define / POI_ZMIN / 0.35
+define / POI_XMAX / 0.65
+define / POI_YMAX / 0.65
+define / POI_ZMAX / 0.65
+createpts / poisson_disk / 3d_box / mo_2 / 0.05 / connect
+cmo / setatt / mo_2 / imt / 1 0 0 / 2
+cmo / setatt / mo_2 / itetclr / 1 0 0 / 2
+resetpts / itp
+* mesh1 is refined around mesh2, gets a hole, and mesh2 is put into it
+addmesh / add / mo_add / mo_1 / mo_2
+* close the gap: connect all vertices to new tets
+cmo / create / mo_con / / / tet
+copypts / mo_con / mo_add
+cmo / setatt / mo_con / imt / 1 0 0 / 1
+cmo / setatt / mo_con / itp / 1 0 0 / 0
+connect
+cmo / setatt / mo_con / itetclr / 1 0 0 / 1
+resetpts / itp
 quality
+dump / avs / add_mesh1.inp / mo_1
+dump / avs / add_mesh2.inp / mo_2
+dump / avs / add_out.inp / mo_add
+dump / avs / add_connect.inp / mo_con
 finish

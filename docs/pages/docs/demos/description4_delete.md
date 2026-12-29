@@ -1,29 +1,22 @@
 ---
-title: "Example 4: addmesh / delete"
+title: "Demo: addmesh / delete"
+tags: addmesh delete
 ---
 
- Example 4: addmesh / delete
+# Demo: addmesh / delete
 
-  The objective is to create a mesh using the **addmesh/delete**
-  command by  deleting one mesh from another.
-  Two cubes, one smaller than the other, each having a different grid
-  resolution are combined. The **delete** option finds the elements of
-  mesh1 that intersect
+[**`addmesh / delete`**](../commands/ADDMESH.md#delete) removes the cells of a mesh that overlap another mesh. Here a long box of hexes cuts a tunnel through a cube of tets.
 
-  mesh2 and removes them from mesh1, creating the resultant mesh
-  (mesh3).
+<a href="output/addmesh_delete.svg"><img width="980" src="output/addmesh_delete.svg" alt="Result of addmesh / delete"></a>
 
- Input
+LaGriT input file: [lagrit_input_delete.txt](input/lagrit_input_delete.txt)
 
-      [lagrit_input_delete](input/lagrit_input_delete.txt)
+```
+addmesh / delete / mo_del / mo_1 / mo_2
+rmpoint / compress
+resetpts / itp
+```
 
- Images of GMV output
+mo_1 has 4544 tets; 894 of them overlap mo_2 and are removed. **addmesh / delete** marks the vertices that no tet uses any more, and **rmpoint / compress** removes them. mo_1 and mo_2 do not change.
 
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/addmesh_mesh1_tn.gif">
-
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/addmesh_mesh2_tn.gif">
-
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/addmesh_delete_tn.gif">
-
-  
-
+[Back to the demos of addmesh](main_addmesh.md)

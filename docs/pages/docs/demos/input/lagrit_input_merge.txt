@@ -1,13 +1,39 @@
-* TEST addmesh/merge (lagrit_input_merge)
-read   gmv   input_mesh3.gmv cmo1                                                   
-read   gmv   input_mesh4.gmv   cmo2                                                   
-*
-addmesh   merge   cmo3   cmo1   cmo2                                            
-*
-filter 1 0 0                                                                    
-dump   gmv   output_merge.gmv  cmo3
-* begin compare here
-cmo/status
-cmo/printatt//-all-/minmax
-quality                                          
+######################################################################
+#  lagrit_input_merge
+#
+#  addmesh / merge: three surfaces are collected in one mesh object.
+#  The mesh object mo_all does not exist before the first merge.
+#  Output: mer_1.inp, mer_2.inp, mer_3.inp, mer_out.inp
+######################################################################
+* three faults: surfaces of triangles, materials 1, 2 and 3
+cmo / create / mo_f1 / / / quad
+quadxy / 9 7 / 0. 0. 0. / 1.2 -.2 0. / &
+  1.2 .1 .9 / 0. .3 .9
+createpts / brick / xyz / 9 7 1 / 1 0 0 / connect
+hextotet / 2 / mo_fault1 / mo_f1
+cmo / setatt / mo_fault1 / imt / 1 0 0 / 1
+cmo / setatt / mo_fault1 / itetclr / 1 0 0 / 1
+cmo / create / mo_f2 / / / quad
+quadxy / 9 7 / .5 .8 0. / 1.7 .9 0. / &
+  1.7 1.2 1. / .5 1.1 1.
+createpts / brick / xyz / 9 7 1 / 1 0 0 / connect
+hextotet / 2 / mo_fault2 / mo_f2
+cmo / setatt / mo_fault2 / imt / 1 0 0 / 2
+cmo / setatt / mo_fault2 / itetclr / 1 0 0 / 2
+cmo / create / mo_f3 / / / quad
+quadxy / 9 7 / 1.2 1.6 0. / 2.3 1.3 0. / &
+  2.3 1.7 1.1 / 1.2 2. 1.1
+createpts / brick / xyz / 9 7 1 / 1 0 0 / connect
+hextotet / 2 / mo_fault3 / mo_f3
+cmo / setatt / mo_fault3 / imt / 1 0 0 / 3
+cmo / setatt / mo_fault3 / itetclr / 1 0 0 / 3
+* collect them; imt and itetclr stay as they are
+addmesh / merge / mo_all / mo_all / mo_fault1
+addmesh / merge / mo_all / mo_all / mo_fault2
+addmesh / merge / mo_all / mo_all / mo_fault3
+cmo / printatt / mo_all / itetclr / minmax
+dump / avs / mer_1.inp / mo_fault1
+dump / avs / mer_2.inp / mo_fault2
+dump / avs / mer_3.inp / mo_fault3
+dump / avs / mer_out.inp / mo_all
 finish
