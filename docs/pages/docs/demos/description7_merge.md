@@ -1,32 +1,22 @@
 ---
-GENERATOR: 'Mozilla/4.05C-SGI [en] (X11; I; IRIX64 6.5 IP30) [Netscape]'
-Generator: 'Microsoft Word /98'
-Template: 'Macintosh HD:Microsoft Office 98:Templates:Web Pages:Blank Web Page'
-title: '
-*arguments:'
+title: "Demo: addmesh / merge"
+tags: addmesh merge
 ---
 
- Example 7: addmesh/merge
+# Demo: addmesh / merge
 
-  The objective is to join two meshes using the
-  **addmesh/merge**command.
- 
-  Two rectangular meshes are read and combined. The **merge** command
-  concatenates the meshes.
+[**`addmesh / merge`**](../commands/ADDMESH.md#merge) puts the vertices and cells of two meshes in one mesh object. Here three faults, surfaces of triangles, are collected.
 
-  Input
+<a href="output/addmesh_merge.svg"><img width="980" src="output/addmesh_merge.svg" alt="Result of addmesh / merge"></a>
 
-       [lagrit_input_merge](input/lagrit_input_merge.txt)
+LaGriT input file: [lagrit_input_merge.txt](input/lagrit_input_merge.txt)
 
-   
+```
+addmesh / merge / mo_all / mo_all / mo_fault1
+addmesh / merge / mo_all / mo_all / mo_fault2
+addmesh / merge / mo_all / mo_all / mo_fault3
+```
 
-  Images of GMV output
- 
-    ----------------------------------------------------------------------------------------------------------------------------------------------------------------- ----------------------------------------------------------------------------------------------------------------------------------------------------------------- -----------------------------------------------------------------------------------------------------------------------------------------------------------------
-    [
-<img width="300" src="https://lanl.github.io/LaGriT/assets/images/addmesh_merge/addmesh_mesh1_tn.gif"](image/addmesh_merge/addmesh_mesh1.gif" [Input1](image/addmesh_merge/addmesh_mesh1.gif"   [
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/addmesh_merge/addmesh_mesh2_tn.gif"](image/addmesh_merge/addmesh_mesh2.gif" [Input2](image/addmesh_merge/addmesh_mesh2.gif"   [
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/addmesh_merge/addmesh_mesh3_tn.gif"](image/addmesh_merge/addmesh_mesh3.gif" [Merged](image/addmesh_merge/addmesh_mesh3.gif"
-    ----------------------------------------------------------------------------------------------------------------------------------------------------------------- ----------------------------------------------------------------------------------------------------------------------------------------------------------------- -----------------------------------------------------------------------------------------------------------------------------------------------------------------
- 
- 
+mo_all does not exist before the first line: it becomes a copy of mo_fault1, and the others are added to it. `imt` and `itetclr` stay as they are, so they tell which triangle belongs to which fault. If all faults had the same number, [**append**](description3_append.md) would give them different ones.
+
+[Back to the demos of addmesh](main_addmesh.md)

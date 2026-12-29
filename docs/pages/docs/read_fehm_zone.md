@@ -29,7 +29,7 @@
 
   file_name can be up to 32 characters.
   
-  *Note also that the [PSET](http://lagrit.lanl.gov/docs/PSET.md) command can output files in the FEHM zone file format.*
+  *Note also that the [PSET](commands/PSET.md) command can output files in the FEHM zone file format.*
 
  **FORMAT:**
 

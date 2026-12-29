@@ -1,26 +1,20 @@
 ---
-title: "Example 3: addmesh/append"
+title: "Demo: addmesh / append"
+tags: addmesh append
 ---
 
- Example 3: addmesh/append
+# Demo: addmesh / append
 
- The objective is to join two meshes to create a third using the
- **addmesh** / **append** command.
+[**`addmesh / append`**](../commands/ADDMESH.md#append) joins two meshes and gives the materials of the second one new numbers, so that no number is used twice.
 
- Two cubes, one smaller than the other, each having a different grid
- resolution are combined. The **append** option concatenates two meshes
- where imt, icr, and itetclr
+<a href="output/addmesh_append.svg"><img width="980" src="output/addmesh_append.svg" alt="Result of addmesh / append"></a>
 
- of mesh2 are given the values max(imt(mesh1)).
+LaGriT input file: [lagrit_input_append.txt](input/lagrit_input_append.txt)
 
- Input
+```
+addmesh / append / mo_app / mo_1 / mo_2
+```
 
-      [lagrit_input_append](input/lagrit_input_append.txt)
+mo_1 has the materials 1 and 2, mo_2 has 1, 2 and 3. The largest `imt` or `itetclr` of mo_1 is 2. It is added to all `imt` and `itetclr` of mo_2, which become 3, 4 and 5. With **merge** in place of **append** they would stay 1, 2 and 3.
 
- Images of GMV output
-
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/addmesh_append1_tn.gif">
-
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/addmesh_append2_tn.gif">
-
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/addmesh_append3_tn.gif">
+[Back to the demos of addmesh](main_addmesh.md)

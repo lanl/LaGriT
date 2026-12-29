@@ -1,13 +1,104 @@
-* TEST addmesh/match (lagrit_input_match)
-read   gmv   input_mesh3.gmv  cmo1
-read   gmv   input_mesh4.gmv  cmo2
-addmesh   match   cmo3   cmo1   cmo2 / &
-      2.0 0.0 0.0 / 3.0 0.0 0.0 / 2.0 0.0 2.0 &
-      2.0 0.0 0.0 / 2.0 1.0 0.0 / 2.0 0.0 2.0 
-filter 1 0 0
-dump   gmv   output_match.gmv  cmo3
-* begin compare here
-cmo/status
-cmo/printatt//-all-/minmax
+######################################################################
+#  lagrit_input_match
+#
+#  addmesh / match: a shell made of one piece. Each copy is moved, turned
+#  and scaled so that its first face comes on the last face of the shell.
+#  Output: mat_piece.inp, mat_out.inp
+######################################################################
+* one piece: 3 x 3 x 4 hexes, made from its 8 corners. Its last face is
+* turned by 30 degrees and 0.94 times as large as its first face.
+* It has 80 vertices: 1, 4 and 13 are corners of the first face,
+* 65, 68 and 77 the same corners of the last face
+cmo / create / mo_piece / / / hex
+quadxyz / 4 4 5 / &
+  1.0000000000 -0.5000000000 0.0000000000 / 2.0000000000 -0.5000000000 0.0000000000 / &
+  2.0000000000 0.5000000000 0.0000000000 / 1.0000000000 0.5000000000 0.0000000000 / &
+  0.8140638796 -0.4700000000 0.4700000000 / 1.6281277591 -0.4700000000 0.9400000000 / &
+  1.6281277591 0.4700000000 0.9400000000 / 0.8140638796 0.4700000000 0.4700000000
+createpts / brick / xyz / 4 4 5 / 1 0 0 / connect
+cmo / setatt / mo_piece / imt / 1 0 0 / 1
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / copy / mo_shell / mo_piece
+* put the first face of the next piece on the last face of the shell.
+* The vertices of piece k have the numbers 80 (k-1) + 1 to 80 k
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 2
+addmesh / match / mo_shell / mo_shell / mo_piece / 65 68 77 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 3
+addmesh / match / mo_shell / mo_shell / mo_piece / 145 148 157 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 4
+addmesh / match / mo_shell / mo_shell / mo_piece / 225 228 237 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 5
+addmesh / match / mo_shell / mo_shell / mo_piece / 305 308 317 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 6
+addmesh / match / mo_shell / mo_shell / mo_piece / 385 388 397 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 7
+addmesh / match / mo_shell / mo_shell / mo_piece / 465 468 477 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 8
+addmesh / match / mo_shell / mo_shell / mo_piece / 545 548 557 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 9
+addmesh / match / mo_shell / mo_shell / mo_piece / 625 628 637 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 10
+addmesh / match / mo_shell / mo_shell / mo_piece / 705 708 717 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 11
+addmesh / match / mo_shell / mo_shell / mo_piece / 785 788 797 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 12
+addmesh / match / mo_shell / mo_shell / mo_piece / 865 868 877 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 13
+addmesh / match / mo_shell / mo_shell / mo_piece / 945 948 957 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 14
+addmesh / match / mo_shell / mo_shell / mo_piece / 1025 1028 1037 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 15
+addmesh / match / mo_shell / mo_shell / mo_piece / 1105 1108 1117 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 16
+addmesh / match / mo_shell / mo_shell / mo_piece / 1185 1188 1197 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 17
+addmesh / match / mo_shell / mo_shell / mo_piece / 1265 1268 1277 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 18
+addmesh / match / mo_shell / mo_shell / mo_piece / 1345 1348 1357 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 19
+addmesh / match / mo_shell / mo_shell / mo_piece / 1425 1428 1437 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 20
+addmesh / match / mo_shell / mo_shell / mo_piece / 1505 1508 1517 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 21
+addmesh / match / mo_shell / mo_shell / mo_piece / 1585 1588 1597 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 22
+addmesh / match / mo_shell / mo_shell / mo_piece / 1665 1668 1677 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 23
+addmesh / match / mo_shell / mo_shell / mo_piece / 1745 1748 1757 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 24
+addmesh / match / mo_shell / mo_shell / mo_piece / 1825 1828 1837 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 25
+addmesh / match / mo_shell / mo_shell / mo_piece / 1905 1908 1917 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 26
+addmesh / match / mo_shell / mo_shell / mo_piece / 1985 1988 1997 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 27
+addmesh / match / mo_shell / mo_shell / mo_piece / 2065 2068 2077 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 28
+addmesh / match / mo_shell / mo_shell / mo_piece / 2145 2148 2157 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 29
+addmesh / match / mo_shell / mo_shell / mo_piece / 2225 2228 2237 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 30
+addmesh / match / mo_shell / mo_shell / mo_piece / 2305 2308 2317 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 31
+addmesh / match / mo_shell / mo_shell / mo_piece / 2385 2388 2397 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 32
+addmesh / match / mo_shell / mo_shell / mo_piece / 2465 2468 2477 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 33
+addmesh / match / mo_shell / mo_shell / mo_piece / 2545 2548 2557 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 34
+addmesh / match / mo_shell / mo_shell / mo_piece / 2625 2628 2637 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 35
+addmesh / match / mo_shell / mo_shell / mo_piece / 2705 2708 2717 / 1 4 13
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 36
+addmesh / match / mo_shell / mo_shell / mo_piece / 2785 2788 2797 / 1 4 13
+* the vertices of two pieces at the same place become one
+filter / 1 0 0 / 1.e-6
+rmpoint / compress
+resetpts / itp
 quality
+cmo / select / mo_piece
+cmo / setatt / mo_piece / itetclr / 1 0 0 / 1
+dump / avs / mat_piece.inp / mo_piece
+dump / avs / mat_out.inp / mo_shell
 finish

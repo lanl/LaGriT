@@ -1,15 +1,34 @@
-* TEST addmesh/intersect (lagrit_input_inter)
-read / gmv / input_mesh1.gmv / cmo1
-read / gmv / input_mesh2.gmv / cmo2
-*
-* get nodes of cmo1 that intersect elements of mesh cmo2
-* and put them into a pset called pset_overlap
-addmesh / intersect / pset_overlap / cmo1 / cmo2
-cmo/setatt/cmo1/imt/1 0 0/1
-cmo/setatt/cmo1/imt/pset get pset_overlap/2
-dump/gmv/output_inter.gmv/cmo1
-* begin compare here
-cmo/status
-cmo/printatt//-all-/minmax
-quality
+######################################################################
+#  lagrit_input_inter
+#
+#  addmesh / intersect: a pset of the vertices of mesh1 that are in mesh2.
+#  Output: int_mesh1.inp and int_mesh2.inp; imt is 2 at the vertices of the
+#  pset, 1 at the others
+######################################################################
+* mesh1: tets in the unit cube, points at least 0.1 apart
+define / POI_XMIN / 0.
+define / POI_YMIN / 0.
+define / POI_ZMIN / 0.
+define / POI_XMAX / 1.
+define / POI_YMAX / 1.
+define / POI_ZMAX / 1.
+createpts / poisson_disk / 3d_box / mo_1 / 0.1 / connect
+cmo / setatt / mo_1 / imt / 1 0 0 / 1
+cmo / setatt / mo_1 / itetclr / 1 0 0 / 1
+resetpts / itp
+* mesh2: a long box of hexes, turned by 20 degrees about the y axis,
+* that goes through the cube from the front to the back
+cmo / create / mo_2 / / / hex
+createpts / brick / xyz / 3 9 3 / .3 -.1 .35 / .7 1.1 .65 / 1 1 1
+cmo / setatt / mo_2 / imt / 1 0 0 / 2
+cmo / setatt / mo_2 / itetclr / 1 0 0 / 2
+resetpts / itp
+rotateln / 1 0 0 / nocopy / .5 -1. .5 / .5 2. .5 / 20.
+* the vertices of mo_1 that are in a cell of mo_2
+addmesh / intersect / p_in / mo_1 / mo_2
+cmo / select / mo_1
+pset / p_in / list
+cmo / setatt / mo_1 / imt / pset, get, p_in / 2
+dump / avs / int_mesh1.inp / mo_1
+dump / avs / int_mesh2.inp / mo_2
 finish

@@ -217,14 +217,14 @@ The following commands will place points in the unit cube.
     # give the points defined by the createpts command the name, rayend
     pset/rayend/seq/1,0,0/
 
-<img height="300" width="300" src="https://lagrit.lanl.gov/docs/new_html/Image226.gif">
+<img height="300" width="300" src="https://lanl.github.io/LaGriT/assets/images/Image226.gif">
 
     # create rays between points in rayend and the plane below the cube
     # distribute 3 points along these rays in the region top
     # add one point at the upper external boundary for each ray
     regnpts/top/3/pset,get,rayend/xyz/0.,0.,-.1/0.,1.,-.1/1.,1.,-.1/0,0/
 
-<img height="300" width="300" src="https://lagrit.lanl.gov/docs/new_html/Image227.gif">
+<img height="300" width="300" src="https://lanl.github.io/LaGriT/assets/images/Image227.gif">
 
     # distribute 4 points along these rays in the region *bottom*
     # add one point at the lower external boundary for each ray
@@ -236,7 +236,7 @@ The following commands will place points in the unit cube.
     
     regnpts/bottom/4/pset,get,rayend/xyz/0.,0.,-.1/0.,1.,-.1/1.,1.,-.1/1,.6/
 
-<img height="300" width="300" src="https://lagrit.lanl.gov/docs/new_html/Image228.gif">
+<img height="300" width="300" src="https://lanl.github.io/LaGriT/assets/images/Image228.gif">
 
 Other versions of the **`regnpts`** are appropriate for cylindrical and
 spherical geometries. For cylindrical geometries the **`createpts`**
