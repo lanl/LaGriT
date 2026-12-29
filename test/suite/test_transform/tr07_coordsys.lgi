@@ -1,0 +1,91 @@
+######################################################################
+# tr07_coordsys.lgi
+#
+# coordsys / define: vertices are made in a local system: origin (1, 2, 3),
+# x along +y, y along +z, z along +x. Each kind of createpts, quadxy and
+# quadxyz is run in the normal system (_n) and in the local one (_l).
+# Until Dec 2026 createpts / brick was made in the normal system, and of
+# quadxy and quadxyz only the first vertices were in the local one.
+# old: vertices that are there already do not move.
+######################################################################
+coordsys / normal
+# xyz_n
+cmo / create / mo_xyz_n / / / hex
+coordsys / normal
+createpts / xyz / 3,4,5 / 0. 0. 0. / 1. 2. 3. / 1 1 1
+dump / avs / tr07_xyz_n.inp / mo_xyz_n / 1 0 1 0
+# xyz_l
+cmo / create / mo_xyz_l / / / hex
+coordsys / define / 1. 2. 3. / 1. 3. 3. / 2. 2. 3.
+createpts / xyz / 3,4,5 / 0. 0. 0. / 1. 2. 3. / 1 1 1
+dump / avs / tr07_xyz_l.inp / mo_xyz_l / 1 0 1 0
+# rtz_n
+cmo / create / mo_rtz_n / / / hex
+coordsys / normal
+createpts / rtz / 3,5,3 / 0. 0. 0. / 1. 270. 3. / 1 1 1
+dump / avs / tr07_rtz_n.inp / mo_rtz_n / 1 0 1 0
+# rtz_l
+cmo / create / mo_rtz_l / / / hex
+coordsys / define / 1. 2. 3. / 1. 3. 3. / 2. 2. 3.
+createpts / rtz / 3,5,3 / 0. 0. 0. / 1. 270. 3. / 1 1 1
+dump / avs / tr07_rtz_l.inp / mo_rtz_l / 1 0 1 0
+# rtp_n
+cmo / create / mo_rtp_n / / / hex
+coordsys / normal
+createpts / rtp / 3,3,5 / 0. 0. 0. / 1. 90. 270. / 1 1 1
+dump / avs / tr07_rtp_n.inp / mo_rtp_n / 1 0 1 0
+# rtp_l
+cmo / create / mo_rtp_l / / / hex
+coordsys / define / 1. 2. 3. / 1. 3. 3. / 2. 2. 3.
+createpts / rtp / 3,3,5 / 0. 0. 0. / 1. 90. 270. / 1 1 1
+dump / avs / tr07_rtp_l.inp / mo_rtp_l / 1 0 1 0
+# brick_n
+cmo / create / mo_brick_n / / / hex
+coordsys / normal
+createpts / brick / xyz / 3,4,5 / 0. 0. 0. / 1. 2. 3. / 1 1 1
+dump / avs / tr07_brick_n.inp / mo_brick_n / 1 0 1 0
+# brick_l
+cmo / create / mo_brick_l / / / hex
+coordsys / define / 1. 2. 3. / 1. 3. 3. / 2. 2. 3.
+createpts / brick / xyz / 3,4,5 / 0. 0. 0. / 1. 2. 3. / 1 1 1
+dump / avs / tr07_brick_l.inp / mo_brick_l / 1 0 1 0
+# random_n
+cmo / create / mo_random_n / / / tet
+coordsys / normal
+createpts / random / xyz / .3 / 0. 0. 0. / 1. 1. 1.
+dump / avs / tr07_random_n.inp / mo_random_n / 1 0 1 0
+# random_l
+cmo / create / mo_random_l / / / tet
+coordsys / define / 1. 2. 3. / 1. 3. 3. / 2. 2. 3.
+createpts / random / xyz / .3 / 0. 0. 0. / 1. 1. 1.
+dump / avs / tr07_random_l.inp / mo_random_l / 1 0 1 0
+# quadxy_n
+cmo / create / mo_quadxy_n / / / quad
+coordsys / normal
+quadxy / 3 4 / 0. 0. 0. / 1. 0. 0. / 1. 1. 0. / 0. 1. 0.
+dump / avs / tr07_quadxy_n.inp / mo_quadxy_n / 1 0 1 0
+# quadxy_l
+cmo / create / mo_quadxy_l / / / quad
+coordsys / define / 1. 2. 3. / 1. 3. 3. / 2. 2. 3.
+quadxy / 3 4 / 0. 0. 0. / 1. 0. 0. / 1. 1. 0. / 0. 1. 0.
+dump / avs / tr07_quadxy_l.inp / mo_quadxy_l / 1 0 1 0
+# quadxyz_n
+cmo / create / mo_quadxyz_n / / / hex
+coordsys / normal
+quadxyz / 3 3 3 / 0. 0. 0. / 1. 0. 0. / 1. 1. 0. / 0. 1. 0. / &
+  0. 0. 1. / 1. 0. 1. / 1. 1. 1. / 0. 1. 1.
+dump / avs / tr07_quadxyz_n.inp / mo_quadxyz_n / 1 0 1 0
+# quadxyz_l
+cmo / create / mo_quadxyz_l / / / hex
+coordsys / define / 1. 2. 3. / 1. 3. 3. / 2. 2. 3.
+quadxyz / 3 3 3 / 0. 0. 0. / 1. 0. 0. / 1. 1. 0. / 0. 1. 0. / &
+  0. 0. 1. / 1. 0. 1. / 1. 1. 1. / 0. 1. 1.
+dump / avs / tr07_quadxyz_l.inp / mo_quadxyz_l / 1 0 1 0
+# old
+cmo / create / mo_old / / / hex
+coordsys / normal
+createpts / xyz / 3,3,3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+coordsys / define / 1. 2. 3. / 1. 3. 3. / 2. 2. 3.
+createpts / brick / xyz / 3,3,3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+dump / avs / tr07_old.inp / mo_old / 1 0 1 0
+finish

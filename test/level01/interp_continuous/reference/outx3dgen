@@ -1442,8 +1442,6 @@ cmo/setatt/cmo1 numreal 0.
         12 values reset for attribute numreal                                   
  
 trans/1 0 0/0. 0. 0./0. .00005 0.                                               
-cmo/addatt/cmo1/transauto/VDOUBLE/scalar/vector/user/permanent/x/0.0            
-finish                                                                          
 cmo/printatt/cmo1/-xyz- minmax                                                  
 ATTRIBUTE NAME              MIN               MAX         DIFFERENCE    LENGTH  
  xic                1.428571472E+02  1.734693909E+02 3.061224365E+01        12  

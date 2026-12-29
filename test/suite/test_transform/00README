@@ -1,0 +1,26 @@
+test_transform -- rotatept, rotateln, trans, scale, coordsys, rm
+================================================================
+
+QUICK START
+
+  sh run_transform_tests.sh [path-to-lagrit]     9 decks, 2 s
+  open summary.html
+
+THE DECKS
+
+  tr01_rotatept         theta, phi, center, pset, copy; distances kept
+  tr02_rotateln         lines long, short, outside; center, copy
+  tr03_trans            point to point, zero, center, some axes only
+  tr04_trans_flat       center and zero of a flat mesh
+  tr05_trans_original   back to the place at the first zero or center
+  tr06_scale            relative, absolute, radius in xyz, rtz, rtp
+  tr07_coordsys         createpts, quadxy, quadxyz in a local system
+  tr08_coordsys_save    save, restore, normal, refused input
+  tr09_rm               boxes, cylinders, spheres, with their faces
+
+Each deck writes the mesh before (trNN_0.inp) and after every step
+(trNN_a.inp, ...). check_transform.py works out where each vertex must
+be and compares, within 1e-9.
+
+With the LaGriT of Dec 29, 2026 (master 4a5d8b1e) all but tr03 fail; the
+comment at the top of a deck says what was wrong.

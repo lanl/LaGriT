@@ -6,15 +6,26 @@ C #####################################################################
 C
 C     PURPOSE -
 C
-C        None
+C        Rotates a point about a line.
 C
 C     INPUT ARGUMENTS -
 C
-C        None
+C        xc, yc, zc   the point
+C        xa, ya, za   a point of the line
+C        xb, yb, zb   another one. If they are the same point nothing
+C                     is rotated.
+C        th1          the angle, in radians; right-hand rule about the
+C                     direction from a to b
 C
 C     OUTPUT ARGUMENTS -
 C
-C        None
+C        xcp, ycp, zcp   the point after the rotation
+C
+C     The line has no ends: only its direction is used. (Until Dec 2026
+C     the direction was taken from the place next to the point to the end
+C     b. A point just beside b had no direction then, and the sign of
+C     th1 was changed for it and, because th1 belongs to the caller, for
+C     all points after it.)
 C
 C     CHANGE HISTORY -
 C
@@ -75,19 +86,10 @@ c
 c first rotate the coordinate system by using a transformation
 c matrix subroutine
 c
-C     We need to to make sure that (x1, y1, z1) => (xb, yb, zb) points
-C     in the same direction as a => b. So we take the unit vector in the
-C     direction of a => b and scale it accordingly.
-      distbx = (xb - x1)**2 + (yb - y1)**2 + (zb - z1)**2
-      bx1 = (xb - xa) * distbx / distab
-      by1 = (yb - ya) * distbx / distab
-      bz1 = (zb - za) * distbx / distab
-      if(distbx.eq.zero) then
-         bx1=xa-x1
-         by1=ya-y1
-         bz1=za-z1
-         th1=-th1
-      endif
+C     The new z-axis is the direction from a to b.
+      bx1=xb-xa
+      by1=yb-ya
+      bz1=zb-za
       cx1=xc-x1
       cy1=yc-y1
       cz1=zc-z1

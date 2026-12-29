@@ -84,6 +84,13 @@ C     GET iopt OPTION
 C
       copt=cmsgin(2)
       lenopt=icharlnf(copt)
+      if(copt.ne.'define'.and.copt.ne.'normal'.and.copt.ne.'save'
+     *   .and.copt.ne.'restore') then
+         logmess='ERROR coordsys: unknown option '//copt(1:lenopt)
+         call writloga('default',0,logmess,0,ierrw)
+         ierr1=1
+         goto 9999
+      endif
 C
 C     ******************************************************************
 C     define OPTION - DEFINE A NEW COORDINATE SYSTEM
@@ -101,6 +108,23 @@ C
          zx=xmsgin(9)
          zy=xmsgin(10)
          zz=xmsgin(11)
+C
+C        ---------------------------------------------------------------
+C        THE 3 POINTS MUST NOT BE ON ONE LINE: THE CROSS PRODUCT OF THE
+C        DIRECTIONS TO THE OTHER TWO IS NOT 0
+C
+         ay1=(zy-y0)*(xz-z0)-(xy-y0)*(zz-z0)
+         by1=(zz-z0)*(xx-x0)-(xz-z0)*(zx-x0)
+         cy1=(zx-x0)*(xy-y0)-(xx-x0)*(zy-y0)
+         xdist=(xx-x0)**2+(xy-y0)**2+(xz-z0)**2
+         zdist=(zx-x0)**2+(zy-y0)**2+(zz-z0)**2
+         if(ay1**2+by1**2+cy1**2.le.1.0d-24*xdist*zdist) then
+            write(logmess,'(a)') 'ERROR coordsys/define: the three'//
+     *         ' points are on one line, nothing changed'
+            call writloga('default',0,logmess,0,ierrw)
+            ierr1=1
+            goto 9999
+         endif
 C
 C        ---------------------------------------------------------------
 C        DETERMINE THE UNIT VECTOR ALONG THE NEW X-Z PLANE

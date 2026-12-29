@@ -13,6 +13,9 @@ This command is seldom used but included here for backward compatibility.
 A more typical set of commands for removing points is the combination of [**`PSET`**](PSET.md) with [**`RMPOINT`**](RMPOINT.md)/pset,get,pname.
 
 
+Points on the faces of the volume are removed too, within 1e-10 of the size of the mesh. (Until December 2026 points on the faces of an **`xyz`** box were not removed.)
+
+
 Note that the points that are removed become dudded out (point **itp** set to 21) and are not removed from the mesh object data arrays.
 
 

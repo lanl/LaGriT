@@ -45,6 +45,11 @@ C
 C        ---------------------------------------------------------------
 C           TRANSFORM POINTS AND VELOCITIES TO NORMAL COORD. SYSTEM
 C
+C           (all of them, the new ones too: until Dec 2026 npoints was
+C           the number before the brick was made)
+C
+      call cmo_get_name(cmo,ierror)
+      call cmo_get_intinfo('nnodes',cmo,npoints,ilen,ityp,ierror)
       if (normflgc .gt. 0) call chgnorm(1,npoints,1)
 C
 C

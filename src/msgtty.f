@@ -1226,6 +1226,9 @@ C
             call cmo_get_info('ipointj',cmo,
      *                      ipointj,lencmo,itpcmo,icscode)
             if (icscode .ne. 0) call x3d_error(isubname,'get_info_i')
+C           all vertices, the new ones too (ipointj can be old)
+            call cmo_get_info('nnodes',cmo,
+     *                      ipointj,lencmo,itpcmo,icscode)
             if (normflgc .gt. 0) call chgnorm(1,ipointj,1)
 C
 C
@@ -1263,6 +1266,9 @@ C
             call cmo_get_info('ipointj',cmo,
      *                      ipointj,lencmo,itpcmo,icscode)
             if (icscode .ne. 0) call x3d_error(isubname,'get_info_i')
+C           all vertices, the new ones too (ipointj can be old)
+            call cmo_get_info('nnodes',cmo,
+     *                      ipointj,lencmo,itpcmo,icscode)
             if (normflgc .gt. 0) call chgnorm(1,ipointj,1)
 C
 C

@@ -198,7 +198,8 @@ C
 C
 C....       Delete the attribute from the list of attributes.
 C
-            do i=iatt,natts
+C           (the last one has none after it)
+            do i=iatt,natts-1
               do j=1,number_of_params_per_att
                  cmo_attlist(number_of_params_per_att*(i-1)+j)=
      *             cmo_attlist(number_of_params_per_att*(i)+j)
@@ -210,7 +211,7 @@ C
      *       ipcmo_attparam_rdefault,len,ierror)
             call mmfindbk ('cmo_attparam_cdefault',cmo_name,
      *        ipcmo_attparam_cdefault,len,ierror)
-            do i=iatt,natts
+            do i=iatt,natts-1
               cmo_attparam_idefault(i)=cmo_attparam_idefault(i+1)
               cmo_attparam_rdefault(i)=cmo_attparam_rdefault(i+1)
               cmo_attparam_cdefault(i)=cmo_attparam_cdefault(i+1)

@@ -1,0 +1,26 @@
+######################################################################
+# tr04_trans_flat.lgi
+#
+# trans / center of a flat mesh, z = 3 everywhere: the plane goes to 0 too
+# (until Dec 2026 it stayed at 3; zero did move it).
+# a: center     b: center in x and y only: z stays     c: zero
+######################################################################
+cmo / create / mo0 / / / quad
+createpts / xyz / 5,5,1 / 1. 1. 3. / 2. 2. 3. / 1 1 1
+dump / avs / tr04_0.inp / mo0 / 1 0 1 0
+# a
+cmo / copy / mo / mo0
+cmo / select / mo
+trans / 1,0,0 / center
+dump / avs / tr04_a.inp / mo / 1 0 1 0
+# b
+cmo / copy / mo / mo0
+cmo / select / mo
+trans / 1,0,0 / center / 1,1,0
+dump / avs / tr04_b.inp / mo / 1 0 1 0
+# c
+cmo / copy / mo / mo0
+cmo / select / mo
+trans / 1,0,0 / zero
+dump / avs / tr04_c.inp / mo / 1 0 1 0
+finish

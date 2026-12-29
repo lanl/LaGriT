@@ -1,0 +1,75 @@
+######################################################################
+# tr06_scale.lgi
+#
+# scale: relative multiplies, absolute adds, radius moves to a radius.
+# rtz: r, theta, z   rtp: r, theta (from +z), phi (in the xy plane).
+# Angles that absolute adds are in degrees (until Dec 2026: radians: e, i).
+# a, b: relative xyz, without and with a center   c: absolute xyz
+# d, e, f: rtz relative, absolute, radius
+# g, h: rtp relative (r; all three)   i, j: rtp absolute, radius
+# k, l: unknown option, unknown geometry: ERROR, nothing changes
+######################################################################
+cmo / create / mo0 / / / hex
+createpts / xyz / 5,5,5 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+dump / avs / tr06_0.inp / mo0 / 1 0 1 0
+# a
+cmo / copy / mo / mo0
+cmo / select / mo
+scale / 1,0,0 / relative / xyz / 2. 3. .5
+dump / avs / tr06_a.inp / mo / 1 0 1 0
+# b
+cmo / copy / mo / mo0
+cmo / select / mo
+scale / 1,0,0 / relative / xyz / 2. 3. .5 / 1. 1. 1.
+dump / avs / tr06_b.inp / mo / 1 0 1 0
+# c
+cmo / copy / mo / mo0
+cmo / select / mo
+scale / 1,0,0 / absolute / xyz / 1. 2. -3.
+dump / avs / tr06_c.inp / mo / 1 0 1 0
+# d
+cmo / copy / mo / mo0
+cmo / select / mo
+scale / 1,0,0 / relative / rtz / 2. .5 3. / -1. -1. 0.
+dump / avs / tr06_d.inp / mo / 1 0 1 0
+# e
+cmo / copy / mo / mo0
+cmo / select / mo
+scale / 1,0,0 / absolute / rtz / 1. 30. 2. / -1. -1. 0.
+dump / avs / tr06_e.inp / mo / 1 0 1 0
+# f
+cmo / copy / mo / mo0
+cmo / select / mo
+scale / 1,0,0 / radius / rtz / 4. 0. 0. / -1. -1. 0.
+dump / avs / tr06_f.inp / mo / 1 0 1 0
+# g
+cmo / copy / mo / mo0
+cmo / select / mo
+scale / 1,0,0 / relative / rtp / 2. 1. 1. / .3 .3 .3
+dump / avs / tr06_g.inp / mo / 1 0 1 0
+# h
+cmo / copy / mo / mo0
+cmo / select / mo
+scale / 1,0,0 / relative / rtp / 2. .5 .25 / -1. -1. -1.
+dump / avs / tr06_h.inp / mo / 1 0 1 0
+# i
+cmo / copy / mo / mo0
+cmo / select / mo
+scale / 1,0,0 / absolute / rtp / 1. 10. 20. / -1. -1. -1.
+dump / avs / tr06_i.inp / mo / 1 0 1 0
+# j
+cmo / copy / mo / mo0
+cmo / select / mo
+scale / 1,0,0 / radius / rtp / 4. 0. 0. / -1. -1. -1.
+dump / avs / tr06_j.inp / mo / 1 0 1 0
+# k
+cmo / copy / mo / mo0
+cmo / select / mo
+scale / 1,0,0 / wrong / xyz / 1. 1. 1.
+dump / avs / tr06_k.inp / mo / 1 0 1 0
+# l
+cmo / copy / mo / mo0
+cmo / select / mo
+scale / 1,0,0 / relative / wrong / 1. 1. 1.
+dump / avs / tr06_l.inp / mo / 1 0 1 0
+finish

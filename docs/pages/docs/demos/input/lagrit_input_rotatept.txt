@@ -9,7 +9,7 @@ zq/xic/pset,get,rays
 rotatept/pset,get,rays/nocopy/0.,0.,0./0./30.
 dump/ gmv / output2.gmv /abc
 *
-* rotation "away from" z-axis
+* rotation by theta about the y-axis
 rotatept/pset,get,rays/nocopy/0.,0.,0./15./00.
 dump/ gmv / output3.gmv /abc
 zq/xic/1,0,0
