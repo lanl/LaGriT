@@ -6,6 +6,7 @@ DECKS    for each case its commands. "condition" lines go to LaGriT as they
 """
 import math
 import os
+import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -141,7 +142,47 @@ def turn2(p):
             UTM[2])
 
 
+# a wedge whose edge runs obliquely over the grid, on unit 1; on it a sheet,
+# unit 3, that is too thin everywhere; for x + y > 6 a sheet of nearly no
+# thickness between them, unit 4 (elsewhere that is unit 2 as well)
+SHEET, HAIR = 0.15, 0.00003
+
+
+def oblique(x, y):
+    """the thickness of the wedge (unit 2)"""
+    return 0.1 + 0.07 * x + 0.045 * y
+
+
+def sheets(move=None):
+    """these units, each cell 24 tets"""
+    g = C.lines(0, 8, 16)
+    X, T, U = C.layers24(
+        g, g, (flat(0), flat(1), lambda x, y: 1 + oblique(x, y),
+               lambda x, y: 1 + oblique(x, y) + HAIR,
+               lambda x, y: 1 + oblique(x, y) + HAIR + SHEET),
+        (1, 2, lambda x, y: 4 if x + y > 6 else 2, 3))
+    return [move(p) for p in X] if move else X, T, U
+
+
+def wedge4():
+    """the section through the wedge, each cell four triangles"""
+    return C.layers2(XS, (flat(0), flat(1), lambda x, y: 1 + 0.1 * x,
+                          flat(3)), (1, 2, 3), middle=True)
+
+
+def last_digit(seed):
+    """The hills, the last digit of the coordinates one up, one down or as
+    it is: as another computer may give them."""
+    r = random.Random(seed)
+    X, T, U = hills()
+    return ([tuple(v * (1 + r.choice((-1, 0, 1)) * 2.3e-16) for v in p)
+             for p in X], T, U)
+
+
 MODELS = {
+    'sheets': sheets,
+    'turned': lambda: sheets(C.turn(35, 50, UTM)),
+    'wedge4': wedge4,
     'waves': lambda: C.layers(
         C.lines(0, 200, 80), C.lines(0, WAVE_WIDTH, 4),
         [wave(k) for k in range(5)], (1, 2, 3, 4)),
@@ -152,6 +193,9 @@ MODELS = {
     'down2': down2,
     'carried': carried,
     'hills': hills,
+    'last1': lambda: last_digit(1),
+    'last2': lambda: last_digit(2),
+    'last3': lambda: last_digit(3),
     'wedge': wedge,
     'even': lambda: C.layers(XS, YS, (flat(0), flat(1), flat(1.2), flat(3)),
                              (1, 2, 3)),
@@ -327,6 +371,12 @@ def checked(name, model, t_min):
 
 
 DECKS = {
+    'co21_sheets': one('co21', 'sheets') + checked('b', 'out', T_MIN) +
+    again('co21', 'sheets', ' / prefer, 1', 'p1') +
+    checked('c', 'p1', T_MIN) + one('co21', 'turned', name='far') +
+    checked('d', 'far', T_MIN),
+    'co22_2d_middle': one('co22', 'wedge4') +
+    again('co22', 'wedge4', ' / prefer, 1', 'p1'),
     'co18_waves': [READ % ('waves', 'waves')] +
     checked('a', 'waves', 5) + again('co18', 'waves', '', 'out', 5) +
     checked('b', 'out', 5),
@@ -381,7 +431,10 @@ DECKS = {
     'co14_carried': one('co14', 'carried', ' / prefer, 1'),
     'co15_hills': one('co15', 'hills') +
     again('co15', 'hills', ' / prefer, 5, 2', 'pre', 0.31) +
-    again('co15', 'hills', '', 'thick', 0.5),
+    again('co15', 'hills', '', 'thick', 0.5) + [
+        q for n in (1, 2, 3)
+        for q in one('co15', 'last%d' % n, name='out%d' % n) +
+        again('co15', 'last%d' % n, '', 'thick%d' % n, 0.5)],
     'co16_manual': EXAMPLE.strip().split('\n'),
     'co17_pinch_out': SHEETS + pinched('zero', '0.') +
     pinched('step', '0.265') + [

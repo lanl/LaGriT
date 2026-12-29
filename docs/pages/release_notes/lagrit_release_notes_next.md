@@ -774,8 +774,10 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-11-29 | | GitHub checks: the Linux jobs drop the runner's packages.microsoft.com apt source before apt-get update (it failed a job with 403 on Nov 26) |
 | 2026-11-26 | | icharlnf, icharln: no read past the end of a word that fills its length (valgrind) |
 | 2026-11-24 | | exclude: refused when the excluded materials do not surround the model (exclude_force); pieces of the faces shared with them, each closed |
-| 2026-12-29 | | createpts / conforming_voronoi, a new command: vertices whose Voronoi cells follow the surfaces of a model, 3D and 2D; suite test_conforming_voronoi |
-| 2026-12-29 | | condition / thin_units: models in 2D (triangles); pinch-outs above or below a thick unit that has one flat and one sloping side were missed; suite cases co18 to co20 |
+| 2026-12-29 | #420 | createpts / conforming_voronoi, a new command: vertices whose Voronoi cells follow the surfaces of a model, 3D and 2D; suite test_conforming_voronoi |
+| 2026-12-29 | | condition / thin_units: thin sheets were left, or the wall of a cut was folded, where a cut goes on through a thin unit whose mesh has vertices in the middle of its walls (hextotet / 24); compute / plc_check reported them. Suite cases co21, co22 |
+| 2026-12-29 | | dump / fehm, file _multi_mat.zone: time and memory grow with the size of the mesh, not with its square; the second numbers are sorted too; room for more than 9,999,999 vertices |
+| 2026-12-29 | #420 | condition / thin_units: models in 2D (triangles); pinch-outs above or below a thick unit that has one flat and one sloping side were missed; suite cases co18 to co20 |
 | 2026-12-28 | #414 | condition / thin_units, a new command: nothing in a tet mesh thinner than t_min; suite test_condition |
 | 2026-12-28 | | docs: COMPUTE, links to every command and back to the top, a heading and a line between them |
 | 2026-12-28 | #413 | compute / plc_check / t_min, thin: places thinner, closer or shorter than a distance; suite cases pc13, pc14 |

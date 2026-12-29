@@ -26,6 +26,10 @@
 !
 ! No direction, layer or box is assumed, but step 2 needs vertices that
 ! face each other: stacked layers (hextotet / 24 of a stack) have them.
+! Turned by any angle, a model gives the same tets. A vertex that faces
+! none, inside a unit or in the middle of one of its walls, does not take
+! part: it gets the thickness of its place between the surfaces (settle),
+! so that the wall of a cut is straight from one surface to the other.
 !
 ! A model in 2D is a strip of tets between two copies of its triangles,
 ! 2 x t_min wide (strip below): so 8 t_min**3 is 4 t_min**2 of it, a square
@@ -77,11 +81,6 @@ module thin_units_lg
    ! whole rows of vertices would become one group, and its mean is too
    ! thick for the thin ones.)
    real*8, parameter :: alike_t = 0.1d0
-   ! a vertex inside the unit joins the nearest one on its boundary only
-   ! if the thickness is the same to this share: in the middle of a face
-   ! between two columns of a layer (hextotet / 24) it is another one, and
-   ! to take a neighbor's would bend the cut
-   real*8, parameter :: alike_in = 0.02d0
    ! a stack goes on through a unit that is under this x the cut
    ! thickness there. Well past the cut, or the carried cuts go wrong
    real*8, parameter :: link = 9.0d0
@@ -94,6 +93,10 @@ module thin_units_lg
    ! two lengths, areas or volumes that differ by less than this share
    ! are the same: a tie does not hang on the last digit
    real*8, parameter :: same = 1.0d-9
+
+   ! the same for a vertex inside a unit. It must not move: the wall
+   ! would bend there, in a thin unit into flat ledges
+   real*8, parameter :: snap_in = 1.0d-3
 
    ! no value: the vertex is not in that unit
    real*8, parameter :: none = -1.0d0
@@ -136,12 +139,26 @@ contains
       integer, allocatable :: on(:, :), by(:)
       real*8, allocatable :: on_s(:)
       integer :: nv0
+      ! a vertex v inside a unit lies between the two facets with the
+      ! vertices iv(1:3, v) and iv(4:6, v): its place, as shares iw(:, v)
+      ! of these six. inside(v): so is v, or it lies on an edge to one
+      integer, allocatable :: iv(:, :)
+      real*8, allocatable :: iw(:, :)
+      logical, allocatable :: inside(:)
+      ! v has its place from unit placed(v), 0: none, which is place_t(v)
+      ! thick there; v faces another vertex, in some unit
+      integer, allocatable :: placed(:)
+      real*8, allocatable :: place_t(:)
+      logical, allocatable :: paired(:)
       ! the tets at each vertex: slot 4 (i - 1) + a is vertex a of tet
       ! i; thead(v) is v's first slot, tnext the next one
       integer, allocatable :: thead(:), tnext(:)
       ! the vertices that move with v: those with its number in cls
       ! (cls(v), and the list of each class: chead, cnext)
       integer, allocatable :: cls(:), chead(:), cnext(:)
+      ! still(q): unit c is cut already at the vertices of class q, and
+      ! the cuts through the other units must end there
+      logical, allocatable :: still(:)
       real*8 :: hc, far
       integer :: u, i, ierr
       logical, allocatable :: cut_it(:)
@@ -160,6 +177,14 @@ contains
       ! 1. the thickness, and who faces whom
       nf = m%nu
       allocate (f(m%nv, 2*m%nu), xc(3, m%nv), dhead(m%nv), lk(3, 1024))
+      allocate (iv(6, m%nv), iw(6, m%nv), inside(m%nv), &
+                paired(m%nv), placed(m%nv), place_t(m%nv))
+      inside = .false.
+      paired = .false.
+      placed = 0
+      place_t = far
+      iv = 0
+      iw = 0.0d0
       f = none
       dhead = 0
       nl = 0
@@ -175,6 +200,12 @@ contains
          call thickness(u)
          call pair_up(u)
          call tree_free(tree)
+      end do
+      ! in the middle of a wall, and facing no vertex in any unit: also
+      ! only a place
+      inside = inside .or. (placed > 0 .and. .not. paired)
+      do u = 1, m%nu
+         call settle(u)
       end do
       if (m%flat) then
          ! the front and the back of a strip stay the same
@@ -395,11 +426,21 @@ contains
          real*8 :: d, e, e2, no(3)
          integer :: v, q, k, j, a
          logical, allocatable :: rim(:)
+         real*8 :: d1, d2
+         integer :: k1, k2
          no = 0.0d0
          do v = 1, m%nv
+            if (dhead(v) == 0) cycle
+            k1 = 0
+            f(v, w) = far
             q = dhead(v)
             do while (q > 0)
                call look(xc(:, v), dn(:, q), faces, d, k)
+               ! (a tie, but for the last digit, changes nothing)
+               if (d < f(v, w)*(1.0d0 - same)) then
+                  f(v, w) = d
+                  k1 = 0
+               end if
                ! A vertex on a wall sees only sideways with its own
                ! normal. So also: to the nearest facet of another
                ! direction, plus from there to the one that faces it (on
@@ -407,12 +448,26 @@ contains
                call look(xc(:, v), dn(:, q), 0.5d0, e, k)
                if (k > 0) then
                   call look(xc(:, v), gn(:, k), faces, e2, j)
-                  d = min(d, e + e2)
+                  if (e + e2 < f(v, w)*(1.0d0 - same)) then
+                     f(v, w) = e + e2
+                     k1 = 0
+                     if (min(e, e2) > 1.0d-6*tmin) then
+                        k1 = k
+                        k2 = j
+                        d1 = e
+                        d2 = e2
+                     end if
+                  end if
                end if
-               if (f(v, w) >= 0.0d0) d = min(d, f(v, w))
-               f(v, w) = d
                q = dnext(q)
             end do
+            ! in the middle of a wall: its place (if it is in two units,
+            ! that in the thinner one)
+            if (k1 == 0) cycle
+            if (f(v, w) >= place_t(v)*(1.0d0 - same)) cycle
+            call set_place(v, k1, d1, k2, d2)
+            placed(v) = w
+            place_t(v) = f(v, w)
          end do
          ! a vertex inside the unit: to the nearest facet, plus from
          ! there to the one that faces it. (rim: on a facet, also of no
@@ -443,21 +498,64 @@ contains
                end if
                call look(xc(:, v), no, 2.0d0, e, j)
                d = far
-               if (j > 0) call look(xc(:, v), gn(:, j), faces, d, q)
+               if (j == 0) then
+                  f(v, w) = far
+                  cycle
+               end if
+               call look(xc(:, v), gn(:, j), faces, d, q)
                f(v, w) = min(e + d, far)
+               inside(v) = .true.
+               placed(v) = w
+               call set_place(v, j, e, q, d)
             end do
          end do
       end subroutine thickness
 
+      ! The place of vertex v between facet k, at the distance d, and
+      ! facet k2, at d2 (k2 = 0: there is none): a mean of the nearest
+      ! points on the two, the nearer one counts more.
+      subroutine set_place(v, k, d, k2, d2)
+         integer, intent(in) :: v, k, k2
+         real*8, intent(in) :: d, d2
+         iv(1:3, v) = g(:, k)
+         iw(1:3, v) = shares(xc(:, v), k)
+         iv(4:6, v) = g(:, k)
+         iw(4:6, v) = 0.0d0
+         if (k2 == 0) return
+         iv(4:6, v) = g(:, k2)
+         iw(4:6, v) = shares(xc(:, v), k2)*d/(d + d2)
+         iw(1:3, v) = iw(1:3, v)*d2/(d + d2)
+      end subroutine set_place
+
+      ! The point of facet k nearest to p, as shares of its vertices.
+      function shares(p, k) result(s)
+         real*8, intent(in) :: p(3)
+         integer, intent(in) :: k
+         real*8 :: s(3), q(3), d2, x(3, 3)
+         integer :: a
+         external closest_pt_tri_lg
+         x = xc(:, g(:, k))
+         call closest_pt_tri_lg(p(1), p(2), p(3), x(1, 1), x(2, 1), &
+                                x(3, 1), x(1, 2), x(2, 2), x(3, 2), &
+                                x(1, 3), x(2, 3), x(3, 3), q(1), q(2), &
+                                q(3), d2)
+         do a = 1, 3
+            s(a) = norm2(cross(x(:, mod(a, 3) + 1) - q, &
+                               x(:, mod(a + 1, 3) + 1) - q))
+         end do
+         s = s/sum(s)
+      end function shares
+
       ! Give the vertices of unit w that face each other the same
       ! thickness, the mean, so that a cut passes both at the same place
-      ! and its wall is straight. A vertex inside the unit can join the
-      ! nearest one on its boundary. The pairs across a part that is not
-      ! too thick go into lk, for the stacks; the groups too, for when w
-      ! itself is cut.
+      ! and its wall is straight. The pairs across a part that is not too
+      ! thick go into lk, for the stacks; the groups too, for when w
+      ! itself is cut. A vertex inside the unit is in no pair: it gets the
+      ! thickness of its place (settle).
       subroutine pair_up(w)
          integer, intent(in) :: w
-         integer, allocatable :: pa(:), first(:), n(:), near(:), todo(:)
+         integer, allocatable :: pa(:), first(:), n(:), near(:), &
+                                 todo(:), mate(:)
          real*8, allocatable :: sm(:), d(:)
          logical, allocatable :: joined(:), taken(:)
          integer :: v, q, r, i
@@ -466,6 +564,7 @@ contains
          d = 0.0d0
          do v = 1, m%nv
             if (f(v, w) < 0.0d0 .or. f(v, w) >= far) cycle
+            if (inside(v)) cycle
             call across(v, reach*f(v, w)*(1.0d0 + same), near(v))
             ! (rounded, so that their order does not hang on the last digit)
             if (near(v) > 0) d(v) = dble(nint( &
@@ -478,6 +577,7 @@ contains
          ! it has; taken: another one has joined it)
          joined = .false.
          taken = .false.
+         mate = [(0, v=1, m%nv)]
          pa = [(v, v=1, m%nv)]
          todo = pack(pa, near > 0)
          call sort_by(d, todo)
@@ -485,14 +585,15 @@ contains
             v = todo(i)
             q = near(v)
             if (near(q) /= v) then
-               if (abs(f(v, w) - f(q, w)) > max(f(v, w), f(q, w))* &
-                   merge(alike_t, alike_in, dhead(v) > 0)) cycle
-               ! (nothing joins a vertex inside the unit)
-               if (dhead(v) > 0 .and. (joined(q) .or. taken(v))) cycle
+               if (abs(f(v, w) - f(q, w)) > &
+                   alike_t*max(f(v, w), f(q, w))) cycle
+               if (joined(q) .or. taken(v)) cycle
                joined(v) = .true.
                taken(q) = .true.
             end if
             pa(root(pa, v)) = root(pa, q)
+            mate(v) = q
+            if (mate(q) == 0) mate(q) = v
             if (f(v, w) < link*hc) call add_link(v, q, 0_8)
          end do
          allocate (first(m%nv), n(m%nv), sm(m%nv))
@@ -509,9 +610,86 @@ contains
          do v = 1, m%nv
             if (f(v, w) < 0.0d0) cycle
             r = root(pa, v)
-            if (n(r) > 1) f(v, w) = sm(r)/dble(n(r))
+            if (n(r) == 1) cycle
+            f(v, w) = sm(r)/dble(n(r))
+            paired(v) = .true.
+         end do
+         do v = 1, m%nv
+            if (placed(v) == w) call on_a_line(v, mate)
          end do
       end subroutine pair_up
+
+      ! The place of vertex v inside a unit, better than nearest points:
+      ! where the line through v goes through the two surfaces, along the
+      ! nearest pair (mate) of vertices that face each other. On layers
+      ! that slope or get thinner the nearest points are off to the side.
+      subroutine on_a_line(v, mate)
+         integer, intent(in) :: v, mate(:)
+         real*8 :: t(3), no(3), p(3), s, d(2), sh(3, 2), e
+         integer :: a, r, i, k, fv(3, 2), round
+         r = 0
+         do a = 1, 6
+            if (mate(iv(a, v)) == 0) cycle
+            if (r > 0) then
+               if (iw(a, v) <= iw(r, v)*(1.0d0 + same)) cycle
+            end if
+            r = a
+         end do
+         if (r == 0) return
+         r = iv(r, v)
+         t = xc(:, mate(r)) - xc(:, r)
+         t = t/norm2(t)
+         do i = 1, 2
+            ! the facet, its normal; where the line meets its plane; the
+            ! facet nearest to there; again
+            fv(:, i) = iv(3*i - 2:3*i, v)
+            do round = 1, 4
+               no = cross(xc(:, fv(2, i)) - xc(:, fv(1, i)), &
+                          xc(:, fv(3, i)) - xc(:, fv(1, i)))
+               no = no/norm2(no)
+               e = dot_product(t, no)
+               if (abs(e) < 0.3d0) return
+               s = dot_product(xc(:, fv(1, i)) - xc(:, v), no)/e
+               ! (from a little inside: look wants that)
+               p = xc(:, v) + 0.99d0*s*t
+               call look(p, -no, faces, e, k)
+               if (k == 0) return
+               if (all(g(:, k) == fv(:, i))) exit
+               fv(:, i) = g(:, k)
+            end do
+            sh(:, i) = shares(xc(:, v) + s*t, k)
+            d(i) = s
+         end do
+         ! one on each side of v, and v on neither
+         if (minval(abs(d)) < 1.0d-6*tmin .or. d(1)*d(2) > 0.0d0) return
+         d = abs(d)/sum(abs(d))
+         iv(:, v) = [fv(:, 1), fv(:, 2)]
+         iw(:, v) = [sh(:, 1)*d(2), sh(:, 2)*d(1)]
+      end subroutine on_a_line
+
+      ! The vertices inside a unit get the thickness f(:, k) that belongs
+      ! to their place between the surfaces. So a wall is as straight
+      ! inside as at its ends.
+      subroutine settle(k)
+         integer, intent(in) :: k
+         integer :: v
+         do v = 1, m%nv
+            if (.not. inside(v)) cycle
+            if (v > nv0) then
+               if (min(f(on(1, v), k), f(on(2, v), k)) < 0.0d0) cycle
+               f(v, k) = f(on(1, v), k) + &
+                         on_s(v)*(f(on(2, v), k) - f(on(1, v), k))
+            else if (m%flat .and. v > nv0/2) then
+               ! the back of a strip is as the front
+               f(v, k) = f(v - nv0/2, k)
+            else if (k > m%nu .or. f(v, k) >= 0.0d0) then
+               ! (if all that count are in unit k)
+               if (any(iw(:, v) > 1.0d-9 .and. f(iv(:, v), k) < 0.0d0)) &
+                  cycle
+               f(v, k) = sum(iw(:, v)*max(f(iv(:, v), k), 0.0d0))
+            end if
+         end do
+      end subroutine settle
 
       subroutine add_link(a, b, w)
          integer, intent(in) :: a, b, w
@@ -622,12 +800,14 @@ contains
 
       ! Cut unit c where it is hc thick, and carry the cut through the
       ! thin units above and below it. A vertex of another unit gets c's
-      ! thickness on its own line through the stack (0: c is not there).
+      ! thickness on its own line through the stack (0: c is not there),
+      ! or, inside its unit, that of its place between the surfaces.
       subroutine cut_stack(c)
          integer, intent(in) :: c
          real*8, allocatable :: e(:)
          integer :: v, b, w
          call classes(c)
+         still = [(.false., v=1, m%nv)]
          call cut(c, c, 0_8, c)
          call classes(c)
          nf = nf + 1
@@ -637,10 +817,11 @@ contains
          do v = 1, m%nv
             if (f(v, c) >= 0.0d0) e(cls(v)) = min(e(cls(v)), f(v, c))
          end do
+         still = e < huge(1.0d0)
          do v = 1, m%nv
             if (f(v, c) >= 0.0d0) then
                f(v, b) = f(v, c)
-            else if (e(cls(v)) < huge(1.0d0)) then
+            else if (still(cls(v))) then
                f(v, b) = e(cls(v))
             else if (v > nv0) then
                f(v, b) = f(on(1, v), b) + &
@@ -649,6 +830,7 @@ contains
                f(v, b) = 0.0d0
             end if
          end do
+         ! (those inside a unit: see settle, called by cut)
          do w = 1, m%nu
             if (w /= c) call cut(w, b, w, c)
          end do
@@ -705,10 +887,46 @@ contains
       subroutine cut(w, k, only, c)
          integer, intent(in) :: w, k, only, c
          integer, allocatable :: ed(:, :)
-         integer :: q, a, b, n, i1, i2, pass
+         integer :: q, a, b, pass
          real*8 :: s
-         ! the edges it crosses, in the order of their vertices (the
-         ! result depends on the order, so it must be a fixed one)
+         ! a crossing too near a vertex: the thickness there becomes hc,
+         ! with that of the vertices that face it. (Never where the unit
+         ! is under tmin: that would leave a thin rim. The thicker end is
+         ! always good.) First along the surfaces, then inside
+         do pass = 1, 2
+            call crossed(w, k, only, ed)
+            do q = 1, size(ed, 2)
+               a = ed(1, q)
+               b = ed(2, q)
+               if ((inside(a) .or. inside(b)) .neqv. pass == 2) cycle
+               if (.not. crosses(a, b, k)) cycle
+               s = (hc - f(a, k))/(f(b, k) - f(a, k))
+               if (s < near_end(a, k, pass)) then
+                  call on_the_cut(a, k)
+               else if (s > 1.0d0 - near_end(b, k, pass)) then
+                  call on_the_cut(b, k)
+               end if
+            end do
+            if (pass == 1) call settle(k)
+         end do
+         ! (again: other edges can cross it now)
+         call crossed(w, k, only, ed)
+         do q = 1, size(ed, 2)
+            a = ed(1, q)
+            b = ed(2, q)
+            call split(a, b, (hc - f(a, k))/(f(b, k) - f(a, k)), c)
+            f(m%nv, k) = hc
+         end do
+      end subroutine cut
+
+      ! ed: the edges of unit w's tets that a cut crosses (see cut), in
+      ! the order of their vertices: the result depends on the order, so
+      ! it must be a fixed one.
+      subroutine crossed(w, k, only, ed)
+         integer, intent(in) :: w, k, only
+         integer, allocatable, intent(out) :: ed(:, :)
+         integer, allocatable :: all(:, :)
+         integer :: q, a, b, n, i1, i2, pass
          do pass = 0, 1
             n = 0
             do q = 1, m%nt
@@ -723,48 +941,45 @@ contains
                      b = max(m%tet(i1, q), m%tet(i2, q))
                      if (.not. crosses(a, b, k)) cycle
                      n = n + 1
-                     if (pass == 1) ed(:, n) = [a, b]
+                     if (pass == 1) all(:, n) = [a, b]
                   end do
                end do
             end do
-            if (pass == 0) allocate (ed(2, n))
+            if (pass == 0) allocate (all(2, n))
          end do
-         call sort_edges(ed, n)
-         ! a crossing too near a vertex: the thickness there becomes hc,
-         ! with that of the vertices that face it. (Never where the unit
-         ! is under tmin: that would leave a thin rim. The thicker end is
-         ! always good.)
-         do q = 1, n
-            a = ed(1, q)
-            b = ed(2, q)
-            if (.not. crosses(a, b, k)) cycle
-            s = (hc - f(a, k))/(f(b, k) - f(a, k))
-            if (s < snap .and. f(a, k) >= tmin) then
-               call on_the_cut(a, k)
-            else if (s > 1.0d0 - snap .and. f(b, k) >= tmin) then
-               call on_the_cut(b, k)
-            end if
-         end do
-         do q = 1, n
-            a = ed(1, q)
-            b = ed(2, q)
-            if (.not. crosses(a, b, k)) cycle
-            call split(a, b, (hc - f(a, k))/(f(b, k) - f(a, k)), c)
-            f(m%nv, k) = hc
-         end do
-      end subroutine cut
+         call sort_edges(all, n)
+         ed = all(:, 1:n)
+      end subroutine crossed
 
       logical function crosses(a, b, k)
          integer, intent(in) :: a, b, k
-         crosses = (f(a, k) - hc)*(f(b, k) - hc) < 0.0d0
+         ! (a vertex on the cut but for the last digit is on it)
+         crosses = max(f(a, k), f(b, k)) > hc*(1.0d0 + same) .and. &
+                   min(f(a, k), f(b, k)) < hc*(1.0d0 - same)
       end function crosses
 
-      ! Vertex v and those that move with it get the thickness hc.
+      ! A crossing nearer to vertex v than this share of the edge goes
+      ! through v. pass: see cut.
+      real*8 function near_end(v, k, pass)
+         integer, intent(in) :: v, k, pass
+         near_end = 0.0d0
+         if (inside(v)) then
+            near_end = snap_in
+         else if (pass == 1 .and. f(v, k) >= tmin) then
+            near_end = snap
+            if (v <= size(cls)) then
+               if (still(cls(v))) near_end = 0.0d0
+            end if
+         end if
+      end function near_end
+
+      ! Vertex v and those that move with it get the thickness hc. (One
+      ! inside a unit moves alone.)
       subroutine on_the_cut(v, k)
          integer, intent(in) :: v, k
          integer :: q
          f(v, k) = hc
-         if (v > size(cls)) return
+         if (inside(v) .or. v > size(cls)) return
          q = chead(cls(v))
          do while (q > 0)
             if (f(q, k) >= 0.0d0) f(q, k) = hc
@@ -787,6 +1002,7 @@ contains
          on(:, p) = [a, b]
          on_s(p) = s
          by(p) = c
+         inside(p) = inside(a) .or. inside(b)
          thead(p) = 0
          ! every thickness that both ends have
          f(p, :) = none
@@ -835,7 +1051,7 @@ contains
          integer, parameter :: around = 1000
          real*8, allocatable :: r2(:, :), r1(:)
          integer, allocatable :: i2(:, :), i1(:)
-         integer :: n, old
+         integer :: n, old, i
          old = size(by)
          if (m%nv + 1 > old) then
             n = old + old/2 + 1000
@@ -855,6 +1071,7 @@ contains
             allocate (i1(n))
             i1(1:m%nv) = by(1:m%nv)
             call move_alloc(i1, by)
+            inside = [inside(1:m%nv), (.false., i=m%nv + 1, n)]
             allocate (i1(n))
             i1(1:m%nv) = thead(1:m%nv)
             call move_alloc(i1, thead)
@@ -920,7 +1137,10 @@ contains
          allocate (under(npt))
          under = 0.0d0
          do i = 1, m%nt
-            if (tk(i) < tmin) under(lab(i)) = under(lab(i)) + m%vol(i)
+            ! the volume that is too thin, or what it misses to tmin if
+            ! that is more: a sheet of no thickness has no volume either
+            if (tk(i) < tmin) under(lab(i)) = under(lab(i)) + m%vol(i)* &
+                              max(1.0d0, tmin/max(tk(i), 1.0d-9*tmin) - 1.0d0)
          end do
          id = lab
          pa = [(i, i=1, m%nt)]

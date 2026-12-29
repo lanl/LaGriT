@@ -31,7 +31,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'cv_dual_tools'))
 import condlib as C  # noqa: E402
 from make_condition import (  # noqa: E402
-    DECKS, ERRORS, MODELS, T_MIN, UTM, WAVE_WIDTH, wave)
+    DECKS, ERRORS, MODELS, T_MIN, UTM, WAVE_WIDTH, oblique, wave)
 from pagekit import read_cases, write_case_page  # noqa: E402
 from svgdraw import Svg  # noqa: E402
 
@@ -378,18 +378,18 @@ def co14(j):
             0.4 * (8 - x), 4: 38.4})
 
 
-# from the prototype of the command, a separate program in Python (numpy):
-# vertices, tets, each unit's volume
+# too much to do by hand: what the command gave on Dec 29, 2026 (LaGriT on
+# Linux). Vertices, tets, each unit's volume
 HILLS = {
-    'out': (3605, 17190,
-            {1: 94.5, 2: 37.07492345, 3: 66.12739791,
-             5: 9.371827913, 6: 11.55788319, 8: 137.3703597}),
-    'pre': (3684, 17660,
+    'out': (3584, 17063,
+            {1: 94.5, 2: 37.07492345, 3: 66.09742929,
+             5: 9.401796541, 6: 11.54661457, 8: 137.3816283}),
+    'pre': (3625, 17312,
             {1: 100.4220109, 2: 35.40357981, 3: 63.72635822,
-             5: 8.851580524, 6: 6.352183541, 8: 141.2466792}),
-    'thick': (4309, 20840,
-              {1: 109.3612089, 2: 28.32218053, 3: 36.2607708,
-               8: 182.0582319})}
+             5: 8.905893817, 6: 6.534130115, 8: 141.0104193}),
+    'thick': (4115, 19846,
+              {1: 109.9362558, 2: 25.88933485, 3: 36.8764075,
+               8: 183.300394})}
 
 
 def co15(j):
@@ -403,12 +403,20 @@ def co15(j):
         v = C.volumes(X, T, U)
         for u in sorted(vol):
             j.ck('%s: volume of unit %d' % (name, u),
-                 '%.9g, prototype %.9g' % (v.get(u, 0.0), vol[u]),
+                 '%.9g, was %.9g' % (v.get(u, 0.0), vol[u]),
                  close(v.get(u, 0.0), vol[u], 1e-8))
         j.ck(name + ': smallest tet', '%.1e' % min(C.volume(X, t) for t in T),
              all(C.volume(X, t) > 0 for t in T))
         j.ck(name + ': tets on a face', 'at most 2',
              max(map(len, C.faces(T).values())) == 2)
+    # the last digit of the coordinates must not decide anything
+    for like, name in (('out', 'out'), ('thick', 'thick')):
+        got = [C.read_avs(os.path.join(j.work, 'co15_%s%d.inp' % (name, n)))
+               for n in (1, 2, 3)]
+        got = [(len(q[0]), len(q[1])) for q in got]
+        j.ck(like + ', last digits changed, three times: vertices, tets',
+             '; '.join('%d, %d' % q for q in got),
+             all(q == HILLS[like][:2] for q in got))
 
 
 def co16(j):
@@ -580,6 +588,72 @@ def co20(j):
          m and m.group(1) == '2')
 
 
+def co21(j):
+    """Nothing thin may be left on vertical lines, all over the model."""
+    j.ck('plc_check', 'Fit to mesh, three times',
+         j.text.count('\n  Fit to mesh') == 3 and
+         'NOT fit' not in j.text)
+    X0, T0, U0 = MODELS['sheets']()
+    v0 = C.volumes(X0, T0, U0)
+    # thickness and vertical height of the wedge: the mean of what its two
+    # sides see
+    up = 1 / math.sqrt(1 + 0.07 ** 2 + 0.045 ** 2)
+    edge = 1.6 * T_MIN / ((1 + up) / 2)
+    for name in ('out', 'p1'):
+        X, T, U, _ = C.read_avs(os.path.join(j.work, 'co21_%s.inp' % name))
+        j.shown.append((name, (X0, T0, U0), (X, T, U)))
+        v = C.volumes(X, T, U)
+        j.ck(name + ': units left', sorted(v), sorted(v) == [1, 2])
+        j.ck(name + ': total volume', '%.9g' % sum(v.values()),
+             close(sum(v.values()), sum(v0.values())))
+        cell = {}
+        for i, t in enumerate(T):
+            c = [sum(X[a][k] for a in t) / 4 for k in (0, 1)]
+            cell.setdefault((int(2 * c[0]), int(2 * c[1])), []).append(i)
+        wrong, thin, n = [], 1e30, 0
+        for a in range(16):
+            for b in range(16):
+                for x, y in ((a / 2 + 0.11, b / 2 + 0.07),
+                             (a / 2 + 0.29, b / 2 + 0.41)):
+                    line = C.on_line(X, T, U, cell[a, b], x, y)
+                    units = [p[0] for p in line]
+                    n += 1
+                    thin = min([thin] + [p[2] - p[1] for p in line])
+                    # by hand, but for lines so near the cut that it may go
+                    # through a vertex beside it (0.3 of an edge)
+                    gap = oblique(x, y) - edge
+                    if abs(gap) < 0.3 * 0.5 * (0.07 + 0.045):
+                        ok = units in ([1], [1, 2])
+                    else:
+                        ok = units == ([1, 2] if gap > 0 else [1])
+                    if not ok:
+                        wrong.append((x, y, units))
+        j.ck('%s: units on %d vertical lines' % (name, n),
+             'as by hand' if not wrong else '%d wrong, as %s' % (
+                 len(wrong), wrong[0]), not wrong)
+        j.ck(name + ': the thinnest there', '%.4g, t_min %g' % (thin, T_MIN),
+             thin >= T_MIN)
+        if name == 'out':
+            here = len(X), len(T), v
+    # the model turned by 35 and 50 degrees, at UTM coordinates
+    X, T, U, _ = C.read_avs(os.path.join(j.work, 'co21_far.inp'))
+    v = C.volumes(X, T, U)
+    j.ck('turned: vertices, tets', '%d, %d' % (len(X), len(T)),
+         (len(X), len(T)) == here[:2])
+    j.ck('turned: volumes', ', '.join('%.9g' % v[u] for u in sorted(v)),
+         sorted(v) == [1, 2] and
+         all(close(v[u], here[2][u], 1e-7) for u in v))
+
+
+def co22(j):
+    """The wedge as a section, cells of four triangles: the same wall."""
+    x = wall(0.1)
+    for name, to in (('out', 3), ('p1', 1)):
+        j.mesh('wedge4', name, [at_x(x)],
+               {u: q / 2 for u, q in wedge_volumes(x, to).items()},
+               part=name + ': ')
+
+
 def co13(j):
     """replace, and the units' numbers"""
     x = wall(0.1)
@@ -594,7 +668,8 @@ CASES = {'co01': co01, 'co02': co02, 'co03': co03, 'co04': co04,
          'co05': co05, 'co06': co06, 'co07': co07, 'co08': co08,
          'co09': co09, 'co10': co10, 'co11': co11, 'co12': co12,
          'co13': co13, 'co14': co14, 'co15': co15, 'co16': co16,
-         'co17': co17, 'co18': co18, 'co19': co19, 'co20': co20}
+         'co17': co17, 'co18': co18, 'co19': co19, 'co20': co20,
+         'co21': co21, 'co22': co22}
 
 
 # ---- the pictures
