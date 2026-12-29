@@ -303,6 +303,48 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
   New suite test_attributes: 10 decks.
 
+- **addmesh**. Input files that use `add`, `match` or `append` can give
+  other results than before.
+
+  **add refines as the manual says.** One edge was refined in each pass, and
+  without `refine_factor` it could go on forever: a distance was declared as
+  an integer (since V3.006, 2012). Now all edges of the tets on the border of
+  mesh2 are refined, so meshes get larger, and the default stops at a ratio
+  of 5 or when a pass brings no progress. `polygon.inp` had the coordinates
+  0 0 0 for all vertices, for the same reason.
+
+  **match keeps the shape of mesh2.** It moves, turns and scales it as a rigid
+  body; it was right only for a move or a turn about the z axis. mesh2 itself
+  is no longer moved. 18 whole numbers are now read as coordinates.
+
+  **append** adds the larger of the largest `imt` and the largest `itetclr` of
+  mesh1 to those of mesh2, so that no material number is used twice; it was
+  the largest `imt`.
+
+  *Meshes that were lost or wrong:* `merge / a / a / b` lost `a` when it had
+  vertices and no cells, and so did `merge / a / a / a`; an empty mesh1 gave no
+  mesh3; with mesh3 existing and mesh2 not, mesh3 was mesh1 twice, now it is
+  mesh3 + mesh1; attributes with more than one value for each vertex or cell
+  were copied only in part; an existing mesh3 kept its psets and eltsets, with
+  the wrong members. A second `delete` in one run stopped LaGriT.
+
+  *Options that did not work:* `excavate / connect` did nothing, and
+  `excavate / bfs` removed nothing; `pyramid` gave its pyramids the `itetclr` 0
+  and could give the new vertices a wrong `imt`; `amr` set `itetkid` to the last
+  child, not the first; `reflect` took the current mesh, not the one named,
+  deleted it, and stopped LaGriT on anything but tets.
+
+  mesh1 and mesh2 are no longer changed: `add`, `delete` and `pyramid` changed
+  the point types of mesh2, `excavate` added attributes to it. No internal
+  mesh objects are left behind (`cmod`, `-dual_mo-`, one with the name of the
+  pset). mesh3 is always the current mesh object afterwards. Input that can
+  not be used now gives an ERROR, before anything is made or changed.
+
+  The manual page [ADDMESH](../docs/commands/ADDMESH.md) has the rules for
+  names, sets and attributes, `reflect`, and figures. The demo
+  [addmesh / amr](../docs/demos/description2_amr.md) is new, with an input
+  file that needs no other files. New suite test_addmesh.
+
 - **pset, eltset, rmpoint**. Input files that relied on the old behavior
   can give other results: check those that use a set name again, or `not`
   with one set.
@@ -761,6 +803,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-26 | | refine: 18 bugs (wrong or overlapping cells, psets with edge and face, itp1, crashes on triangles), aspect / lambda / cel on triangles, a "did nothing" message; suite test_refine |
 | 2026-12-28 | | hextotet / 5: 1,000,000 hexes in 6 s (before, not done after 9 minutes); tets match in separate pieces and for any vertex numbering |
 | 2026-12-28 | | math: mixed integers and reals, floor and ceiling, one-value attributes, integrate; addatt minnode and maxnode; interpolate: an ERROR for an unknown option; new suite test_attributes |
+| 2026-12-29 | | addmesh: add refines, match keeps the shape, append never uses a material number twice, excavate connect, reflect and 11 more fixes; new suite test_addmesh |
 | 2026-12-29 | | pset, eltset, rmpoint: a name used again starts empty, not no longer changes other sets, 64 eltsets, 12 more fixes; new suite test_sets |
 | 2026-12-29 | | rotatept: a true rotation; rotateln, trans original and center, scale absolute (degrees), coordsys with brick and quadxy, rm on faces: fixed; new suite test_transform |
 | 2026-12-29 | | manual: format of tables, broken links and pictures, stray markup; no code |

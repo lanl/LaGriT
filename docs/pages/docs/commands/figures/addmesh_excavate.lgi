@@ -1,0 +1,29 @@
+######################################################################
+#  addmesh_excavate.lgi
+#
+#  The meshes of the figure for addmesh / excavate in the manual page
+#  ADDMESH. mesh1: tets on Poisson disk points in the unit cube.
+#  mesh2: a tilted surface of triangles, read from surf.inp.
+#  Output: ex_mesh1.inp, ex_mesh2.inp, ex_hole.inp, ex_connect.inp
+######################################################################
+* mesh1: points at least 0.1 apart, connected to tets
+define / POI_XMIN / 0.
+define / POI_YMIN / 0.
+define / POI_ZMIN / 0.
+define / POI_XMAX / 1.
+define / POI_YMAX / 1.
+define / POI_ZMAX / 1.
+createpts / poisson_disk / 3d_box / mo_tet / 0.1 / connect
+cmo / setatt / mo_tet / imt / 1 0 0 / 1
+cmo / setatt / mo_tet / itetclr / 1 0 0 / 1
+resetpts / itp
+* mesh2: the surface
+read / avs / surf.inp / mo_fault
+* the hole, and the hole filled with the surface and new tets
+addmesh / excavate / mo_hole / mo_tet / mo_fault
+addmesh / excavate / mo_new / mo_tet / mo_fault / connect
+dump / avs / ex_mesh1.inp / mo_tet
+dump / avs / ex_mesh2.inp / mo_fault
+dump / avs / ex_hole.inp / mo_hole
+dump / avs / ex_connect.inp / mo_new
+finish

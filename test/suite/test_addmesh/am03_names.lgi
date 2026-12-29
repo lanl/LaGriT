@@ -1,0 +1,252 @@
+######################################################################
+#  am03_names.lgi
+#
+#  Names used again, meshes that do not exist or are empty. One step for
+#  each case; see the comment before it.
+######################################################################
+# a: mesh3 is mesh1
+cmo / create / a / / / hex
+createpts / brick / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / setatt / a / itetclr / 1 1 1 / 5
+cmo / create / b / / / hex
+createpts / brick / xyz / 2 2 2 / 1. 0. 0. / 2. 1. 1. / 1 1 1
+cmo / setatt / b / imt / 1 0 0 / 2
+cmo / setatt / b / itetclr / 1 0 0 / 2
+resetpts / itp
+addmesh / merge / a / a / b
+dump / avs / am03_a_a.inp / a
+dump / avs / am03_a_b.inp / b
+cmo / delete / a
+cmo / delete / b
+cmo / delete / c
+cmo / delete / p
+cmo / delete / e
+# b: mesh3 is mesh2
+cmo / create / a / / / hex
+createpts / brick / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / setatt / a / itetclr / 1 1 1 / 5
+cmo / create / b / / / hex
+createpts / brick / xyz / 2 2 2 / 1. 0. 0. / 2. 1. 1. / 1 1 1
+cmo / setatt / b / imt / 1 0 0 / 2
+cmo / setatt / b / itetclr / 1 0 0 / 2
+resetpts / itp
+addmesh / merge / b / a / b
+dump / avs / am03_b_a.inp / a
+dump / avs / am03_b_b.inp / b
+cmo / delete / a
+cmo / delete / b
+cmo / delete / c
+cmo / delete / p
+cmo / delete / e
+# c: all three the same
+cmo / create / a / / / hex
+createpts / brick / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / setatt / a / itetclr / 1 1 1 / 5
+addmesh / merge / a / a / a
+dump / avs / am03_c_a.inp / a
+cmo / delete / a
+cmo / delete / b
+cmo / delete / c
+cmo / delete / p
+cmo / delete / e
+# d: mesh1 is mesh2
+cmo / create / a / / / hex
+createpts / brick / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / setatt / a / itetclr / 1 1 1 / 5
+addmesh / merge / c / a / a
+dump / avs / am03_d_a.inp / a
+dump / avs / am03_d_c.inp / c
+cmo / delete / a
+cmo / delete / b
+cmo / delete / c
+cmo / delete / p
+cmo / delete / e
+# e: mesh3 exists: it is replaced, its pset k is gone
+cmo / create / a / / / hex
+createpts / brick / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / setatt / a / itetclr / 1 1 1 / 5
+cmo / create / b / / / hex
+createpts / brick / xyz / 2 2 2 / 1. 0. 0. / 2. 1. 1. / 1 1 1
+cmo / setatt / b / imt / 1 0 0 / 2
+cmo / setatt / b / itetclr / 1 0 0 / 2
+resetpts / itp
+cmo / create / c / / / hex
+createpts / brick / xyz / 2 2 2 / 8. 8. 8. / 9. 9. 9. / 1 1 1
+cmo / setatt / c / imt / 1 0 0 / 9
+cmo / setatt / c / itetclr / 1 0 0 / 9
+resetpts / itp
+pset / k / seq / 1 2 1
+cmo / select / a
+pset / pa / seq / 1 5 1
+eltset / ea / volume / gt / 0.
+addmesh / merge / c / a / b
+pset / list
+eltset / / list
+pset / k / list
+dump / avs / am03_e_c.inp / c
+cmo / delete / a
+cmo / delete / b
+cmo / delete / c
+cmo / delete / p
+cmo / delete / e
+# f: mesh2 does not exist: a copy of mesh1
+cmo / create / a / / / hex
+createpts / brick / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / setatt / a / itetclr / 1 1 1 / 5
+addmesh / merge / c / a / nothere
+dump / avs / am03_f_c.inp / c
+cmo / delete / a
+cmo / delete / b
+cmo / delete / c
+cmo / delete / p
+cmo / delete / e
+# g: mesh1 does not exist: a copy of mesh2
+cmo / create / b / / / hex
+createpts / brick / xyz / 2 2 2 / 1. 0. 0. / 2. 1. 1. / 1 1 1
+cmo / setatt / b / imt / 1 0 0 / 2
+cmo / setatt / b / itetclr / 1 0 0 / 2
+resetpts / itp
+addmesh / merge / c / nothere / b
+dump / avs / am03_g_c.inp / c
+cmo / delete / a
+cmo / delete / b
+cmo / delete / c
+cmo / delete / p
+cmo / delete / e
+# h: mesh2 does not exist, mesh3 does: mesh1 is added to it
+cmo / create / a / / / hex
+createpts / brick / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / setatt / a / itetclr / 1 1 1 / 5
+cmo / create / c / / / hex
+createpts / brick / xyz / 2 2 2 / 8. 8. 8. / 9. 9. 9. / 1 1 1
+cmo / setatt / c / imt / 1 0 0 / 9
+cmo / setatt / c / itetclr / 1 0 0 / 9
+resetpts / itp
+addmesh / merge / c / a / nothere
+dump / avs / am03_h_c.inp / c
+cmo / delete / a
+cmo / delete / b
+cmo / delete / c
+cmo / delete / p
+cmo / delete / e
+# i: the same, mesh1 is mesh3: no change
+cmo / create / a / / / hex
+createpts / brick / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / setatt / a / itetclr / 1 1 1 / 5
+addmesh / merge / a / a / nothere
+dump / avs / am03_i_a.inp / a
+cmo / delete / a
+cmo / delete / b
+cmo / delete / c
+cmo / delete / p
+cmo / delete / e
+# j: mesh1 is empty
+cmo / create / e / / / hex
+cmo / create / b / / / hex
+createpts / brick / xyz / 2 2 2 / 1. 0. 0. / 2. 1. 1. / 1 1 1
+cmo / setatt / b / imt / 1 0 0 / 2
+cmo / setatt / b / itetclr / 1 0 0 / 2
+resetpts / itp
+addmesh / merge / c / e / b
+dump / avs / am03_j_c.inp / c
+cmo / delete / a
+cmo / delete / b
+cmo / delete / c
+cmo / delete / p
+cmo / delete / e
+# k: mesh1 is empty and is mesh3
+cmo / create / e / / / hex
+cmo / create / b / / / hex
+createpts / brick / xyz / 2 2 2 / 1. 0. 0. / 2. 1. 1. / 1 1 1
+cmo / setatt / b / imt / 1 0 0 / 2
+cmo / setatt / b / itetclr / 1 0 0 / 2
+resetpts / itp
+addmesh / merge / e / e / b
+dump / avs / am03_k_e.inp / e
+cmo / delete / a
+cmo / delete / b
+cmo / delete / c
+cmo / delete / p
+cmo / delete / e
+# l: mesh1 has vertices only and is mesh3
+cmo / create / p / / / tet
+createpts / xyz / 2 2 2 / 5. 5. 5. / 6. 6. 6. / 1 1 1
+cmo / setatt / p / imt / 1 0 0 / 7
+cmo / create / b / / / hex
+createpts / brick / xyz / 2 2 2 / 1. 0. 0. / 2. 1. 1. / 1 1 1
+cmo / setatt / b / imt / 1 0 0 / 2
+cmo / setatt / b / itetclr / 1 0 0 / 2
+resetpts / itp
+addmesh / merge / p / p / b
+dump / avs / am03_l_p.inp / p
+dump / avs / am03_l_b.inp / b
+cmo / delete / a
+cmo / delete / b
+cmo / delete / c
+cmo / delete / p
+cmo / delete / e
+# m: mesh1 has vertices only, mesh2 is mesh3
+cmo / create / p / / / tet
+createpts / xyz / 2 2 2 / 5. 5. 5. / 6. 6. 6. / 1 1 1
+cmo / setatt / p / imt / 1 0 0 / 7
+cmo / create / b / / / hex
+createpts / brick / xyz / 2 2 2 / 1. 0. 0. / 2. 1. 1. / 1 1 1
+cmo / setatt / b / imt / 1 0 0 / 2
+cmo / setatt / b / itetclr / 1 0 0 / 2
+resetpts / itp
+addmesh / merge / b / p / b
+dump / avs / am03_m_b.inp / b
+dump / avs / am03_m_p.inp / p
+cmo / delete / a
+cmo / delete / b
+cmo / delete / c
+cmo / delete / p
+cmo / delete / e
+# n: nothing is there: no action
+addmesh / merge / c / nothere / nothere2
+# o: collect three meshes, starting with nothing
+cmo / create / m1 / / / hex
+createpts / brick / xyz / 2 2 2 / 1. 0. 0. / 2. 1. 1. / 1 1 1
+cmo / setatt / m1 / imt / 1 0 0 / 1
+cmo / setatt / m1 / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / create / m2 / / / hex
+createpts / brick / xyz / 2 2 2 / 2. 0. 0. / 3. 1. 1. / 1 1 1
+cmo / setatt / m2 / imt / 1 0 0 / 2
+cmo / setatt / m2 / itetclr / 1 0 0 / 2
+resetpts / itp
+cmo / create / m3 / / / hex
+createpts / brick / xyz / 2 2 2 / 3. 0. 0. / 4. 1. 1. / 1 1 1
+cmo / setatt / m3 / imt / 1 0 0 / 3
+cmo / setatt / m3 / itetclr / 1 0 0 / 3
+resetpts / itp
+addmesh / merge / all / all / m1
+addmesh / merge / all / all / m2
+addmesh / merge / all / all / m3
+dump / avs / am03_o_all.inp / all
+cmo / list
+finish

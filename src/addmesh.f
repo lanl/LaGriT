@@ -344,6 +344,14 @@ C
       character*32 pset_name
       character*132 logmess
       character*8 cglobal, cdefault
+C     internal names, see below; cmos is a name in between
+      character*32 cmotmp1, cmotmp2, cmos, cname1, cname2
+C     la, lb - mesh1, mesh2 exist and have vertices
+C     pa, pb - three points of mesh1 and of mesh2, for match
+      logical la, lb, lbad, lmerge, lmatch, lconnect
+      logical lselect
+      real*8 pa(3,3), pb(3,3)
+      integer irank1, irank3
 C
       character*8192 cbuff
 C
@@ -376,190 +384,264 @@ C
 C
       ierror = 0
 C
-      coperator = cmsgin(2)
+C     cmotmp1, cmotmp2 - names of internal copies of mesh1 and mesh2
+      cmotmp1 = '-tmp_source_internal-'
+      cmotmp2 = '-tmp_mesh2_internal-'
+      lconnect = .false.
+      lselect = .false.
+C
+C     The option. The first letters are enough, as before.
+C     lmerge - one of the options that only put two meshes together
+C
+      coperator = ' '
+      if(nwds.ge.2) coperator = cmsgin(2)
+      lmatch = coperator(1:5).eq.'match'
+      lmerge = coperator(1:5).eq.'merge'.or.coperator(1:4).eq.'glue'
+     *     .or.coperator(1:6).eq.'append'
+      if(.not.lmatch.and..not.lmerge.and.
+     *   coperator(1:3).ne.'add'.and.coperator(1:3).ne.'amr'.and.
+     *   coperator(1:7).ne.'pyramid'.and.
+     *   coperator(1:8).ne.'excavate'.and.
+     *   coperator(1:9).ne.'intersect'.and.
+     *   coperator(1:6).ne.'delete'.and.
+     *   coperator.ne.'reflect') then
+         write(logmess,'(a,a)') 'ERROR Invalid ADDMESH Operation: ',
+     *      coperator(1:icharlnf(coperator))
+         call writloga('default',0,logmess,1,ierrw)
+         ierror = -3
+         goto 9999
+      endif
+C
       if(coperator.eq.'reflect') then
-        cmoc = cmsgin(3)
-        call addmesh_reflect(imsgin,xmsgin,cmsgin,msgtype,nwds,
-     *  ierror)
-        if(ierror.eq.0) then
-           npoints_save=0
-           go to 9998
-        else
-           go to 9999
-        endif
+         call addmesh_reflect(imsgin,xmsgin,cmsgin,msgtype,nwds,ierror)
+         return
+      endif
+C
+      if(nwds.lt.5) then
+         write(logmess,'(a,a,a)') 'ERROR ADDMESH: ',
+     *      coperator(1:icharlnf(coperator)),
+     *      ' needs three names: mesh3 / mesh1 / mesh2'
+         call writloga('default',0,logmess,1,ierrw)
+         ierror = -3
+         goto 9999
       endif
 C
       cmoc = cmsgin(3)
       cmoa = cmsgin(4)
       cmob = cmsgin(5)
+C     the names as given; cmoa and cmob can become internal names
+      cname1 = cmoa
+      cname2 = cmob
 C
-C     Check if the three mesh objects exist.
+C     Check if the mesh objects exist and have vertices.
 C
+      la=.false.
+      lb=.false.
       call cmo_exist(cmoa,ierra)
       if (ierra.eq.0) then
          call cmo_get_intinfo('nnodes',cmoa,nnodes_a,length,icmotp,ierr)
-      else
-         nnodes_a = 0
+         la=nnodes_a.gt.0
       endif
       call cmo_exist(cmob,ierrb)
       if (ierrb.eq.0) then
          call cmo_get_intinfo('nnodes',cmob,nnodes_b,length,icmotp,ierr)
-      else
-         nnodes_b = 0
+         lb=nnodes_b.gt.0
       endif
-      call cmo_exist(cmoc,ierrc)
-      if (ierrc.eq.0) then
-         call cmo_get_intinfo('nnodes',cmoc,nnodes_c,length,icmotp,ierr)
-      else
-         nnodes_c = 0
-      endif
-
-c      call cmo_get_intinfo('nnodes',cmoa,nnodes_a,length,icmotp,ierr)
-c      call cmo_get_intinfo('nnodes',cmob,nnodes_b,length,icmotp,ierr)
-c      call cmo_get_intinfo('nnodes',cmoc,nnodes_c,length,icmotp,ierr)
-
- 
-C#######################################################
-C       Possible cases
-C       C A B
-C 1     0 0 0    Normal C = C + A + B
-C 2     0 - -    No change, exit
-C 3     0 0 -    Modify to C = C + A
-C 4     0 - 0    Modify to C = C + B
-C 5     - 0 0    Normal C = A + B
-C 6     - - 0    Modify C = B
-C 7     - 0 -    Modify C = A
-C 8     - - -    No action, exit
 C
-C     Case 8 - - -  Write an error message and return with no action
-      if((ierrc .ne. 0).and.(ierra .ne. 0).and.(ierrb .ne. 0))then
-         write(logmess,9000) cmoc
-         call writloga('default',0,logmess,0,ierr)
-9000     format("WARNING: The sink object doesn't exist: ",a)
-         write(logmess,9010) cmoa
-         call writloga('default',0,logmess,0,ierr)
-9010     format("WARNING: The source object doesn't exist: ",a)
-         write(logmess,9010) cmob
-         call writloga('default',0,logmess,0,ierr)
-         write(logmess,*)'WARNING: no action'
-         call writloga('default',0,logmess,0,ierr)
-         goto 9999
-C     Case 2 0 - -  Write an error message and return with no action
-      elseif((ierrc .eq. 0).and.(ierra .ne. 0).and.(ierrb .ne. 0))then
-         write(logmess,9010) cmoa
-         call writloga('default',0,logmess,0,ierr)
-         write(logmess,9010) cmob
-         call writloga('default',0,logmess,0,ierr)
-         write(logmess,*)'WARNING: no action'
-         call writloga('default',0,logmess,0,ierr)
-         goto 9999
-C     Case 6 - - 0  Just copy cmob into a new mesh object, cmoc
-      elseif((ierrc .ne. 0).and.(ierra .ne. 0).and.
-     *       ((ierrb .eq. 0).and.(nnodes_b .eq. 0)))then
-9020     format("WARNING: The source object has 0 nodes: ",a)
-         write(logmess,9020) cmob
-         call writloga('default',0,logmess,0,ierr)
-         write(logmess,*)'WARNING: no action'
-         call writloga('default',0,logmess,0,ierr)
-         goto 9999
-      elseif((ierrc .ne. 0).and.(ierra .ne. 0).and.
-     *       ((ierrb .eq. 0).and.(nnodes_b .ne. 0)))then
-            cbuff='cmo/copy/' //
-     *         cmoc(1:icharlnf(cmoc)) //' / '//
-     *         cmob(1:icharlnf(cmob)) //
-     *         ' ; finish '
-         call dotask (cbuff, ierror)
-         goto 9999
-C     Case 7 - 0 - Just copy cmoa into a new mesh object, cmoc
-      elseif((ierrc .ne. 0).and.(ierrb .ne. 0).and.
-     *       ((ierra .eq. 0).and.(nnodes_a .ne. 0)))then
-            cbuff='cmo/copy/' //
-     *         cmoc(1:icharlnf(cmoc)) //' / '//
-     *         cmoa(1:icharlnf(cmoa)) //
-     *         ' ; finish '
-         call dotask (cbuff, ierror)
-         goto 9999
-      elseif((ierrc .ne. 0).and.(ierrb .ne. 0).and.
-     *       ((ierra .eq. 0).and.(nnodes_a .eq. 0)))then
-         write(logmess,9020) cmoa
-         call writloga('default',0,logmess,0,ierr)
-         write(logmess,*)'WARNING: no action'
-         call writloga('default',0,logmess,0,ierr)
-         goto 9999
-C     Case 3 0 0 - Change the name of one of the sources to the existing sink and continue
-       elseif(((ierrc .eq. 0).and.(nnodes_c .ne. 0)).and.
-     *        ((ierra .eq. 0).and.(nnodes_a .ne. 0)).and.
-     *        (ierrb .ne. 0))then
-         write(logmess,9010) cmob
-         call writloga('default',0,logmess,0,ierr)
-         cmob = cmoc
-C     Case 4 0 - 0 Change the name of one of the sources to the existing sink and continue
-       elseif(((ierrc .eq. 0).and.(nnodes_c .ne. 0)).and.
-     *        (ierra .ne. 0).and.
-     *        ((ierrb .eq. 0).and.(nnodes_b .ne. 0)))then
-         write(logmess,9010) cmoa
-         call writloga('default',0,logmess,0,ierr)
-         cmoa = cmoc
-C     Case 1 0 0 0 If the name of the sink and one of the sources are the same, change
-C     one of the sources name to -tmp_source_internal-
-       elseif((ierrc .eq. 0).and.
-     *        ((ierra .eq. 0).and.(nnodes_a .ne. 0)).and.
-     *        ((ierrb .eq. 0).and.(nnodes_b .ne. 0)))then
-          if (cmoc .eq. cmoa) then
-             call cmo_exist('-tmp_source_internal-',ierr)
-             if(ierr .ne. 0) then
-             cbuff = 'cmo/move/-tmp_source_internal-/' 
-     *       // cmoa(1:icharlnf(cmoa)) // '; finish'
-             call dotaskx3d(cbuff, ierr)
-             cmoa = '-tmp_source_internal-' 
-             else
-             write(logmess,*)'ERROR: name of internal 
-     *       mesh object conflicts with existing mesh object. EXIT'
-             call writloga('default',0,logmess,0,ierr)
-             goto 9999
-             endif
-          elseif(cmoc .eq. cmob) then
-             call cmo_exist('-tmp_source_internal-',ierr)
-             if(ierr .ne. 0) then
-             cbuff = 'cmo/move/-tmp_source_internal-/'
-     *       // cmob(1:icharlnf(cmob)) // '; finish'
-             call dotaskx3d(cbuff, ierr)
-             cmob = '-tmp_source_internal-' 
-             else
-             write(logmess,*)'ERROR: name of internal 
-     *       mesh object conflicts with existing mesh object. EXIT'
-             call writloga('default',0,logmess,0,ierr)
-             goto 9999
-             endif
-             cmo_empty = cmob
-          endif      
-C     Case 5, just continue with no changes to input syntax.
-       else
-          continue
-       endif
-C#######################################################
-      call cmo_get_intinfo('nnodes',cmoa,npoints1,length,icmotp,ierr)
+C     mesh1 or mesh2 does not exist or has no vertices.
+C     merge, glue, append, with X the one that is there:
+C        mesh3 = X           if mesh3 does not exist or has no vertices
+C        mesh3 = mesh3 + X   if mesh3 exists
+C        mesh3 = mesh3       if mesh3 is X
+C     so that a mesh can be collected in a loop that starts with
+C     nothing: addmesh/merge/all/all/mo_i .
+C     Neither is there: no action. All other options: ERROR.
+C
+      if(.not.la.or..not.lb) then
+         if(.not.la.and.(cmoa.ne.cmoc.or..not.lb.or..not.lmerge)) then
+            if(ierra.ne.0) write(logmess,9010) cmoa(1:icharlnf(cmoa))
+            if(ierra.eq.0) write(logmess,9020) cmoa(1:icharlnf(cmoa))
+            call writloga('default',0,logmess,0,ierr)
+         endif
+         if(.not.lb) then
+            if(ierrb.ne.0) write(logmess,9010) cmob(1:icharlnf(cmob))
+            if(ierrb.eq.0) write(logmess,9020) cmob(1:icharlnf(cmob))
+            call writloga('default',0,logmess,0,ierr)
+         endif
+ 9010    format("WARNING: The source object doesn't exist: ",a)
+ 9020    format("WARNING: The source object has 0 nodes: ",a)
+         if(.not.lmerge) then
+            write(logmess,'(a,a,a)') 'ERROR ADDMESH: ',
+     *         coperator(1:icharlnf(coperator)),' needs two meshes'
+            call writloga('default',0,logmess,1,ierr)
+            ierror=-3
+            goto 9999
+         endif
+         if(.not.la.and..not.lb) then
+            write(logmess,'(a)') 'WARNING: no action'
+            call writloga('default',0,logmess,0,ierr)
+            goto 9999
+         endif
+         if(la) cmos=cmoa
+         if(lb) cmos=cmob
+         nnodes_c=0
+         call cmo_exist(cmoc,ierrc)
+         if (ierrc.eq.0) call cmo_get_intinfo('nnodes',cmoc,nnodes_c,
+     *                                        length,icmotp,ierr)
+         if(nnodes_c.eq.0.or.cmos.eq.cmoc) then
+            if(cmos.ne.cmoc) then
+               call addmesh_remove(cmoc)
+               cbuff='cmo/copy/'//cmoc(1:icharlnf(cmoc))//' / '//
+     *               cmos(1:icharlnf(cmos))//' ; finish '
+               call dotask (cbuff, ierror)
+            endif
+            call cmo_select(cmoc,ierr)
+            goto 9999
+         endif
+C        mesh3 + X
+         cmoa=cmoc
+         cmob=cmos
+         cname1=cmoa
+         cname2=cmob
+      endif
+C
+C     What the options need. All of this is checked before a mesh is
+C     renamed or made, so that an ERROR leaves everything as it was.
+C
       call cmo_get_intinfo('nelements',cmoa,numtet1,length,icmotp,ierr)
-      call cmo_get_intinfo('nnodes',cmob,npoints2,length,icmotp,ierr)
       call cmo_get_intinfo('nelements',cmob,numtet2,length,icmotp,ierr)
+      if(.not.lmerge.and..not.lmatch) then
+         lbad=numtet2.le.0
+         if(coperator(1:9).ne.'intersect') lbad=lbad.or.numtet1.le.0
+         if(lbad) then
+            write(logmess,'(a,a,a)') 'ERROR ADDMESH: ',
+     *         coperator(1:icharlnf(coperator)),' needs meshes of cells'
+            call writloga('default',0,logmess,1,ierr)
+            ierror=-3
+            goto 9999
+         endif
+      endif
+      if(coperator(1:7).eq.'pyramid') then
+         call cmo_get_info('itettyp',cmoa,ipitettyp1,len,icmotp,ier)
+         call cmo_get_info('itettyp',cmob,ipitettyp2,len,icmotp,ier)
+         lbad=itettyp1(1).ne.ifelmtet.or.itettyp2(1).ne.ifelmhex
+         if(lbad) then
+            write(logmess,'(a)')
+     *      'ERROR ADDMESH: pyramid needs mesh1 of tets, mesh2 of hexes'
+            call writloga('default',0,logmess,1,ierr)
+            ierror=-3
+            goto 9999
+         endif
+      endif
+      if(coperator(1:8).eq.'excavate') then
+         call cmo_get_info('itettyp',cmoa,ipitettyp1,len,icmotp,ier)
+         call cmo_get_info('itettyp',cmob,ipitettyp2,len,icmotp,ier)
+         lbad=.false.
+         do it=1,numtet1
+            if(itettyp1(it).lt.ifelmtet) lbad=.true.
+         enddo
+         do it=1,numtet2
+            if(itettyp2(it).ne.ifelmtri) lbad=.true.
+         enddo
+         if(lbad) then
+            write(logmess,'(a)')
+     *      'ERROR ADDMESH: excavate needs a 3D mesh1, triangles mesh2'
+            call writloga('default',0,logmess,1,ierr)
+            ierror=-3
+            goto 9999
+         endif
+C        the words bfs and connect can be in any order; they are read
+C        now because the commands started below write over cmsgin
+         lconnect=.false.
+         do i=6,nwds
+            if(msgtype(i).eq.3) then
+               if(cmsgin(i)(1:7).eq.'connect') then
+                  lconnect=.true.
+               elseif(cmsgin(i)(1:3).eq.'bfs') then
+                  write(logmess,'(a,a)') 'ADDMESH: excavate: bfs ',
+     *               'finds the same vertices as the kdtree, used here'
+                  call writloga('default',0,logmess,0,ierr)
+               elseif(cmsgin(i)(1:6).ne.'kdtree'.and.
+     *                cmsgin(i)(1:5).ne.'-def-'.and.
+     *                cmsgin(i)(1:1).ne.' ') then
+                  write(logmess,'(a,a)')
+     *               'ERROR ADDMESH: excavate: unknown word ',
+     *               cmsgin(i)(1:icharlnf(cmsgin(i)))
+                  call writloga('default',0,logmess,1,ierr)
+                  ierror=-3
+                  goto 9999
+               endif
+            endif
+         enddo
+      endif
 C
-C     If the Master object exists but is empty, switch Master and Slave.
+C     add: number of refinements and the word tet or edge; the word can
+C     stand in the place of the number. Read now, for the same reason.
 C
-C     If the Master object has nodes but no elements and the
-C        the Slave  object has nodes and elements,
-C        switch Master and Slave.
+      nuser_refine=-1
+      refine_type='edges'
+      if(coperator(1:3).eq.'add') then
+         do i=6,min(nwds,7)
+            if(msgtype(i).eq.1) nuser_refine=imsgin(i)
+            if(msgtype(i).eq.3) then
+               if(cmsgin(i)(1:3).eq.'tet') refine_type='tet'
+            endif
+         enddo
+      endif
 C
-      if(((npoints1 .eq. 0).and.(numtet1 .eq. 0)) .or.
-     *   ((numtet1  .eq. 0).and.(numtet2 .ne. 0)) .and.
-     *   (coperator(1:11) .ne. 'excavate') )then
-         cmoa = cmsgin(5)
-         cmob = cmsgin(4)
-         write(logmess,9012) cmoa
+C     intersect makes a pset of mesh1, and no mesh.
+C
+      if(coperator(1:9).eq.'intersect') then
+         pset_name = cmsgin(3)
+         call addmesh_intersection(cmoa, cmob, pset_name, ierror)
+         call cmo_select (cmoa, ierr)
+         goto 9999
+      endif
+C
+C     match moves mesh2; add, delete and pyramid change its point types
+C     (itp): work on a copy, so that mesh2 itself stays as it is.
+C
+      if(lmatch.or.coperator(1:3).eq.'add'.or.
+     *   coperator(1:6).eq.'delete'.or.
+     *   coperator(1:7).eq.'pyramid') then
+         if(lmatch) then
+            call addmesh_match_points(imsgin,xmsgin,msgtype,nwds,
+     *                                cmoa,cmob,pa,pb,ierror)
+            if(ierror.ne.0) goto 9999
+         endif
+         call addmesh_remove(cmotmp2)
+         cbuff='cmo/copy/'//cmotmp2//'/'//cmob(1:icharlnf(cmob))//
+     *         ' ; finish '
+         call dotaskx3d(cbuff, ierr)
+         cmob=cmotmp2
+         if(lmatch) call addmesh_match(cmob,pa,pb)
+      endif
+C
+C     mesh3 has the name of mesh1, mesh2, or both: give the old mesh an
+C     internal name. mesh3 is made anew below.
+C
+      if(cmoc.eq.cmoa.or.cmoc.eq.cmob.or.cmoc.eq.cname2) then
+         call addmesh_remove(cmotmp1)
+         cbuff='cmo/move/'//cmotmp1//'/'//cmoc(1:icharlnf(cmoc))//
+     *         ' ; finish'
+         call dotaskx3d(cbuff, ierr)
+         if(cmoa.eq.cmoc) cmoa=cmotmp1
+         if(cmob.eq.cmoc) cmob=cmotmp1
+      endif
+C
+C     mesh1 has only vertices and mesh2 has cells: mesh2 goes first,
+C     because mesh3 gets its kind of cell from the first mesh.
+C
+      if(numtet1.eq.0.and.numtet2.ne.0) then
+         cmos=cmoa
+         cmoa=cmob
+         cmob=cmos
+         write(logmess,9012) cname2(1:icharlnf(cname2))
          call writloga('default',0,logmess,0,ierr)
-9012     format("WARNING: ADDMESH switching order, Master MO : ",a)
-         write(logmess,9014) cmob
+ 9012    format("WARNING: ADDMESH switching order, Master MO : ",a)
+         write(logmess,9014) cname1(1:icharlnf(cname1))
          call writloga('default',0,logmess,0,ierr)
-9014     format("WARNING: ADDMESH switching order, Slave  MO : ",a)
+ 9014    format("WARNING: ADDMESH switching order, Slave  MO : ",a)
       endif
 C
       call cmo_exist(cmoc,ierr)
@@ -601,15 +683,7 @@ C
       call cmo_get_intinfo('nelements',cmob,numtet2,length,icmotp,ierr)
       call cmo_get_intinfo('mbndry',cmob,mbndry2,length,icmotp,ierr)
 
-      if ((npoints2 .eq. 0) .and. (numtet2 .eq. 0)) then
 
-         write(logmess,'(a,a)')
-     *    'WARNING: third mesh not valid, 0 nodes and 0 elements,' //
-     *    ' no action using ',cmob(1:icharlnf(cmob))
-         call writloga('default',0,logmess,0,ierr)
-         goto 9999
-
-      endif
 
       call cmo_get_intinfo('ndimensions_topo',cmob,
      *                  nsdtopo2,length,icmotp,ierr)
@@ -646,12 +720,6 @@ C
          nef3 = nef1
       endif
       if(coperator(1:7).eq.'pyramid') then
-         if(nef1.ne.nelmnef(ifelmtet).or.nef2.ne.nelmnef(ifelmhex)) then
-             write(logmess,12)
- 12          format(' wrong mesh type for addmesh/pyramid')
-             call writloga('default',0,logmess,0,ierw)
-             go to 9999
-         endif
          nef3=nelmnef(ifelmtet)
          nen3=nelmnen(ifelmtet)
       endif
@@ -699,15 +767,20 @@ C
          call cmo_get_attribute_name(cmoc,i1,cname,icscode)
          call cmo_get_attparam(cname,cmoc,index,ctype,crank,
      *    clength,cinter,cpers,cio,ierror_return)
+C        an attribute of rank > 1 has irank3 values for each vertex
+C        or cell; copy it only when the rank is the same
+         call cmo_get_length(cname,cmoc,ilen,irank3,ierr)
+         call cmo_get_length(cname,cmoa,ilen,irank1,ierr)
 
 
          if (ctype(1:4).eq.'VINT'.and.clength(1:6).eq.'nnodes') then
              call cmo_get_info(cname,cmoc,ipicmo_c,iclc,ict,ierror)
              call cmo_get_info(clength,cmoc,length,iclc,ict,ierror)
              call cmo_get_info(cname,cmoa,ipicmo_a,icl,ict,ier1)
-             if(ierror.eq.0.and.ier1.eq.0.and.length.ge.npoints3) then
+             if(ierror.eq.0.and.ier1.eq.0.and.irank1.eq.irank3
+     *          .and.length.ge.npoints3) then
               if(npoints3 .ge. 1)then
-                do i2=1,npoints3
+                do i2=1,npoints3*irank3
                    icmo_c(i2)=icmo_a(i2)
                 enddo
               endif
@@ -717,9 +790,10 @@ C
              call cmo_get_info(cname,cmoc,ipicmo_c,iclc,ict,ierror)
              call cmo_get_info(clength,cmoc,length,iclc,ict,ierror)
              call cmo_get_info(cname,cmoa,ipicmo_a,icl,ict,ier1)
-             if(ierror.eq.0.and.ier1.eq.0.and.length.ge.npoints3) then
+             if(ierror.eq.0.and.ier1.eq.0.and.irank1.eq.irank3
+     *          .and.length.ge.npoints3) then
               if(npoints3 .ge. 1)then
-                do i2=1,npoints3
+                do i2=1,npoints3*irank3
                    xcmo_c(i2)=xcmo_a(i2)
                 enddo
               endif
@@ -729,9 +803,10 @@ C
              call cmo_get_info(cname,cmoc,ipicmo_c,iclc,ict,ierror)
              call cmo_get_info(clength,cmoc,length,iclc,ict,ierror)
              call cmo_get_info(cname,cmoa,ipicmo_a,icl,ict,ier1)
-             if(ierror.eq.0.and.ier1.eq.0.and.length.ge.npoints3) then
+             if(ierror.eq.0.and.ier1.eq.0.and.irank1.eq.irank3
+     *          .and.length.ge.npoints3) then
               if(npoints3 .ge. 1)then
-                do i2=1,npoints3
+                do i2=1,npoints3*irank3
                    ccmo_c(i2)=ccmo_a(i2)
                 enddo
               endif
@@ -743,14 +818,19 @@ C
          call cmo_get_attribute_name(cmoc,i1,cname,icscode)
          call cmo_get_attparam(cname,cmoc,index,ctype,crank,
      *    clength,cinter,cpers,cio,ierror_return)
+C        an attribute of rank > 1 has irank3 values for each vertex
+C        or cell; copy it only when the rank is the same
+         call cmo_get_length(cname,cmoc,ilen,irank3,ierr)
+         call cmo_get_length(cname,cmoa,ilen,irank1,ierr)
           if (ctype(1:4).eq.'VINT' .and.
      *        clength(1:9).eq.'nelements') then
              call cmo_get_info(cname,cmoc,ipicmo_c,iclc,ict,ierror)
              call cmo_get_info(clength,cmoc,length,iclc,ict,ierror)
              call cmo_get_info(cname,cmoa,ipicmo_a,icl,ict,ier1)
-             if(ierror.eq.0.and.ier1.eq.0.and.length.ge.numtet3) then
+             if(ierror.eq.0.and.ier1.eq.0.and.irank1.eq.irank3
+     *          .and.length.ge.numtet3) then
                if(numtet3 .ge. 1)then
-                do i2=1,numtet3
+                do i2=1,numtet3*irank3
                    icmo_c(i2)=icmo_a(i2)
                 enddo
                endif
@@ -761,9 +841,10 @@ C
              call cmo_get_info(cname,cmoc,ipicmo_c,iclc,ict,ierror)
              call cmo_get_info(clength,cmoc,length,iclc,ict,ierror)
              call cmo_get_info(cname,cmoa,ipicmo_a,icl,ict,ier1)
-             if(ierror.eq.0.and.ier1.eq.0.and.length.ge.numtet3) then
+             if(ierror.eq.0.and.ier1.eq.0.and.irank1.eq.irank3
+     *          .and.length.ge.numtet3) then
                if(numtet3 .ge. 1)then
-                do i2=1,numtet3
+                do i2=1,numtet3*irank3
                    xcmo_c(i2)=xcmo_a(i2)
                 enddo
                endif
@@ -774,9 +855,10 @@ C
              call cmo_get_info(cname,cmoc,ipicmo_c,iclc,ict,ierror)
              call cmo_get_info(clength,cmoc,length,iclc,ict,ierror)
              call cmo_get_info(cname,cmoa,ipicmo_a,icl,ict,ier1)
-             if(ierror.eq.0.and.ier1.eq.0.and.length.ge.numtet3) then
+             if(ierror.eq.0.and.ier1.eq.0.and.irank1.eq.irank3
+     *          .and.length.ge.numtet3) then
                if(numtet3 .ge. 1)then
-                do i2=1,numtet3
+                do i2=1,numtet3*irank3
                    ccmo_c(i2)=ccmo_a(i2)
                 enddo
                endif
@@ -810,129 +892,41 @@ C
       enddo
       endif
 C
+C     Remove a kdtree that came along with the attributes of mesh1.
+C
+      call cmo_get_info('linkt',cmoc,ipicmo_c,iclc,ict,ier1)
+      if(ier1.eq.0) then
+         call cmo_select(cmoc,ierr)
+         call dotaskx3d('kdtree/release ; finish',ierr)
+      endif
+C
 C     __________________________________________________________________
 C     Add the Slave Mesh Object depending on the operation.
 C
       if(coperator(1:3).eq.'add') then
 C
-C     Check for command specified refine arguments in 'add' option
-C
-C
-         if (msgtype(6) .eq. 1) then
-            nuser_refine = imsgin(6)
-         else
-            nuser_refine = -1
-         endif
-C
-	 coperator = cmsgin(7)
-	 if (coperator(1:3) .eq. 'tet') then
-	    refine_type = 'tet'
-	 else
-	    refine_type = 'edges'
-	 endif
-CCCC
-C
+
          call addmesh_add(cmoc,cmob,nuser_refine,refine_type,ierror)
 C
-      elseif(coperator(1:11).eq.'excavate') then
+      elseif(coperator(1:8).eq.'excavate') then
 
           call cmo_set_info('nodes_per_element',cmoc,nen1,1,1,ierr)
           call cmo_set_info('faces_per_element',cmoc,nef1,1,1,ierr)
-          if (nwds .ge. 6 .and. cmsgin(6)(1:3) .eq. 'bfs') ierror = 1
           call excavate(cmoc, cmob, ierror)
-          if (nwds .ge. 7 .and. cmsgin(7)(1:7) .eq. 'connect') then
-              cbuff='addmesh/append/-temp-/'//cmoc//'/'//cmob
-     &             //';finish'
-              call dotask(cbuff, ierror)
-              cbuff='cmo/release/'//cmoc//';finish'
-              call dotask(cbuff, ierror)
-              cbuff='copypts/'//cmoc//'/-temp-;finish'
-              call dotask(cbuff, ierror)
-              cbuff='connect; finish'
-              call dotask(cbuff, ierror)
-              cbuff='cmo/release/-temp-; finish'
-              call dotask(cbuff, ierror)
+          if (lconnect.and.ierror.eq.0) then
+C            put the surface into the hole and connect all vertices
+             call addmesh_append(cmoc,cmob,1,ierror)
+             call addmesh_reconnect(cmoc,ierror)
           endif
 
       elseif(coperator(1:3).eq.'amr') then
 C
          call addmesh_amr(cmoc,cmob,ierror)
 C
-      elseif(coperator(1:5).eq.'match') then
+      elseif(lmatch) then
 C
-         istart=6
-         if(nwds.lt.istart) then
-         write(logmess,'(a,a)')
-     1   'ERROR: Invalid ADDMESH Arguments: ', coperator
-         call writloga('default',0,logmess,0,ierrw)
-         write(logmess,'(a,a)')
-     1   'ERROR: Specify 6 node numbers or 6X3 xyz coordinates'
-         call writloga('default',0,logmess,0,ierrw)
-         write(logmess,'(a,a)')
-     1   'ERROR:No Action: ', coperator
-         call writloga('default',0,logmess,0,ierrw)
-         ierror = -3
-         goto 9999
-         endif
-         if(msgtype(istart).eq.1) then
-            i1=imsgin(istart)
-            i2=imsgin(istart+1)
-            i3=imsgin(istart+2)
-            j1=imsgin(istart+3)
-            j2=imsgin(istart+4)
-            j3=imsgin(istart+5)
-            ax1=xic3(i1)
-            ay1=yic3(i1)
-            az1=zic3(i1)
-            ax2=xic3(i2)
-            ay2=yic3(i2)
-            az2=zic3(i2)
-            ax3=xic3(i3)
-            ay3=yic3(i3)
-            az3=zic3(i3)
-            bx1=xic2(j1)
-            by1=yic2(j1)
-            bz1=zic2(j1)
-            bx2=xic2(j2)
-            by2=yic2(j2)
-            bz2=zic2(j2)
-            bx3=xic2(j3)
-            by3=yic2(j3)
-            bz3=zic2(j3)
-         elseif(msgtype(istart).eq.2) then
-            ax1=xmsgin(istart)
-            ay1=xmsgin(istart+1)
-            az1=xmsgin(istart+2)
-            ax2=xmsgin(istart+3)
-            ay2=xmsgin(istart+4)
-            az2=xmsgin(istart+5)
-            ax3=xmsgin(istart+6)
-            ay3=xmsgin(istart+7)
-            az3=xmsgin(istart+8)
-            bx1=xmsgin(istart+9)
-            by1=xmsgin(istart+10)
-            bz1=xmsgin(istart+11)
-            bx2=xmsgin(istart+12)
-            by2=xmsgin(istart+13)
-            bz2=xmsgin(istart+14)
-            bx3=xmsgin(istart+15)
- 
-            by3=xmsgin(istart+16)
-            bz3=xmsgin(istart+17)
-         elseif(msgtype(istart).eq.3) then
-           write(logmess,'(a,a)')
-     1     'ERROR: Invalid ADDMESH Argument: ', istart
-           call writloga('default',0,logmess,0,ierrw)
-           write(logmess,'(a,a)')
-     1     'No Action: ', coperator
-           call writloga('default',0,logmess,0,ierrw)
-           goto 9999
-         endif
-C
-         call addmesh_match(cmoc,cmob,
-     *                      ax1,ay1,az1,ax2,ay2,az2,ax3,ay3,az3,
-     *                      bx1,by1,bz1,bx2,by2,bz2,bx3,by3,bz3,
-     *                      ierror)
+C        cmob is the internal copy of mesh2, already moved into place
+         call addmesh_merge(cmoc,cmob,ierror)
 C
       elseif(coperator(1:5).eq.'merge'.or.coperator(1:4).eq.'glue') then
 C
@@ -948,11 +942,6 @@ C
          call addmesh_pyramid(cmoc,cmob,ierror)
 C
 C
-      elseif(coperator(1:9).eq.'intersect') then
-C
-         pset_name = cmsgin(3)
-	 call addmesh_intersection(cmoa, cmob, pset_name, ierror)
-         call cmo_select (cmoa, ierror)
 C
 C
       elseif(coperator(1:6).eq.'delete') then
@@ -1034,6 +1023,8 @@ C
 	 call addmesh_delete(cmoc, mbndry_old, mbndry_new,
      *         itp1_boundary, ipitet_delete, ierror)
          if(ierror.ne.0) call x3d_error(isubname,'addmesh_delete')
+C        release the work arrays: a second delete stopped LaGriT
+         call mmrelprt(isubname,icscode)
 C
       else
 C
@@ -1057,13 +1048,120 @@ C
          endif
       endif
 C
-      call cmo_exist('-tmp_source_internal-',ierr)
-      if(ierr .eq. 0) then
-         cbuff = 'cmo/delete/-tmp_source_internal-/;finish'
-         call dotaskx3d(cbuff, ierr)
+C     The psets and eltsets of mesh1 and mesh2 are not carried over. A
+C     mesh3 that was there before must not keep its own sets either:
+C     their bits now belong to other vertices and cells.
+C
+      call cmo_exist(cmoc,ierr)
+      if(ierr.eq.0) then
+         call addmesh_clear_sets(cmoc)
+         lselect=.true.
       endif
 C
-      goto 9999
  9999 continue
+C     Remove the internal copies of mesh1 and mesh2.
+      call addmesh_remove(cmotmp1)
+      call addmesh_remove(cmotmp2)
+C     Deleting a mesh object can select another one: select mesh3.
+      if(lselect) call cmo_select(cmoc,ierr)
+      return
+      end
+C
+C#######################################################################
+C
+      subroutine addmesh_remove(cmo)
+C
+C     PURPOSE - delete a mesh object, without a message if there is none
+C     INPUT   - cmo: name of the mesh object
+C
+      implicit none
+      character*(*) cmo
+      character*132 cbuff
+      integer ierr,icharlnf
+C
+      call cmo_exist(cmo,ierr)
+      if(ierr.eq.0) then
+         cbuff='cmo/delete/'//cmo(1:icharlnf(cmo))//' ; finish'
+         call dotaskx3d(cbuff,ierr)
+      endif
+      return
+      end
+C
+C#######################################################################
+C
+      subroutine addmesh_clear_sets(cmo)
+C
+C     PURPOSE - remove all psets and eltsets of a mesh object: the names
+C               and the bits of every vertex (isetwd) and cell (xtetwd)
+C     INPUT   - cmo: name of the mesh object
+C
+      implicit none
+      character*(*) cmo
+      integer i,n,ilen,itype,ierr
+      pointer (ipnames,names)
+      character*32 names(*)
+      pointer (ipbits,ibits)
+      integer ibits(*)
+C
+      call mmfindbk('psetnames',cmo,ipnames,ilen,ierr)
+      if(ierr.eq.0) then
+         do i=1,ilen
+            names(i)='-def-'
+         enddo
+      endif
+      call mmfindbk('eltsetnames',cmo,ipnames,ilen,ierr)
+      if(ierr.eq.0) then
+         do i=1,ilen
+            names(i)='-def-'
+         enddo
+      endif
+      call cmo_set_info('number_of_psets',cmo,0,1,1,ierr)
+      call cmo_set_info('number_of_eltsets',cmo,0,1,1,ierr)
+C
+      call cmo_get_info('nnodes',cmo,n,ilen,itype,ierr)
+      call cmo_get_info('isetwd',cmo,ipbits,ilen,itype,ierr)
+      if(ierr.eq.0) then
+         do i=1,n
+            ibits(i)=0
+         enddo
+      endif
+      call cmo_get_info('nelements',cmo,n,ilen,itype,ierr)
+      call cmo_get_info('xtetwd',cmo,ipbits,ilen,itype,ierr)
+      if(ierr.eq.0) then
+         do i=1,n
+            ibits(i)=0
+         enddo
+      endif
+      return
+      end
+C
+C#######################################################################
+C
+      subroutine addmesh_reconnect(cmo,ierror)
+C
+C     PURPOSE - for excavate/connect: connect all vertices of a mesh to
+C               tets, as copypts into an empty mesh of tets and connect
+C     INPUT   - cmo: name of the mesh object. It is made anew: it keeps
+C               the vertices and their attributes, not the cells
+C     OUTPUT  - ierror: 0 all right
+C
+      implicit none
+      character*(*) cmo
+      integer ierror,ierr,l,icharlnf
+      character*32 ctmp
+      character*132 cbuff
+C
+      ctmp='-tmp_connect-'
+      l=icharlnf(cmo)
+      call addmesh_remove(ctmp)
+      cbuff='cmo/move/'//ctmp//'/'//cmo(1:l)//' ; finish'
+      call dotask(cbuff,ierr)
+      cbuff='cmo/create/'//cmo(1:l)//'///tet ; finish'
+      call dotask(cbuff,ierr)
+      cbuff='copypts/'//cmo(1:l)//'/'//ctmp//' ; finish'
+      call dotask(cbuff,ierr)
+      call cmo_select(cmo,ierr)
+      call dotask('connect ; finish',ierror)
+      call addmesh_remove(ctmp)
       return
       end

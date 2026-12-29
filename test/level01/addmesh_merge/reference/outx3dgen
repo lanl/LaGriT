@@ -59,6 +59,7 @@ connect
  
  The mesh is now complete!                                                      
  
+ connect: added         0 tets to reach the convex hull                         
 LaGriT FINISH: connect                                                          
  
 cmo/create/mo_B                                                                 
@@ -77,6 +78,7 @@ connect
  
  The mesh is now complete!                                                      
  
+ connect: added         0 tets to reach the convex hull                         
 LaGriT FINISH: connect                                                          
  
 cmo/create/mo_C                                                                 
@@ -95,6 +97,7 @@ connect
  
  The mesh is now complete!                                                      
  
+ connect: added         0 tets to reach the convex hull                         
 LaGriT FINISH: connect                                                          
  
 cmo/status/brief                                                                
@@ -160,7 +163,7 @@ cmo/delete/mo_AB
 addmesh/merge/mo_C/dum1/dum2                                                    
 WARNING: The source object doesn't exist: dum1                                  
 WARNING: The source object doesn't exist: dum2                                  
- WARNING: no action                                                             
+WARNING: no action                                                              
 cmo/status/mo_C/brief                                                           
  
 The current-mesh-object(CMO) is: mo_A                                           
@@ -178,6 +181,11 @@ The current-mesh-object(CMO) is: mo_A
 cmo/copy/mo_C2/mo_C                                                             
 addmesh/merge/mo_C2/mo_A/dum2                                                   
 WARNING: The source object doesn't exist: dum2                                  
+cmo/move/-tmp_source_internal-/mo_C2                                            
+finish                                                                          
+cmo/delete/-tmp_source_internal-                                                
+     Released Mesh Object: -tmp_source_internal-                                
+finish                                                                          
 cmo/status/brief                                                                
  
 The current-mesh-object(CMO) is: mo_C2                                          
@@ -215,6 +223,11 @@ cmo/delete/mo_C2
 cmo/copy/mo_C2/mo_C                                                             
 addmesh/merge/mo_C2/dum1/mo_B                                                   
 WARNING: The source object doesn't exist: dum1                                  
+cmo/move/-tmp_source_internal-/mo_C2                                            
+finish                                                                          
+cmo/delete/-tmp_source_internal-                                                
+     Released Mesh Object: -tmp_source_internal-                                
+finish                                                                          
 cmo/status/brief                                                                
  
 The current-mesh-object(CMO) is: mo_C2                                          
@@ -287,6 +300,7 @@ cmo/delete/mo_AB
 *####################################################                           
 * Case 6    - - X    Modify C = B                                               
 addmesh/merge/mo_BB/dum1/mo_B                                                   
+WARNING: The source object doesn't exist: dum1                                  
 cmo/copy/mo_BB/mo_B                                                             
 finish                                                                          
 cmo/status/brief                                                                
@@ -327,6 +341,7 @@ The current-mesh-object(CMO) is: mo_BB
 *####################################################                           
 * Case 7    - X -    Modify C = A                                               
 addmesh/merge/mo_AA/mo_A/dum2                                                   
+WARNING: The source object doesn't exist: dum2                                  
 cmo/copy/mo_AA/mo_A                                                             
 finish                                                                          
 cmo/status/brief                                                                
@@ -373,10 +388,9 @@ The current-mesh-object(CMO) is: mo_AA
 *####################################################                           
 * Case 8    - - -    No action, exit                                            
 addmesh/merge/dum3/dum1/dum2                                                    
-WARNING: The sink object doesn't exist: dum3                                    
 WARNING: The source object doesn't exist: dum1                                  
 WARNING: The source object doesn't exist: dum2                                  
- WARNING: no action                                                             
+WARNING: no action                                                              
 *####################################################                           
 *                                                                               
 cmo/delete/mo_C2                                                                
@@ -396,24 +410,24 @@ finish
 addmesh/merge/mo/mo/mo_B                                                        
 cmo/move/-tmp_source_internal-/mo                                               
 finish                                                                          
-cmo/delete/-tmp_source_internal-/                                               
+cmo/delete/-tmp_source_internal-                                                
      Released Mesh Object: -tmp_source_internal-                                
 finish                                                                          
 addmesh/merge/mo/mo/mo_C                                                        
 cmo/move/-tmp_source_internal-/mo                                               
 finish                                                                          
-cmo/delete/-tmp_source_internal-/                                               
+cmo/delete/-tmp_source_internal-                                                
      Released Mesh Object: -tmp_source_internal-                                
 finish                                                                          
 cmo/status/brief                                                                
  
-The current-mesh-object(CMO) is: mo_A                                           
+The current-mesh-object(CMO) is: mo                                             
  
   1 Mesh Object name: mo_A                                                      
     number of nodes =            27        number of elements =           48    
     dimensions geometry =         3        element type =                tet    
     dimensions topology =         3        4 nodes      4 faces      6 edges    
-    boundary flag =        16000000        status =                   active    
+    boundary flag =        16000000        status =                 inactive    
  
   2 Mesh Object name: mo_B                                                      
     number of nodes =            27        number of elements =           48    
@@ -431,7 +445,7 @@ The current-mesh-object(CMO) is: mo_A
     number of nodes =            81        number of elements =          144    
     dimensions geometry =         3        element type =                tet    
     dimensions topology =         3        4 nodes      4 faces      6 edges    
-    boundary flag =        16000000        status =                 inactive    
+    boundary flag =        16000000        status =                   active    
  
  
 cmo/select/mo                                                                   

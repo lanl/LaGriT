@@ -1,0 +1,37 @@
+######################################################################
+#  am11_reflect.lgi
+#
+#  reflect adds the mirror image of a mesh of tets, in the plane x, y or z =
+#  a number. a: at its face, two colors; b: one color (bleed); c: a plane
+#  outside: two parts; d: the default, x = 0 and bleed. The image must have
+#  the same volume, and mesh1 must not change, also when it is not the
+#  current mesh (other is).
+######################################################################
+cmo / create / a / / / tet
+createpts / xyz / 4 4 4 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+connect / noadd
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / create / other / / / tet
+createpts / xyz / 2 2 2 / 7. 7. 7. / 8. 8. 8. / 1 1 1
+cmo / setatt / other / imt / 1 0 0 / 8
+connect / noadd
+cmo / setatt / other / itetclr / 1 0 0 / 8
+resetpts / itp
+dump / avs / am11_a.inp / a
+cmo / select / other
+addmesh / reflect / ra / a / x / 1. / nobleed
+dump / avs / am11_ra.inp / ra
+cmo / select / other
+addmesh / reflect / rb / a / y / 0 / bleed
+dump / avs / am11_rb.inp / rb
+cmo / select / other
+addmesh / reflect / rc / a / Z / 1.5 / nobleed
+dump / avs / am11_rc.inp / rc
+cmo / select / other
+addmesh / reflect / rd / a
+dump / avs / am11_rd.inp / rd
+dump / avs / am11_a2.inp / a
+cmo / list
+finish

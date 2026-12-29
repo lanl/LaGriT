@@ -1,0 +1,48 @@
+######################################################################
+#  am06_add.lgi
+#
+#  add puts a fine block of tets into a coarse one: mesh1 is refined where
+#  the border of mesh2 crosses it, the tets that overlap mesh2 are removed,
+#  and mesh2 is added. Default (def): refined until the largest tet on the
+#  border of mesh1 is not more than 5 times the largest one of mesh2; that
+#  was endless. n0, n1: number of passes; edge, tet: in the middle of the
+#  edges or of the tets; word: tet without a number. chex: mesh1 of hexes
+#  is not refined. No tet of mesh1 may overlap mesh2, the rest must be
+#  conforming, and mesh2 must be in it unchanged.
+######################################################################
+cmo / create / a / / / tet
+createpts / xyz / 5 5 5 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+connect / noadd
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / create / b / / / tet
+createpts / xyz / 5 5 5 / .3 .3 .3 / .7 .7 .7 / 1 1 1
+cmo / setatt / b / imt / 1 0 0 / 2
+connect / noadd
+cmo / setatt / b / itetclr / 1 0 0 / 2
+resetpts / itp
+dump / avs / am06_a.inp / a
+dump / avs / am06_b.inp / b
+addmesh / add / cdef / a / b
+addmesh / add / cn0 / a / b / 0
+addmesh / add / cn1 / a / b / 1
+addmesh / add / cedge / a / b / 2 / edge
+addmesh / add / ctet / a / b / 1 / tet
+addmesh / add / cword / a / b / tet
+dump / avs / am06_b2.inp / b
+dump / avs / am06_cdef.inp / cdef
+dump / avs / am06_cn0.inp / cn0
+dump / avs / am06_cn1.inp / cn1
+dump / avs / am06_cedge.inp / cedge
+dump / avs / am06_ctet.inp / ctet
+dump / avs / am06_cword.inp / cword
+cmo / create / h / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / h / imt / 1 0 0 / 1
+cmo / setatt / h / itetclr / 1 0 0 / 1
+resetpts / itp
+addmesh / add / chex / h / b
+dump / avs / am06_chex.inp / chex
+cmo / list
+finish

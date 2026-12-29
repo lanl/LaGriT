@@ -206,7 +206,8 @@ C
          itc=ielmb(it)
          if(itc.gt.0) then
             itetpar(itb)=itc
-            itetkid(itc)=itb
+C           the first child, as refine does
+            if(itetkid(itc).eq.0) itetkid(itc)=itb
             itetlev(itb)=itetlev(itc)+1
          else
             write(logmess,'(a,i10)') 'Not in any element: ',itb

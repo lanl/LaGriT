@@ -1,0 +1,53 @@
+######################################################################
+#  am10_excavate.lgi
+#
+#  excavate removes the vertices of mesh1 that are inside the circumsphere
+#  of a triangle of mesh2, and their cells. mesh1 is a block of tets (t) or
+#  hexes (h), mesh2 a tilted surface of triangles (surf.inp). The word bfs
+#  must give the same. connect puts the surface into the hole and connects
+#  all vertices: tets that fill the block, and every triangle of the
+#  surface is a face of a tet. mesh2 must not change or get attributes.
+######################################################################
+read / avs / surf.inp / s
+cmo / create / a / / / tet
+createpts / xyz / 9 9 9 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+connect / noadd
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+dump / avs / am10_t_a.inp / a
+addmesh / excavate / c / a / s
+dump / avs / am10_t_kd.inp / c
+cmo / delete / c
+addmesh / excavate / c / a / s / bfs
+dump / avs / am10_t_bfs.inp / c
+cmo / delete / c
+addmesh / excavate / c / a / s / connect
+dump / avs / am10_t_con.inp / c
+cmo / delete / c
+addmesh / excavate / c / a / s / bfs / connect
+dump / avs / am10_t_bc.inp / c
+cmo / delete / c
+cmo / delete / a
+cmo / create / a / / / hex
+createpts / brick / xyz / 9 9 9 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+dump / avs / am10_h_a.inp / a
+addmesh / excavate / c / a / s
+dump / avs / am10_h_kd.inp / c
+cmo / delete / c
+addmesh / excavate / c / a / s / bfs
+dump / avs / am10_h_bfs.inp / c
+cmo / delete / c
+addmesh / excavate / c / a / s / connect
+dump / avs / am10_h_con.inp / c
+cmo / delete / c
+addmesh / excavate / c / a / s / bfs / connect
+dump / avs / am10_h_bc.inp / c
+cmo / delete / c
+cmo / delete / a
+dump / avs / am10_s.inp / s
+cmo / list
+finish
