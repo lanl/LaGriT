@@ -21,7 +21,7 @@ Not all attributes in the input mesh object are created
   GitHub #4). The node attribute imt is set to 1. The icontab array is copied from the
   input mesh object to the output mesh object.
 
-The elements of the extracted surfmesh are detirmined by the faces of the original mesh elements. So if the original mesh is hexahedral, the surfmesh will be quads, if it is tetrahedral, the surfmesh will be triangles. If you want all triangles in the surfmesh you can first convert the mesh to tetrahedrals using the command [**`grid2grid`**](../GRID2GRID.md).
+The elements of the extracted surfmesh are determined by the faces of the original mesh elements. So if the original mesh is hexahedral, the surfmesh will be quads, if it is tetrahedral, the surfmesh will be triangles. If you want all triangles in the surfmesh you can first convert the mesh to tetrahedrals using the command [**`grid2grid`**](../GRID2GRID.md).
 
 
 Note:  the **itp** array of the input mesh object must be correctly set. 
@@ -52,28 +52,17 @@ Note if itetclr is set to a single value and the itp array is updated, there wil
 
 ## ADDED ATTRIBUTES
 
+Six new element attributes and one node attribute are added to the output mesh. They say what was on each side of a face in the original mesh: its material (itetclr), its element number, and the number of the face there.
 
-```
-                   |    mregion2
-  mregion1         | 
-                   |------> normal 
-                   | 
-       itetclr = 1 |   itetclr = 2
-      itetclr0 = 1 |  itetclr1 = 2
-      element# = 1 |  element# = 2
-      idelem0  = 1 |  idelem1  = 2
+**Which side is which.** The normal of a face is given by the right-hand rule on its vertices. It points from the side of **itetclr1** to the side of **itetclr0**. Between two materials it points into the larger one. At the outside of the mesh it points out, and `itetclr0` is 0.
 
-```
+<img width="760" src="../figures/extract_surfmesh_normal.svg" alt="Four drawings. The vertices 1, 2, 3 of a face go counterclockwise when its normal points at you, and you are then on the side of itetclr0. Between materials 1 and 2 the normal points into material 2: itetclr0 is 2, itetclr1 is 1. At the outside the normal points out: itetclr0 is 0. For the lines of a surface mesh that faces you, going from vertex 1 to vertex 2, itetclr1 is on the left and itetclr0 on the right.">
 
- Six new element attributes and one node attribute, are added to the output mesh
-  indicating the material numbers (itetclr) on each side of the mesh
-  faces, i.e., the color of elements that existed on each side of a
-  face in the original mesh.  For multi-material, the convention is that the normal points
-  into the larger material id (itetclr) material.
+For lines from a surface mesh, look at it from the side that its elements face (right-hand rule): going from the first vertex of a line to the second, `itetclr1` is on the left and `itetclr0` on the right.
 
-* **itetclr0** (values 0 to max material) and **itetclr1** (values 1 to max material) based on itetclr material values on each side of the extracted surface. 0 indicates a face on the boundary.
-* **idelem0** (values 0 to nelements) and **idelem1** (values 1 to nelements)  element number on each side of the extracted surface.  
-* **idface0** (values 0 to num element faces) and **idface1** (values 0 to num element faces)  the local face number for each element on either side of the extracted surface. 
+* **itetclr0** and **itetclr1**: the materials on the two sides. `itetclr0` is the one the normal points into: the larger one, or 0 on the outside. `itetclr1` is always a material, 1 or larger.
+* **idelem0** and **idelem1**: the element numbers on these two sides. `idelem0` is 0 on the outside.
+* **idface0** and **idface1**: the local face numbers in these two elements. `idface0` is 0 on the outside.
 * **facecol** (values between 0 and max material) is a model face number constructed from the itetclr0 and itetclr1 attributes and is not guaranteed that the same facecol value will not be given to two disjoint patches of mesh faces.  
 * **idnode0** (values 0 to nnodes) provides the mapping from nodes in the extracted interface network to (parent) nodes in the input mesh object; that is, IDNODE0(J) is
    the parent node in the input mesh object that corresponds to node J in the output mesh object. 

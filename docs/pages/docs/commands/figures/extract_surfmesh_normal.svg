@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 520" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#222">
+<!-- the figure of dump/EXTRACT_SURFMESH.md: which side of a face or a line
+     is itetclr0, which is itetclr1. Written by hand -->
+<rect width="760" height="520" fill="#ffffff"/>
+<defs>
+<marker id="n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c0392b"/></marker>
+<marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#333333"/></marker>
+</defs>
+
+<!-- 1: the right-hand rule -->
+<text x="20" y="24" font-weight="bold" font-size="15">The normal: right-hand rule</text>
+<polygon points="70,190 290,190 180,60" fill="#dfe6ea" stroke="#333333" stroke-width="2"/>
+<text x="50" y="208">1</text><text x="298" y="208">2</text><text x="175" y="52">3</text>
+<path d="M148 160 A36 36 0 1 0 150 128" fill="none" stroke="#333333" stroke-width="1.6" marker-end="url(#k)"/>
+<circle cx="180" cy="146" r="9" fill="#ffffff" stroke="#c0392b" stroke-width="2"/><circle cx="180" cy="146" r="3" fill="#c0392b"/>
+<text x="20" y="234">Vertices 1, 2, 3 go counterclockwise: the face</text>
+<text x="20" y="252">looks at you. You are on the side of itetclr0.</text>
+
+<!-- 2: between two materials, seen from the side -->
+<text x="400" y="24" font-weight="bold" font-size="15">Between two materials (seen from the side)</text>
+<rect x="400" y="40" width="170" height="150" fill="#8ecae6"/><rect x="570" y="40" width="170" height="150" fill="#ffd166"/>
+<line x1="570" y1="40" x2="570" y2="190" stroke="#222222" stroke-width="3"/>
+<line x1="570" y1="70" x2="650" y2="70" stroke="#c0392b" stroke-width="2.5" marker-end="url(#n)"/>
+<text x="600" y="60" fill="#c0392b">normal</text>
+<text x="412" y="110" font-weight="bold">material 1</text><text x="584" y="110" font-weight="bold">material 2</text>
+<text x="412" y="134">itetclr1 = 1</text><text x="584" y="134">itetclr0 = 2</text>
+<text x="412" y="154">idelem1, idface1</text><text x="584" y="154">idelem0, idface0</text>
+<text x="400" y="212">The normal points into the larger material.</text>
+
+<!-- 3: at the outside -->
+<text x="20" y="294" font-weight="bold" font-size="15">At the outside of the mesh (seen from the side)</text>
+<rect x="20" y="310" width="170" height="150" fill="#8ecae6"/><rect x="190" y="310" width="170" height="150" fill="#ffffff" stroke="#bbbbbb" stroke-dasharray="4 4"/>
+<line x1="190" y1="310" x2="190" y2="460" stroke="#222222" stroke-width="3"/>
+<line x1="190" y1="340" x2="270" y2="340" stroke="#c0392b" stroke-width="2.5" marker-end="url(#n)"/>
+<text x="220" y="330" fill="#c0392b">normal</text>
+<text x="32" y="380" font-weight="bold">material 1</text><text x="204" y="380" font-weight="bold">outside</text>
+<text x="32" y="404">itetclr1 = 1</text><text x="204" y="404">itetclr0 = 0</text>
+<text x="32" y="424">idelem1, idface1</text><text x="204" y="424">idelem0 = 0</text>
+<text x="20" y="482">The normal points out of the mesh.</text>
+
+<!-- 4: the edges of a surface mesh -->
+<text x="400" y="294" font-weight="bold" font-size="15">Lines from a surface mesh that looks at you</text>
+<rect x="400" y="310" width="170" height="150" fill="#8ecae6"/><rect x="570" y="310" width="170" height="150" fill="#ffd166"/>
+<line x1="570" y1="450" x2="570" y2="322" stroke="#222222" stroke-width="3" marker-end="url(#k)"/>
+<circle cx="570" cy="450" r="4" fill="#222222"/><text x="580" y="454">1</text><text x="580" y="328">2</text>
+<text x="412" y="380" font-weight="bold">material 1</text><text x="584" y="380" font-weight="bold">material 2</text>
+<text x="412" y="404">itetclr1 = 1</text><text x="584" y="404">itetclr0 = 2</text>
+<text x="400" y="482">From vertex 1 to vertex 2 of a line:</text>
+<text x="400" y="500">itetclr1 is on the left, itetclr0 on the right.</text>
+</svg>
