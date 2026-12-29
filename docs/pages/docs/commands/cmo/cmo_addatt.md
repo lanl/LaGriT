@@ -25,7 +25,7 @@ If the named attribute already exists, values in the attribute will be overwritt
 | :-------        |  :-------      |  :-------     |   :-------     |   
 |&nbsp;&nbsp; [scalar](#scalar)  |&nbsp;&nbsp;  [vector](#vector)    |&nbsp;&nbsp; [median](#median)   |     |
 |&nbsp;&nbsp; [edge_connections](#edge_connections) | &nbsp;&nbsp; [num_node_diff](#num_node_diff) |&nbsp;&nbsp;  [xyz_rtp](#xyz_rtp)  |&nbsp;&nbsp;  [xyz_rtz](#xyz_rtz)    | 
-|&nbsp;&nbsp; [edge_lengths_min](#edge_lengths) |&nbsp;&nbsp; [edge_lengths_max](#edge_lengths) |&nbsp;&nbsp; [edge_lengths_mean](#edge_lengths) |     |
+|&nbsp;&nbsp; [edge_lengths_min](#edge_lengths) |&nbsp;&nbsp; [edge_lengths_max](#edge_lengths) |&nbsp;&nbsp; [edge_lengths_mean](#edge_lengths) |&nbsp;&nbsp; [circumradius](#circumradius) |
 |&nbsp;&nbsp; [volume](#volume)  |&nbsp;&nbsp; [voronoi](#voronoi)  |&nbsp;&nbsp;  [voronoi_volume](#voronoi_volume)    |&nbsp;&nbsp;  [hybrid_volume](#hybrid_volume)   | 
 |&nbsp;&nbsp; [sumnode](#sumnode)   |&nbsp;&nbsp;  [avgnode](#avgnode)   |&nbsp;&nbsp; [minnode](#minnode)   |&nbsp;&nbsp;  [maxnode](#maxnode)   |
 |&nbsp;&nbsp; [ang_mind](#ang_mind)   |&nbsp;&nbsp;  [ang_minr](#ang_minr)   |&nbsp;&nbsp; [ang_maxd](#ang_maxd)   |&nbsp;&nbsp;  [ang_maxr](#ang_maxr)   |
@@ -109,6 +109,15 @@ That is for node i connected to nodes j_1, j_2, ...j_n, the attribute will conta
 <a name="voronoi"></a>
 **voronoi** / `xvor, yvor, zvor`<br> creates three element attributes that are the x y z coordinates of the Voronoi point (center of circumscribed circle or sphere) of each element. This is only valid for elements of type tri and tet. This command does not check if a mesh is Delaunay, so a better keyword might be circumscribed_center. (Default attribute names are xvor, yvor, zvor).
 
+
+
+<a name="circumradius"></a>
+**circumradius** / `att_name`<br> creates a real (VDOUBLE) cell attribute and fills it with the radius of the circle through the 3 vertices of each triangle, or of the sphere through the 4 vertices of each tet. An attribute that exists already is filled with the new values; it must be a real (VDOUBLE) scalar cell attribute. The attribute name is required. The radius is always positive, also for an inverted tet. A triangle of zero area or a tet of zero volume has no such circle or sphere: it gets 1.0E+30, and a WARNING gives the number of them. Cells that are not a triangle or tet get 0, also with a WARNING. The center of the circle or sphere is given by [voronoi](#voronoi). In this example `r_tet` is the attribute, and the tets with a radius larger than 10 are selected:
+```
+cmo / addatt / mo_tet / circumradius / r_tet
+eltset / e_big / r_tet / gt / 10.
+```
+If a type follows the name, as in `cmo / addatt / mo / circumradius / VDOUBLE / scalar / nelements`, the command is the [general](#general) one, and makes an attribute with the name circumradius.
 
 
 <a name="voronoi_volume"></a>

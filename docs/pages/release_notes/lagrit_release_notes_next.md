@@ -20,6 +20,14 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   then exact to round-off. See
   [CREATEPTS/CONFORMING_VORONOI](../docs/commands/createpts/createpts_conforming_voronoi.md),
   with two examples in 2D and one in 3D. New suite test_conforming_voronoi.
+- **cmo / addatt / mo / circumradius / att_name:** a cell attribute with
+  the radius of the circle through the vertices of each triangle, or of
+  the sphere through the vertices of each tet, for example to select or
+  color large and thin cells. The digits hold at UTM coordinates. Cells of
+  zero area or volume get 1.0E+30, other cell types 0, each with a WARNING
+  that gives the number of cells. See
+  [cmo / addatt](../docs/commands/cmo/cmo_addatt.md). New suite
+  test_circumradius.
 
 - **condition / thin_units:** a new command that modifies the geometry of a
   tet model so that it can be meshed with a reasonable number of conforming
@@ -759,3 +767,4 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-28 | | extract: normals of plane and isosurf turned (along the plane normal, up the field); no holes on any cell type; intrface on all cell types; 1,000,000 vertices in 2 s; new suite test_extract |
 | 2026-12-26 | | refine / edge on triangles: a triangle cut more than once, the pieces found by their vertices, not by position; test_refine uneven_tri_edge |
 | 2026-12-27 | | docs: COMPUTE, where the examples are in the test suite, links to definitions of the medial axis and the PLC |
+| 2026-12-29 | | cmo / addatt / circumradius: the radius of the circle or sphere through the vertices of each triangle or tet; new suite test_circumradius |

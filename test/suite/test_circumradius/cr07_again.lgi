@@ -1,0 +1,17 @@
+#####################################################################
+# cr07_again.lgi
+#
+# Ways to use the command: the current mesh object (-def-), an attribute that is there already (after the mesh is made twice as large the new values must be in it), and cmo / fillatt.
+#
+# compare : 1e-12
+# scale : 2
+# output : writing to existing attribute: r
+#####################################################################
+read / avs / tri_plain.inp / mo
+cmo / addatt / -def- / circumradius / r
+scale / 1,0,0 / relative / xyz / 2. 2. 2. / 0. 0. 0.
+cmo / addatt / mo / circumradius / r
+cmo / addatt / mo / r2 / VDOUBLE / scalar / nelements
+cmo / fillatt / mo / circumradius / r2
+dump / avs / cr07_again_out.inp / mo
+finish

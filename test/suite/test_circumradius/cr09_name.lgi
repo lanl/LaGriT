@@ -1,0 +1,11 @@
+#####################################################################
+# cr09_name.lgi
+#
+# Decks from before there was a keyword: circumradius as the name of an attribute, with a type after it, still makes that attribute (here filled with 7).
+#
+# attribute : circumradius 7
+#####################################################################
+read / avs / tri_plain.inp / mo
+cmo / addatt / mo / circumradius / VDOUBLE / scalar / nelements / linear / permanent / gxaf / 7.
+dump / avs / cr09_name_out.inp / mo
+finish

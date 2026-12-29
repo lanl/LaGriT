@@ -98,6 +98,11 @@ C  edge_lengths_min - creates one scalar VDOUBLE node attribute and
 C  edge_lengths_max   fills it with the shortest, longest or mean
 C  edge_lengths_mean  length of the edges at each node
 C                     (edge_lengths_lg.f)
+C  circumradius     - creates one scalar VDOUBLE element attribute and
+C                     fills it with the radius of the circle through the
+C                     vertices of each triangle, or of the sphere
+C                     through the vertices of each tet
+C                     (circumradius_lg.f)
 C
 C                     conversion_factor = 180.0d+00/acos(-1.0d+00) to convert to degrees
 C
@@ -136,6 +141,7 @@ C   / ang_mind_solid   / elem_attname /
 C   / ang_maxd_solid   / elem_attname /
 C   / ang_minr_solid   / elem_attname /
 C   / ang_maxr_solid   / elem_attname /
+C   / circumradius     / elem_attname /
 C   / xyz_rtp          / node_attname_r node_attname_theta node_attname_phi | default c_r c_theta c_phi
 C   / xyz_rtz          / node_attname_r node_attname_theta node_attname_z   | default c_r c_theta c_z
 C   / vector       / V_attname   / x_attname, y_attname, z_attname
@@ -381,6 +387,7 @@ c     real*8  volmin,volmax,voltot
       character*32 isubname
       character*132 logmess
  
+      logical if_circum
       integer icharlnf
  
 C#######################################################################
@@ -445,6 +452,22 @@ C.... Extract the attribute-name or keyword and job addatt or fillatt
  
       att_name=cmsgin(4)
       job_type=cmsgin(2)
+C
+C.... circumradius is a keyword, but not if a type follows it: then it
+C     is the name of an attribute in the general syntax, as it was
+C     before there was a keyword
+C
+      if_circum = att_name(1:icharlnf(att_name)).eq.'circumradius'
+      if(if_circum .and. nwds.ge.6) then
+         aname = cmsgin(5)
+         if(aname.eq.'VDOUBLE' .or. aname.eq.'vdouble' .or.
+     *      aname.eq.'VINT'    .or. aname.eq.'vint'    .or.
+     *      aname.eq.'VCHAR'   .or. aname.eq.'vchar'   .or.
+     *      aname.eq.'REAL'    .or. aname.eq.'real'    .or.
+     *      aname.eq.'INT'     .or. aname.eq.'int'     .or.
+     *      aname.eq.'CHARACTER' .or. aname.eq.'character')
+     *      if_circum = .false.
+      endif
 C
 C.... Extract parameters for keywords Fill messeges for cmo_addatt
  
@@ -1002,6 +1025,35 @@ C
          cmsgin(9) = cpersistence
          cmsgin(10)= cioflag
          xmsgin(11)= zero
+C
+C     Radius of the circle or sphere through the vertices of each
+C     triangle or tet (circumradius_lg.f)
+C
+      elseif(if_circum) then
+         fill_type = att_name
+         flen = icharlnf(fill_type)
+         if(nwds.lt.5) then
+            i = 0
+         elseif(cmsgin(5)(1:5).eq.'-def-') then
+            i = 0
+         else
+            i = 1
+         endif
+         if(i .eq. 0) then
+            write(logmess,'(a,a,a)') 'ADDATT error: ',
+     *        fill_type(1:flen),' needs an attribute name'
+            call writloga('default',1,logmess,0,ierr)
+            ierror_return = 1
+            goto 9999
+         endif
+         att_name  = cmsgin(5)
+         cmsgin(5) = 'VDOUBLE'
+         cmsgin(6) = 'scalar'
+         cmsgin(7) = 'nelements'
+         cmsgin(8) = cinterp
+         cmsgin(9) = cpersistence
+         cmsgin(10)= cioflag
+         xmsgin(11)= zero
       else
 C     done with keywords
 CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
@@ -1225,6 +1277,18 @@ c
            endif
         endif
  
+c       circumradius has one value for each cell
+        if(fill_type(1:icharlnf(fill_type)).eq.'circumradius' .and.
+     *     (clength(1:9).ne.'nelements' .or.
+     *      crank(1:6).ne.'scalar')) then
+           write(logmess,'(a,a,a)') 'ADDATT error: ',
+     *     'circumradius needs a scalar cell attribute, not ',
+     *     att_name(1:icharlnf(att_name))
+           call writloga('default',0,logmess,0,ierr)
+           ierror_return = 1
+           goto 9999
+        endif
+
 c       some attributes must be vector rank
         if(fill_type(1:icharlnf(fill_type)).eq.'area_normal' .or.
      *     fill_type(1:icharlnf(fill_type)).eq.'unit_area_normal' .or.
@@ -1694,6 +1758,24 @@ C
            call writloga('default',0,logmess,0,ierr)
          endif
          
+C.... keyword circumradius
+C     Fill element attribute with the radius of the circle or sphere
+C     through the vertices
+      elseif (fill_type(1:flen).eq. 'circumradius') then
+         call cmo_get_intinfo('nelements',cmo_name,nlength,ilen,ityp,
+     *      ierr)
+         if(ierr.ne.0) call x3d_error(isubname,'intinfo nelements ')
+         if(nlength .gt. 0) then
+            call cmo_get_info(att_name,cmo_name,ipvalue,ilen,ityp,ierr)
+            if(ierr.ne.0) then
+               call x3d_error(isubname,'get_info new attribute')
+               ierror_return = ierr
+               goto 9999
+            endif
+            call circumradius_lg(nlength,itettyp,itetoff,itet,
+     *         xic,yic,zic,value)
+         endif
+
 C.... keyword sumnode or avgnode or minnode or maxnode
 C     Fill element attribute with values using node attribute
       elseif (fill_type(1:flen).eq. 'sumnode'  .or.

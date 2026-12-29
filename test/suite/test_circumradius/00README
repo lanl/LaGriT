@@ -1,0 +1,46 @@
+test_circumradius -- cmo / addatt / circumradius (Dec 2026)
+===========================================================
+
+QUICK START
+
+  sh run_circumradius_tests.sh [path-to-lagrit]     9 decks, about 1 s
+  open summary.html
+
+WHAT IS TESTED
+
+  cmo / addatt / mo / circumradius / att_name
+  makes a real (VDOUBLE) cell attribute with the radius of the circle
+  through the vertices of each triangle, or of the sphere through the
+  vertices of each tet. Zero area or volume: 1.0E+30 and a WARNING.
+  Other cell types: 0 and a WARNING. The attribute name is required.
+
+THE DECKS (meshes from make_circumradius_inputs.py)
+
+  cr01_tri      210 triangles: equilateral, right, needles, caps, very
+                small and very large ones, random ones
+  cr02_tet      212 tets: the same, also slivers and inverted tets
+  cr03_utm      tets and triangles of 100 m at UTM coordinates
+  cr04_flat     zero area or volume, vertices at the same place
+  cr05_mixed    a triangle and a tet beside the five other cell types
+  cr06_surface  a Delaunay mesh of random vertices and its surface;
+                cells selected by radius with eltset
+  cr07_again    -def-, an attribute that is there already, cmo / fillatt
+  cr08_errors   no name, no such mesh object, a mesh object with no cells,
+                an existing attribute of the wrong kind
+  cr09_name     circumradius as the name of an attribute in the general
+                syntax, as in decks from before the keyword
+
+WHAT IS CHECKED (check_circumradius.py)
+
+  Every value against the radius computed in exact arithmetic (Python
+  fractions) from the coordinates in the same dumped file, to 1e-12 or
+  1e-10 (relative); the warnings and errors; in cr06 that no vertex is
+  inside the sphere of a tet. The summary page draws the cells with
+  their circles and spheres.
+
+FILES
+
+  run_circumradius_tests.sh     runner (work/, logs/)
+  make_circumradius_inputs.py   the meshes
+  check_circumradius.py         checks, summary.html
+  cr01-cr09 *.lgi               the decks

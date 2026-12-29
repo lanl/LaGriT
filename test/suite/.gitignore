@@ -33,6 +33,7 @@ test_extract/work/
 test_transform/work/
 test_sets/work/
 test_edge_lengths/work/
+test_circumradius/work/
 test_input_lines/work/
 test_long_names/work/
 test_connect_options/work/
