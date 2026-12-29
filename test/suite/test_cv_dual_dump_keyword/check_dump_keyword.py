@@ -75,6 +75,36 @@ def line2(path):
         return f.readline().decode('latin-1').rstrip()
 
 
+def multi_mat(d, root):
+    """root_multi_mat.zone against root.fehmn and root_material.zone (tets
+    or triangles): for each material the edges to another one, its own
+    vertex first, in order, each once. Returns (number, all right)."""
+    lines = open(os.path.join(d, root + '.fehmn')).read().split('\n')
+    e = lines.index('elem')
+    nn, ne = (int(v) for v in lines[e + 1].split())
+    cells = [[int(v) for v in q.split()[1:]]
+             for q in lines[e + 2:e + 2 + ne]]
+    material = {}
+    tok = open(os.path.join(d, root + '_material.zone')).read().split()
+    for i, t in enumerate(tok):
+        if t == 'nnum':
+            n = int(tok[i + 1])
+            for v in tok[i + 2:i + 2 + n]:
+                material[int(v)] = int(tok[i - 1])
+    want = {(material[a], a, b) for c in cells for a in c for b in c
+            if material[a] != material[b]}
+    tok = open(os.path.join(d, root + '_multi_mat.zone')).read() \
+        .replace(',', ' ').split()
+    got, i = [], 0
+    while i < len(tok):
+        # number, multi-material connections, nnum, how many
+        m, n = int(tok[i]), int(tok[i + 4])
+        v = [int(q) for q in tok[i + 5:i + 5 + 2 * n]]
+        got += [(m, a, b) for a, b in zip(v[::2], v[1::2])]
+        i += 5 + 2 * n
+    return len(got), got == sorted(want)
+
+
 def root_files(d, root):
     """root's files in d: root.xxx or root_xxx, by suffix."""
     out = {}
@@ -186,6 +216,14 @@ def main():
                      and not f.endswith('_violations.vtu'))
         put('nothing', 'no bad* file' if not bad else 'wrote '
             + ' '.join(bad), not bad)
+
+        # the edges between materials
+        for f in sorted(os.listdir(d)):
+            if f.endswith('_multi_mat.zone') and \
+                    os.path.getsize(os.path.join(d, f)):
+                n, ok = multi_mat(d, f[:-len('_multi_mat.zone')])
+                put(f[:-len('.zone')], '%d connections%s' % (
+                    n, '' if ok else ', NOT those of the mesh'), ok)
 
         # the program runs: their files equal the deck's
         for k in range(1, len(arglists) + 1):

@@ -23,6 +23,9 @@ WHAT IS TESTED
   argument list of the case (work/NAME/prog1, prog2, ...), with
   -outside_area to list each boundary vertex's vector area.
 
+  Wherever dump / fehm writes ROOT_multi_mat.zone, its connections are
+  compared with the edges between materials in ROOT.fehmn.
+
   d01 dump / stor on a moved lattice of tets: compressed, none and
       nofilter_zero; no keyword and cv_dual give the same file; matbld
       by name.

@@ -3,7 +3,7 @@ test_condition -- condition / thin_units (Dec 2026)
 
 QUICK START
 
-  sh run_condition_tests.sh [path-to-lagrit]     20 decks, about 8 s
+  sh run_condition_tests.sh [path-to-lagrit]     22 decks, about 12 s
   open summary.html
 
 WHAT IT TESTS
@@ -29,6 +29,9 @@ WHAT IT TESTS
   co17           a layer that pinches out in a stack of sheets
   co18           layers between waves that pinch out at four places
   co19, co20     the same, and co01, as sections in 2D
+  co21           a wedge at an angle to the grid, with thin sheets on it;
+                 vertices in the walls between the columns
+  co22           co01 in 2D with vertices in the middle of the cells
   cases.txt says more about each.
 
 WHAT IS CHECKED (check_condition.py)
@@ -37,8 +40,9 @@ WHAT IS CHECKED (check_condition.py)
   the outside and the model's vertices where they were, every face
   between two units on an old surface or on a wall that was computed by
   hand, each unit's volume by hand, imt1, itp1, and every number of the
-  report. co15's vertices, tets and volumes come from the prototype of
-  the command, a program of its own (Python with numpy, not in LaGriT).
+  report. co15's vertices, tets and volumes are those the command gave
+  on Dec 29, 2026: they only show that nothing has changed. In co21 the
+  units are measured along 512 vertical lines.
 
   When the suite was written, 34 mistakes were put into
   src/thin_units_lg.f90 and src/condition_lg.f90 one at a time: 33 made

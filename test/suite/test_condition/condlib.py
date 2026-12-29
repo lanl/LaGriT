@@ -87,9 +87,87 @@ def layers(xs, ys, surfaces, units, move=None):
     return X, T, U
 
 
-def layers2(xs, surfaces, units, move=None):
+def layers24(xs, ys, surfaces, units):
+    """As layers, but every cell is a hex, cut into 24 tets as hextotet / 24
+    does: a vertex in its middle and one in the middle of each face. No
+    unit may have no thickness."""
+    X, T, U, at = [], [], [], {}
+
+    def mid(q):
+        """the vertex in the middle of the vertices q, the same for the two
+        cells that share a face"""
+        q = tuple(sorted(q))
+        if q not in at:
+            at[q] = len(X)
+            X.append(tuple(sum(X[v][i] for v in q) / len(q)
+                           for i in range(3)))
+        return at[q]
+
+    for i, x in enumerate(xs):
+        for j, y in enumerate(ys):
+            for k, z in enumerate(surfaces):
+                at[i, j, k, 'grid'] = len(X)
+                X.append((float(x), float(y), float(z(x, y))))
+    for i in range(len(xs) - 1):
+        for j in range(len(ys) - 1):
+            for k, u in enumerate(units):
+                if callable(u):
+                    u = u((xs[i] + xs[i + 1]) / 2.0,
+                          (ys[j] + ys[j + 1]) / 2.0)
+                lo, hi = ([at[p + (l, 'grid')] for p in (
+                    (i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]
+                    for l in (k, k + 1))
+                c = mid(lo + hi)
+                for q in [lo, hi] + [
+                        [lo[a - 1], lo[a], hi[a], hi[a - 1]]
+                        for a in range(4)]:
+                    f = mid(q)
+                    for a in range(4):
+                        t = (q[a - 1], q[a], f, c)
+                        if volume(X, t) < 0:
+                            t = (t[1], t[0], f, c)
+                        T.append(t)
+                        U.append(u)
+    return X, T, U
+
+
+def on_line(X, T, U, tets, x, y):
+    """What a vertical line at x, y goes through, from the bottom up:
+    [[unit, from z, to z], ...]; pieces of one unit on each other are one.
+    tets: the numbers of the tets to look at"""
+    parts = []
+    for i in tets:
+        lo, hi = -1e30, 1e30
+        for f in FACES[:4]:
+            # on the inner side of each face, by the sign of a volume that
+            # is linear in z
+            a, b, c = (X[T[i][v]] for v in f)
+            n = cross(sub(b, a), sub(c, a))
+            d = [v for v in T[i] if v not in [T[i][w] for w in f]][0]
+            s = 1.0 if dot(n, sub(X[d], a)) > 0 else -1.0
+            at0 = s * (n[0] * (x - a[0]) + n[1] * (y - a[1]) - n[2] * a[2])
+            if abs(n[2]) < 1e-14:
+                if at0 < 0:
+                    lo, hi = 1.0, 0.0
+            elif s * n[2] > 0:
+                lo = max(lo, -at0 / (s * n[2]))
+            else:
+                hi = min(hi, -at0 / (s * n[2]))
+        if hi - lo > 1e-9:
+            parts.append([lo, hi, U[i]])
+    out = []
+    for lo, hi, u in sorted(parts):
+        if out and out[-1][0] == u and lo - out[-1][2] < 1e-7:
+            out[-1][2] = max(hi, out[-1][2])
+        else:
+            out.append([u, lo, hi])
+    return out
+
+
+def layers2(xs, surfaces, units, move=None, middle=False):
     """A section: triangles, z(x, 0) of the surfaces as their y, all at the
-    same z. Otherwise as layers. All go counterclockwise."""
+    same z. Otherwise as layers. All go counterclockwise. middle: every
+    cell is cut into four triangles, with a vertex in its middle"""
     X, at = [], {}
     for i, x in enumerate(xs):
         old = None
@@ -106,7 +184,13 @@ def layers2(xs, surfaces, units, move=None):
                 u = u((xs[i] + xs[i + 1]) / 2.0, 0.0)
             a, b = at[i, k], at[i + 1, k]
             c, d = at[i + 1, k + 1], at[i, k + 1]
-            for t in ((a, b, c), (a, c, d)):
+            cell = ((a, b, c), (a, c, d))
+            if middle and len({a, b, c, d}) == 4:
+                m = len(X)
+                X.append(tuple(sum(X[v][e] for v in (a, b, c, d)) / 4.0
+                               for e in range(3)))
+                cell = ((a, b, m), (b, c, m), (c, d, m), (d, a, m))
+            for t in cell:
                 if len(set(t)) == 3:
                     T.append(t)
                     U.append(u)

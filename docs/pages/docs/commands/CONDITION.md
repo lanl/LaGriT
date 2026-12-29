@@ -160,7 +160,8 @@ Inside, a 2D model is made into a strip of tets, 2 x `t_min` wide, and one side 
 ## GOOD TO KNOW
 
 - Look at the result with [`compute / plc_check / t_min`](COMPUTE.md#plc_check), as in the example. It checks more than the thickness: also short lines and sharp wedges. A few places can be left.
-- Best are tets from stacked layers, where the vertices above and below a thin unit face each other: stack sheets of triangles, `stack / fill`, then `hextotet / 3` (each prism into 3 tets, no new vertices). Hexes with `hextotet / 24` work too, but the walls can be a little rough, because that adds vertices in the middle of the layers. With other tets, or scattered triangles in 2D, the cuts are less straight.
+- Best are tets from stacked layers, where the vertices above and below a thin unit face each other: stack sheets of triangles, `stack / fill`, then `hextotet / 3` (each prism into 3 tets, no new vertices). Hexes with `hextotet / 24` work as well; the vertices it adds inside a layer do not bend the wall.
+- A model can be turned any way: the result is the same. Where vertices do not face each other (their places on the two sides of a thin unit are not related), the cut is in the right place, but its wall is less clean and small thin places can be left. `compute / plc_check / t_min` shows them.
 - Steep layers need columns that are not much wider than the layers are thick. If they are, vertices face each other across columns, the cuts get jagged, and thin places can be left.
 - Do not use `settets` on `mo_out` before `extract / surfmesh`: it can change the units of tets again.
 
