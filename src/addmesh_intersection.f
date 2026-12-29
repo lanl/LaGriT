@@ -99,6 +99,8 @@ C
       real*8 xadd(1000000), yadd(1000000), zadd(1000000)
 C
 C
+      pointer (ipoverlap, ioverlap)
+      integer ioverlap(*)
       character*32 isubname, pset_name
       character*132 logmess, cbuff
 C
@@ -381,16 +383,10 @@ C
      *                 '/overlap/VINT/scalar/nnodes',
      *                 '/linear/temporary/x/0 ; finish'
       call dotaskx3d (cbuff,ierror)
+C     mark the vertices of mesh1 that are in a cell of mesh2
+      call cmo_get_info('overlap',cmoa,ipoverlap,ilen,icmotp,ierror)
       do i1=1,npoints1
-         if(ipflag(i1).ne.0) then
-            cbuff = ' '
-            write (cbuff, *) 'cmo/setatt/',
-     *                        cmoa(1:icharlnf(cmoa)),
-     *                       '/overlap/',
-     *                       i1, ',', i1,
-     *                       ',1/1 ; finish'
-            call dotaskx3d (cbuff, ierror)
-         endif
+         if(ipflag(i1).ne.0) ioverlap(i1)=1
       enddo
       cbuff = ' '
       write (cbuff, *) 'pset/',

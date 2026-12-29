@@ -1,0 +1,35 @@
+######################################################################
+#  am08_amr.lgi
+#
+#  amr adds a fine block of 8 hexes in one cell of a coarse mesh, as its
+#  children: itetpar, itetkid (the first child) and itetlev must be the same
+#  as those of refine / amr. The second block, outside, has no parent.
+######################################################################
+cmo / create / a / / / hex
+createpts / brick / xyz / 5 5 5 / 0. 0. 0. / 4. 4. 4. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / create / b / / / hex
+createpts / brick / xyz / 3 3 3 / 1. 1. 1. / 2. 2. 2. / 1 1 1
+cmo / setatt / b / imt / 1 0 0 / 2
+cmo / setatt / b / itetclr / 1 0 0 / 2
+resetpts / itp
+cmo / create / o / / / hex
+createpts / brick / xyz / 2 2 2 / 9. 1. 1. / 10. 2. 2. / 1 1 1
+cmo / setatt / o / imt / 1 0 0 / 3
+cmo / setatt / o / itetclr / 1 0 0 / 3
+resetpts / itp
+addmesh / amr / c / a / b
+addmesh / amr / d / c / o
+dump / avs / am08_a.inp / a
+dump / avs / am08_b.inp / b
+dump / avs / am08_c.inp / c
+dump / avs / am08_d.inp / d
+cmo / select / a
+pset / p / geom / xyz / 1 0 0 / 1. 1. 1. / 2. 2. 2.
+eltset / e / exclusive / pset get p
+refine / eltset / eltset get e / amr
+dump / avs / am08_ref.inp / a
+cmo / list
+finish

@@ -1,0 +1,35 @@
+######################################################################
+#  am09_pyramid.lgi
+#
+#  pyramid joins a block of tets and a block of hexes: a pyramid on every
+#  quad of the plane between them, cut out of the tets. The mesh must be
+#  conforming, with the volume of both blocks. A pyramid gets the itetclr
+#  of the tets, its top the imt of the vertices around it (5 below z = 0.5,
+#  4 above). mesh1 and mesh2 must not change.
+######################################################################
+cmo / create / t0 / / / hex
+createpts / brick / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / t0 / imt / 1 0 0 / 1
+cmo / setatt / t0 / itetclr / 1 0 0 / 1
+resetpts / itp
+hextotet / 6 / t / t0
+cmo / setatt / t / imt / 1 0 0 / 4
+cmo / setatt / t / imt / 1 9 1 / 5
+cmo / setatt / t / itetclr / 1 0 0 / 6
+resetpts / itp
+cmo / create / h / / / hex
+createpts / brick / xyz / 3 3 3 / 1. 0. 0. / 2. 1. 1. / 1 1 1
+cmo / setatt / h / imt / 1 0 0 / 3
+cmo / setatt / h / itetclr / 1 0 0 / 3
+resetpts / itp
+dump / avs / am09_t.inp / t
+dump / avs / am09_h.inp / h
+addmesh / pyramid / c / t / h
+dump / avs / am09_t2.inp / t
+dump / avs / am09_h2.inp / h
+cmo / select / c
+filter / 1 0 0
+rmpoint / compress
+dump / avs / am09_c.inp / c
+cmo / list
+finish

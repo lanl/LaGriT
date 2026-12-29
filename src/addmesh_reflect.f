@@ -4,8 +4,11 @@ C
 C
 C ######################################################################
 C
-C     PURPOSE -  reflect a tet mesh in a direction around a line
-c      add this mesh to the original mesh
+C     PURPOSE -  reflect a tet mesh in the plane x, y or z = origin and
+c      add this mesh to the original mesh. The original mesh object is
+c      not changed. The new one gets a geometry of its own, biggeom:
+c      the box around it (surfaces top, bottom, left, right, front and
+c      back) and the region r1 and mregion m1 inside.
 c
 c   addmesh/reflect/cmonew/cmoold/x|y|z/origin/[bleed|nobleed]
 c   e.g. addmesh/reflect/3dmesh/y/0./bleed
@@ -58,40 +61,71 @@ C
       character*7 bleed
       pointer (ipitetclr,itetclr)
       integer itetclr(*)
+      pointer (ipitettyp,itettyp)
+      integer itettyp(*)
       isubname='addmesh_reflect'
 C     ******************************************************************
 c  decode the input
       dir='xic'
       origin=0.0
       bleed='bleed'
-      if(nwds.lt.3.or.msgtype(2).ne.3.or. msgtype(3).ne.3) then
-         logmess=' mesh objects not specified'
-         call writloga('default',0,logmess,0,ierror)
+      ierror=-3
+      if(nwds.lt.4) then
+         logmess='ERROR ADDMESH: reflect needs two names: mesh3 / mesh1'
+         call writloga('default',0,logmess,1,ierr)
          go to 9999
       endif
-      cmo=cmsgin(4)
       cmonew=cmsgin(3)
-      if(nwds.ge.7.and.msgtype(7).eq.3) then
-         bleed=cmsgin(7)
-      endif
-      if(nwds.ge.5.and.msgtype(6).eq.2) then
-         origin=xmsgin(6)
-      elseif(nwds.ge.6.and.msgtype(6).eq.1) then
-         origin=float(imsgin(6))
-      endif
-      if(nwds.ge.5.and.msgtype(5).eq.3) then
-         if(cmsgin(5).eq.'x'.or.cmsgin(5).eq.'X') then
-            dir='xic'
-         elseif(cmsgin(5).eq.'y'.or.cmsgin(5).eq.'Y') then
+      cmo=cmsgin(4)
+      if(nwds.ge.5) then
+         if(cmsgin(5).eq.'y'.or.cmsgin(5).eq.'Y') then
             dir='yic'
          elseif(cmsgin(5).eq.'z'.or.cmsgin(5).eq.'Z') then
             dir='zic'
+         elseif(cmsgin(5).ne.'x'.and.cmsgin(5).ne.'X'.and.
+     *          cmsgin(5)(1:5).ne.'-def-') then
+            logmess='ERROR ADDMESH: reflect: direction must be x, y, z'
+            call writloga('default',0,logmess,1,ierr)
+            go to 9999
          endif
       endif
-c
-C  Get mesh object.
-c
-      call cmo_get_name(cmo,ierror)
+      if(nwds.ge.6) then
+         if(msgtype(6).eq.2) origin=xmsgin(6)
+         if(msgtype(6).eq.1) origin=dble(imsgin(6))
+      endif
+      if(nwds.ge.7) then
+         if(msgtype(7).eq.3) bleed=cmsgin(7)
+         if(bleed(1:5).eq.'-def-') bleed='bleed'
+      endif
+      if(bleed.ne.'bleed'.and.bleed.ne.'nobleed') then
+         logmess='ERROR ADDMESH: reflect: word 7 is bleed or nobleed'
+         call writloga('default',0,logmess,1,ierr)
+         go to 9999
+      endif
+C
+C     The mesh must exist and have only tets.
+C
+      nelements=0
+      call cmo_exist(cmo,ierr)
+      if(ierr.eq.0) call cmo_get_intinfo('nelements',cmo,nelements,
+     *   ilen,itype,ierr)
+      if(nelements.gt.0) then
+         call cmo_get_info('itettyp',cmo,ipitettyp,ilen,itype,ierr)
+         do it=1,nelements
+            if(itettyp(it).ne.ifelmtet) ilen=-1
+         enddo
+      endif
+      if(nelements.le.0.or.ilen.lt.0) then
+         logmess='ERROR ADDMESH: reflect needs a mesh of tets, not '
+     *      //cmo
+         call writloga('default',0,logmess,1,ierr)
+         go to 9999
+      endif
+      ierror=0
+C
+C     Work on a copy with the internal name newmesh_xxx.
+C
+      call addmesh_remove('newmesh_xxx')
 c
 c  duplicate the mesh
 c
@@ -128,7 +162,7 @@ c
       do it=1,nelements
          maxclr=max(itetclr(it),maxclr)
       enddo
-      write(logmess,'(2a,i4.4,a)')
+      write(logmess,'(2a,i9.9,a)')
      *  'math/add/newmesh_xxx/itetclr/1,0,0/',
      *  'newmesh_xxx/itetclr/',maxclr,'/;finish'
       call dotask(logmess,ierror)
@@ -138,7 +172,6 @@ c
       write(logmess,'(5a)') 'addmesh/glue/',cmonew,
      * '/',cmo,'/newmesh_xxx / ;finish'
       call dotask(logmess,ierror)
-      call cmo_release(cmo,ierror)
       call cmo_release('newmesh_xxx',ierror)
       call cmo_select(cmonew,ierror)
 c
@@ -334,10 +367,15 @@ C
       call cmo_get_info('jtet', cmo, ipjtet, ilen, itype, ierr)
       call mmgetblk('mpary',isubname,ipmpary,nelements,1,ierr)
       ipt1=0
+      mpno=0
       if (nwds.le.1) then
           ipt1=1
           ipt2=nelements
           ipt3=1
+          do it=1,nelements
+             mpary(it)=it
+          enddo
+          mpno=nelements
       elseif(nwds.ge.4.and.msgtype(2).eq.1.and.msgtype(3).eq.1.and.
      *    msgtype(4).eq.1) then
           ipt1=imsgin(2)
@@ -354,7 +392,7 @@ C
           enddo
       elseif(nwds.ge.4.and.msgtype(2).eq.3.and.msgtype(3).eq.3.and.
      *    msgtype(4).eq.3) then
-          call eltlimc(cmsgin(1),cmsgin(2),cmsgin(4),ipmpary,mpno,
+          call eltlimc(cmsgin(2),cmsgin(3),cmsgin(4),ipmpary,mpno,
      *      nelements,xtetwd)
       else
           write(logmess,'(a)') ' illegal arguments to reverse_elements'
@@ -363,9 +401,10 @@ C
 c
 c  reverse nodes 2 and 3 in all elements in set
 c
-      do it=1,mpno
+      do ipt1=1,mpno
+         it=mpary(ipt1)
          if(itettyp(it).ne.ifelmtet) then
-            write(logmess,'(a)') ' illegal element type ',
+            write(logmess,'(a,a)') ' illegal element type ',
      *       ' in reverse_elements'
             call writloga('default',0,logmess,0,ierr)
             go to 9999
@@ -461,6 +500,7 @@ C#######################################################################
  
 C     Get the nbleed
 C
+      isubname='bleed_color'
       if(nwds.le.1) then
          go to 9999
       else
@@ -502,7 +542,8 @@ c
          do j=1,nelmnef(itettyp(it))
             jt=jtet1(joff+j)-mbndry
             if(jt.gt.0) then
-               jelm=(1+jt)/nefcmo
+C              the cell on the other side of face j
+               jelm=1+(jt-1)/nefcmo
                if(abs(itetclr(jelm)-itetclr(it)).eq.nbleed) then
                   newclr=max(itetclr(jelm),itetclr(it))
                   do k=1,nclrs

@@ -1,0 +1,139 @@
+######################################################################
+#  am02_types.lgi
+#
+#  merge of every pair of these meshes, in both orders: hexes, tets, mixed
+#  (hexes, prisms, pyramids and tets), triangles, quads, and vertices
+#  without cells (p). All cells must be there, with the right vertices.
+#  When mesh1 is p, mesh2 goes first. join: two blocks of tets that touch,
+#  after filter and compress one mesh, conforming, without a hole.
+######################################################################
+cmo / create / hex / / / hex
+createpts / brick / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / hex / imt / 1 0 0 / 1
+cmo / setatt / hex / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / create / tet / / / tet
+createpts / xyz / 3 3 3 / 1. 0. 0. / 2. 1. 1. / 1 1 1
+cmo / setatt / tet / imt / 1 0 0 / 2
+connect / noadd
+cmo / setatt / tet / itetclr / 1 0 0 / 2
+resetpts / itp
+read / avs / mixed.inp / mix
+cmo / create / q / / / quad
+quadxy / 4 4 / 0. 0. 3. / 1. 0. 3. / 1. 1. 3. / 0. 1. 3. / 1 1 1 1
+createpts / brick / xyz / 4 4 1 / 1 0 0 / connect
+cmo / setatt / q / imt / 1 0 0 / 4
+cmo / setatt / q / itetclr / 1 0 0 / 4
+hextotet / 2 / tri / q
+cmo / create / p / / / tet
+createpts / xyz / 2 2 2 / 5. 5. 5. / 6. 6. 6. / 1 1 1
+cmo / setatt / p / imt / 1 0 0 / 7
+dump / avs / am02_hex.inp / hex
+dump / avs / am02_tet.inp / tet
+dump / avs / am02_mix.inp / mix
+dump / avs / am02_tri.inp / tri
+dump / avs / am02_q.inp / q
+dump / avs / am02_p.inp / p
+addmesh / merge / c / hex / tet
+dump / avs / am02_hex_tet.inp / c
+cmo / delete / c
+addmesh / merge / c / hex / mix
+dump / avs / am02_hex_mix.inp / c
+cmo / delete / c
+addmesh / merge / c / hex / tri
+dump / avs / am02_hex_tri.inp / c
+cmo / delete / c
+addmesh / merge / c / hex / q
+dump / avs / am02_hex_q.inp / c
+cmo / delete / c
+addmesh / merge / c / hex / p
+dump / avs / am02_hex_p.inp / c
+cmo / delete / c
+addmesh / merge / c / tet / hex
+dump / avs / am02_tet_hex.inp / c
+cmo / delete / c
+addmesh / merge / c / tet / mix
+dump / avs / am02_tet_mix.inp / c
+cmo / delete / c
+addmesh / merge / c / tet / tri
+dump / avs / am02_tet_tri.inp / c
+cmo / delete / c
+addmesh / merge / c / tet / q
+dump / avs / am02_tet_q.inp / c
+cmo / delete / c
+addmesh / merge / c / tet / p
+dump / avs / am02_tet_p.inp / c
+cmo / delete / c
+addmesh / merge / c / mix / hex
+dump / avs / am02_mix_hex.inp / c
+cmo / delete / c
+addmesh / merge / c / mix / tet
+dump / avs / am02_mix_tet.inp / c
+cmo / delete / c
+addmesh / merge / c / mix / tri
+dump / avs / am02_mix_tri.inp / c
+cmo / delete / c
+addmesh / merge / c / mix / q
+dump / avs / am02_mix_q.inp / c
+cmo / delete / c
+addmesh / merge / c / mix / p
+dump / avs / am02_mix_p.inp / c
+cmo / delete / c
+addmesh / merge / c / tri / hex
+dump / avs / am02_tri_hex.inp / c
+cmo / delete / c
+addmesh / merge / c / tri / tet
+dump / avs / am02_tri_tet.inp / c
+cmo / delete / c
+addmesh / merge / c / tri / mix
+dump / avs / am02_tri_mix.inp / c
+cmo / delete / c
+addmesh / merge / c / tri / q
+dump / avs / am02_tri_q.inp / c
+cmo / delete / c
+addmesh / merge / c / tri / p
+dump / avs / am02_tri_p.inp / c
+cmo / delete / c
+addmesh / merge / c / q / hex
+dump / avs / am02_q_hex.inp / c
+cmo / delete / c
+addmesh / merge / c / q / tet
+dump / avs / am02_q_tet.inp / c
+cmo / delete / c
+addmesh / merge / c / q / mix
+dump / avs / am02_q_mix.inp / c
+cmo / delete / c
+addmesh / merge / c / q / tri
+dump / avs / am02_q_tri.inp / c
+cmo / delete / c
+addmesh / merge / c / q / p
+dump / avs / am02_q_p.inp / c
+cmo / delete / c
+addmesh / merge / c / p / hex
+dump / avs / am02_p_hex.inp / c
+cmo / delete / c
+addmesh / merge / c / p / tet
+dump / avs / am02_p_tet.inp / c
+cmo / delete / c
+addmesh / merge / c / p / mix
+dump / avs / am02_p_mix.inp / c
+cmo / delete / c
+addmesh / merge / c / p / tri
+dump / avs / am02_p_tri.inp / c
+cmo / delete / c
+addmesh / merge / c / p / q
+dump / avs / am02_p_q.inp / c
+cmo / delete / c
+cmo / create / t2 / / / tet
+createpts / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / t2 / imt / 1 0 0 / 1
+connect / noadd
+cmo / setatt / t2 / itetclr / 1 0 0 / 1
+resetpts / itp
+addmesh / merge / join / t2 / tet
+filter / 1 0 0
+rmpoint / compress
+resetpts / itp
+dump / avs / am02_join.inp / join
+cmo / list
+finish

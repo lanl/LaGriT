@@ -176,7 +176,7 @@ C
      *  jtetoff1,itet2,jtet2,isetwd2,ialias2,imt2,icr2,itetoff1,
      *  itettyp1,itetclr1,isn1,icr1,imt1,ialias1,isetwd1,icscode1,
      *  icscode2,icmotype,npoints2,icmotp 
-      integer ierror_exist, icopy, nskip, nmixed
+      integer ierror_exist, icopy, nskip, nmixed, irank, irankb
 
       integer iskip(1000)
       integer imixed(1000)
@@ -269,6 +269,12 @@ C
             icr1max1=max(icr1max1,icr1(i))
          enddo
         endif
+C        the same number is added to imt and to itetclr of mesh2: the
+C        largest of both in mesh1, so that no material of mesh2 gets a
+C        number that mesh1 already uses
+        do it=1,numtet1
+           imt1max1=max(imt1max1,itetclr1(it))
+        enddo
       endif
 C  get number of  attributes for master mesh object and slave
 
@@ -309,6 +315,10 @@ C        ierror_exist will be 0 if it does exist for cmo_b
             call cmo_get_info(clength,cmoc,length,iclc,ict,ierror)
             call cmo_get_info(cname,cmoc,ipicmo_c,iclc,ict,ierror)
             call cmo_get_info(cname,cmob,ipicmo_b,icl ,ict,ier1)
+C           an attribute of rank > 1 has irank values for each vertex or
+C           cell; it is copied when both meshes have the same rank
+            call cmo_get_length(cname,cmoc,ilen,irank,ierr)
+            call cmo_get_length(cname,cmob,ilen,irankb,ierr)
          else
            nskip=nskip+1
            iskip(nskip) = i1
@@ -343,9 +353,17 @@ C        types match so copy if length is correct and not scalar
            icopy=0
          endif
          if (clength_c(1:6).eq.'scalar') icopy=0
+C        the cells themselves are done below
+         if (cname(1:5).eq.'itet '.or.cname(1:5).eq.'jtet ') then
+           icopy=0
+         elseif (irank.ne.irankb) then
+           nmixed=nmixed+1
+           imixed(nmixed) = i1
+           icopy=0
+         endif
 
 
-         if(length.eq.iclc .and. icopy.gt.0) then
+         if(length*irank.eq.iclc .and. icopy.gt.0) then
 
 C        copy node attributes
          if (clength(1:6).eq.'nnodes' .and. length.ge.npoints2) then
@@ -353,39 +371,39 @@ C        copy node attributes
          if (ctype_c(1:4).eq.'VINT' .and.
      *       ctype_b(1:4).eq.'VINT') then
                if(npoints2 .ge. 1)then
-                do i2=1,npoints2
-                   icmo_c(npoints1+i2)=icmo_b(i2)
+                do i2=1,npoints2*irank
+                   icmo_c(npoints1*irank+i2)=icmo_b(i2)
                 enddo
                endif
          endif
          if (ctype_c(1:4).eq.'VINT' .and.
      *       ctype_b(1:7).eq.'VDOUBLE') then
                if(npoints2 .ge. 1)then
-                do i2=1,npoints2
-                   icmo_c(npoints1+i2)=xcmo_b(i2)
+                do i2=1,npoints2*irank
+                   icmo_c(npoints1*irank+i2)=xcmo_b(i2)
                 enddo
                endif
          endif
          if (ctype_c(1:7).eq.'VDOUBLE' .and.
      *       ctype_b(1:7).eq.'VDOUBLE') then
                if(npoints2 .ge. 1)then
-                do i2=1,npoints2
-                   xcmo_c(npoints1+i2)=xcmo_b(i2)
+                do i2=1,npoints2*irank
+                   xcmo_c(npoints1*irank+i2)=xcmo_b(i2)
                 enddo
                endif
          endif
          if (ctype_c(1:7).eq.'VDOUBLE' .and.
      *       ctype_b(1:4).eq.'VINT') then
                if(npoints2 .ge. 1)then
-                do i2=1,npoints2
-                   xcmo_c(npoints1+i2)=icmo_b(i2)
+                do i2=1,npoints2*irank
+                   xcmo_c(npoints1*irank+i2)=icmo_b(i2)
                 enddo 
                endif
          endif
          if (ctype_c(1:7).eq.'VCHAR') then
                if(npoints2 .ge. 1)then
-                do i2=1,npoints2
-                   ccmo_c(npoints1+i2)=ccmo_b(i2)
+                do i2=1,npoints2*irank
+                   ccmo_c(npoints1*irank+i2)=ccmo_b(i2)
                 enddo
                endif
          endif
@@ -397,40 +415,40 @@ C        copy element attributes
          if (ctype_c(1:4).eq.'VINT' .and.
      *       ctype_b(1:4).eq.'VINT') then
               if(numtet2 .ge. 1)then
-               do i2=1,numtet2
-                  icmo_c(numtet1+i2)=icmo_b(i2)
+               do i2=1,numtet2*irank
+                  icmo_c(numtet1*irank+i2)=icmo_b(i2)
                enddo
               endif
          endif
          if (ctype_c(1:4).eq.'VINT' .and.
      *       ctype_b(1:7).eq.'VDOUBLE') then
               if(numtet2 .ge. 1)then
-               do i2=1,numtet2
-                  icmo_c(numtet1+i2)=xcmo_b(i2)
+               do i2=1,numtet2*irank
+                  icmo_c(numtet1*irank+i2)=xcmo_b(i2)
                enddo
               endif
          endif
          if (ctype_c(1:7).eq.'VDOUBLE' .and.
      *       ctype_b(1:7).eq.'VDOUBLE') then
               if(numtet2 .ge. 1)then
-               do i2=1,numtet2
-                  xcmo_c(numtet1+i2)=xcmo_b(i2)
+               do i2=1,numtet2*irank
+                  xcmo_c(numtet1*irank+i2)=xcmo_b(i2)
                enddo
               endif
          endif
          if (ctype_c(1:7).eq.'VDOUBLE' .and.
      *       ctype_b(1:4).eq.'VINT') then
               if(numtet2 .ge. 1)then
-               do i2=1,numtet2
-                  xcmo_c(numtet1+i2)=icmo_b(i2)
+               do i2=1,numtet2*irank
+                  xcmo_c(numtet1*irank+i2)=icmo_b(i2)
                enddo
               endif
          endif
          if (ctype(1:7).eq.'VCHAR') 
      *      then
               if(numtet2 .ge. 1)then
-               do i2=1,numtet2
-                  ccmo_c(numtet1+i2)=ccmo_b(i2)
+               do i2=1,numtet2*irank
+                  ccmo_c(numtet1*irank+i2)=ccmo_b(i2)
                enddo
               endif
          endif
@@ -473,6 +491,14 @@ C
      *        cname_c(1:icharlnf(cname_c)),
      *        clength_c(1:icharlnf(clength_c)),
      *        clength_b(1:icharlnf(clength_b))
+              call writloga('default',0,logmess,0,ierr)
+            endif
+            if (ctype_c.eq.ctype_b .and. clength_c.eq.clength_b) then
+              write(logmess,'(a,i7,2x,a,2x,a,2x,a)')
+     *        ' rank mismatch: ',imixed(i),
+     *        cname_c(1:icharlnf(cname_c)),
+     *        crank_c(1:icharlnf(crank_c)),
+     *        crank_b(1:icharlnf(crank_b))
               call writloga('default',0,logmess,0,ierr)
             endif
 

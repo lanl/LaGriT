@@ -1,0 +1,95 @@
+######################################################################
+#  am05_delete.lgi
+#
+#  delete and intersect: mesh1 is a block of tets (t) or hexes (h), mesh2 a
+#  smaller block of tets or hexes inside. delete must remove exactly the
+#  cells of mesh1 that overlap mesh2, intersect must find exactly the
+#  vertices of mesh1 inside mesh2. mesh1 and mesh2 must not change, and
+#  intersect must not make a mesh.
+######################################################################
+cmo / create / a / / / tet
+createpts / xyz / 7 7 7 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+connect / noadd
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / create / b / / / tet
+createpts / xyz / 4 4 4 / .3 .31 .32 / .7 .69 .68 / 1 1 1
+cmo / setatt / b / imt / 1 0 0 / 2
+connect / noadd
+cmo / setatt / b / itetclr / 1 0 0 / 2
+resetpts / itp
+dump / avs / am05_tt_a.inp / a
+addmesh / intersect / ps / a / b
+pset / ps / write / am05_tt_ps / ascii
+addmesh / delete / c / a / b
+dump / avs / am05_tt_a2.inp / a
+dump / avs / am05_tt_b.inp / b
+dump / avs / am05_tt_c.inp / c
+cmo / delete / a
+cmo / delete / b
+cmo / delete / c
+cmo / create / a / / / tet
+createpts / xyz / 7 7 7 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+connect / noadd
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / create / b / / / hex
+createpts / brick / xyz / 4 4 4 / .3 .31 .32 / .7 .69 .68 / 1 1 1
+cmo / setatt / b / imt / 1 0 0 / 2
+cmo / setatt / b / itetclr / 1 0 0 / 2
+resetpts / itp
+dump / avs / am05_th_a.inp / a
+addmesh / intersect / ps / a / b
+pset / ps / write / am05_th_ps / ascii
+addmesh / delete / c / a / b
+dump / avs / am05_th_a2.inp / a
+dump / avs / am05_th_b.inp / b
+dump / avs / am05_th_c.inp / c
+cmo / delete / a
+cmo / delete / b
+cmo / delete / c
+cmo / create / a / / / hex
+createpts / brick / xyz / 7 7 7 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / create / b / / / tet
+createpts / xyz / 4 4 4 / .3 .31 .32 / .7 .69 .68 / 1 1 1
+cmo / setatt / b / imt / 1 0 0 / 2
+connect / noadd
+cmo / setatt / b / itetclr / 1 0 0 / 2
+resetpts / itp
+dump / avs / am05_ht_a.inp / a
+addmesh / intersect / ps / a / b
+pset / ps / write / am05_ht_ps / ascii
+addmesh / delete / c / a / b
+dump / avs / am05_ht_a2.inp / a
+dump / avs / am05_ht_b.inp / b
+dump / avs / am05_ht_c.inp / c
+cmo / delete / a
+cmo / delete / b
+cmo / delete / c
+cmo / create / a / / / hex
+createpts / brick / xyz / 7 7 7 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / create / b / / / hex
+createpts / brick / xyz / 4 4 4 / .3 .31 .32 / .7 .69 .68 / 1 1 1
+cmo / setatt / b / imt / 1 0 0 / 2
+cmo / setatt / b / itetclr / 1 0 0 / 2
+resetpts / itp
+dump / avs / am05_hh_a.inp / a
+addmesh / intersect / ps / a / b
+pset / ps / write / am05_hh_ps / ascii
+addmesh / delete / c / a / b
+dump / avs / am05_hh_a2.inp / a
+dump / avs / am05_hh_b.inp / b
+dump / avs / am05_hh_c.inp / c
+cmo / delete / a
+cmo / delete / b
+cmo / delete / c
+cmo / list
+finish

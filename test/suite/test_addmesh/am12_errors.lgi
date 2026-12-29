@@ -1,0 +1,64 @@
+######################################################################
+#  am12_errors.lgi
+#
+#  Input that must be refused, each with an ERROR. mesh3 (c) must not be
+#  made, and a, b, h, s must not change, also when mesh3 has the name of
+#  mesh1 (the last two). LaGriT goes on: a merge at the end works.
+######################################################################
+cmo / create / a / / / tet
+createpts / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+connect / noadd
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / create / b / / / tet
+createpts / xyz / 3 3 3 / .2 .2 .2 / .6 .6 .6 / 1 1 1
+cmo / setatt / b / imt / 1 0 0 / 2
+connect / noadd
+cmo / setatt / b / itetclr / 1 0 0 / 2
+resetpts / itp
+cmo / create / h / / / hex
+createpts / brick / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / h / imt / 1 0 0 / 1
+cmo / setatt / h / itetclr / 1 0 0 / 1
+resetpts / itp
+read / avs / surf.inp / s
+cmo / create / e
+cmo / create / p
+createpts / xyz / 2 2 2 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+dump / avs / am12_a.inp / a
+dump / avs / am12_b.inp / b
+dump / avs / am12_h.inp / h
+dump / avs / am12_s.inp / s
+addmesh / foo / c / a / b
+addmesh / merge / c / a
+addmesh / add / c / a / nothere
+addmesh / delete / c / nothere / b
+addmesh / intersect / c / a / e
+addmesh / amr / c / p / b
+addmesh / pyramid / c / h / b
+addmesh / excavate / c / a / b
+addmesh / excavate / c / s / s
+addmesh / excavate / c / a / s / foo
+addmesh / match / c / a / b
+addmesh / match / c / a / b / 1 2
+addmesh / match / c / a / b / 1 2 3 / 1 2 999
+addmesh / match / c / a / b / 0 2 3 / 1 2 3
+addmesh / match / c / a / b / foo
+addmesh / match / c / a / b / 0. 0. 0. / 1. 0. 0. / 2. 0. 0. / &
+  0. 0. 0. / 1. 0. 0. / 0. 1. 0.
+addmesh / reflect / c / h / x / 1.
+addmesh / reflect / c / nothere
+addmesh / reflect / c / a / t / 1.
+addmesh / reflect / c / a / x / 1. / foo
+addmesh / pyramid / a / h / a
+addmesh / match / a / a / b / 1 2
+cmo / list
+dump / avs / am12_a2.inp / a
+dump / avs / am12_b2.inp / b
+dump / avs / am12_h2.inp / h
+dump / avs / am12_s2.inp / s
+addmesh / merge / c / a / b
+dump / avs / am12_c.inp / c
+cmo / list
+finish

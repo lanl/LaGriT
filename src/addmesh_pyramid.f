@@ -51,6 +51,8 @@ CPVCS    Original library version
 C#############################################################
 C
       implicit none
+      pointer (ipitetclr,itetclr)
+      integer itetclr(*)
       include 'local_element.h'
 C
       integer npyr,nnhex,nfhex,ihx,ilen,ity,ier,nf,nnodes,
@@ -405,7 +407,7 @@ C
          ytet(iadd(i))=yadd(i)
          ztet(iadd(i))=zadd(i)
          imt(iadd(i))=
-     *      imt(itet(itetoff(itadd(i)+ielmedge1(1,ieadd(i),ityp))))
+     *      imt(itet(itetoff(itadd(i))+ielmedge1(1,ieadd(i),ifelmtet)))
          itptet(iadd(i))=0
       enddo
       call refine_edge_add(cmotet,npyr,ipitadd,ipieadd,ipiadd,
@@ -427,8 +429,11 @@ C
       call cmo_get_info('itetoff',cmotet,ipitetoff,ilen,ity,ier)
       call cmo_get_info('jtetoff',cmotet,ipjtetoff,ilen,ity,ier)
       call cmo_get_info('itettyp',cmotet,ipitettyp,ilen,ity,ier)
+      call cmo_get_info('itetclr',cmotet,ipitetclr,ilen,ity,ier)
       do i=1,npyr
         itettyp(ntet+i)=ifelmpyr
+C       the pyramid is cut out of the tets: it gets their material
+        itetclr(ntet+i)=itetclr(itadd(i))
         itetoff(ntet+i)=itetoff(ntet+i-1)+nelmnen(itettyp(ntet+i-1))
         jtetoff(ntet+i)=jtetoff(ntet+i-1)+nelmnef(itettyp(ntet+i-1))
         itet(itetoff(ntet+i)+1)=ipyr(1,i)

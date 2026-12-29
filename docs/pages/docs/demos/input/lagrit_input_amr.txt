@@ -1,12 +1,48 @@
-*TEST addmesh/amr (lagrit_input_amr)
-read gmv input_mesh1.gmv cmo1
-*dump/ gmv / out_mesh1.gmv
-read gmv input_mesh2.gmv cmo2
-*dump/ gmv / out_mesh2.gmv
-addmesh amr cmo3 cmo1 cmo2
-dump/ gmv / output_amr.gmv
-* begin compare here
-cmo/status
-cmo/printatt//-all-/minmax
+######################################################################
+#  lagrit_input_amr
+#
+#  addmesh / amr: a mesh of hexes gets two levels of refinement.
+#  mo_1 fills a cube with hexes of size 1. mo_2, with hexes of size 1/2,
+#  is put into its middle, and mo_3, with hexes of size 1/4, into the
+#  middle of mo_2. The attributes itetpar, itetkid and itetlev tell
+#  which cell was refined into which.
+#  Output: amr_mesh1.inp, amr_mesh2.inp, amr_mesh3.inp, amr_out.inp and
+#  amr_leaves.inp, the cells that are not refined
+######################################################################
+* mesh1: 8 x 8 x 8 cells, material 1
+cmo / create / mo_1 / / / hex
+createpts / brick / xyz / 9 9 9 / 0. 0. 0. / 8. 8. 8. / 1 1 1
+cmo / setatt / mo_1 / imt / 1 0 0 / 1
+cmo / setatt / mo_1 / itetclr / 1 0 0 / 1
+resetpts / itp
+* mesh2: 8 cells in each of 4 x 4 x 4 cells of mesh1, material 2
+cmo / create / mo_2 / / / hex
+createpts / brick / xyz / 9 9 9 / 2. 2. 2. / 6. 6. 6. / 1 1 1
+cmo / setatt / mo_2 / imt / 1 0 0 / 2
+cmo / setatt / mo_2 / itetclr / 1 0 0 / 2
+resetpts / itp
+* mesh3: 8 cells in each of 4 x 4 x 4 cells of mesh2, material 3
+cmo / create / mo_3 / / / hex
+createpts / brick / xyz / 9 9 9 / 3. 3. 3. / 5. 5. 5. / 1 1 1
+cmo / setatt / mo_3 / imt / 1 0 0 / 3
+cmo / setatt / mo_3 / itetclr / 1 0 0 / 3
+resetpts / itp
+* the first level, then the second
+addmesh / amr / mo_12 / mo_1 / mo_2
+addmesh / amr / mo_amr / mo_12 / mo_3
+cmo / printatt / mo_amr / itetlev / minmax
+cmo / printatt / mo_amr / itetpar / minmax
+cmo / printatt / mo_amr / itetkid / minmax
+dump / avs / amr_mesh1.inp / mo_1
+dump / avs / amr_mesh2.inp / mo_2
+dump / avs / amr_mesh3.inp / mo_3
+dump / avs / amr_out.inp / mo_amr
+* the refined cells are still there: without them the cells fill the cube
+cmo / copy / mo_leaves / mo_amr
+cmo / select / mo_leaves
+eltset / e_refined / itetkid / gt / 0
+rmpoint / element / eltset, get, e_refined
+rmpoint / compress
 quality
+dump / avs / amr_leaves.inp / mo_leaves
 finish

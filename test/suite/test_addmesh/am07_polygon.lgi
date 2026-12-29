@@ -1,0 +1,23 @@
+######################################################################
+#  am07_polygon.lgi
+#
+#  The file polygon.inp of add: two closed surfaces of triangles, the faces
+#  of mesh1 around the hole and the outside of mesh2.
+######################################################################
+cmo / create / a / / / tet
+createpts / xyz / 6 6 6 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+connect / noadd
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / create / b / / / tet
+createpts / xyz / 4 4 4 / .35 .35 .35 / .65 .65 .65 / 1 1 1
+cmo / setatt / b / imt / 1 0 0 / 2
+connect / noadd
+cmo / setatt / b / itetclr / 1 0 0 / 2
+resetpts / itp
+addmesh / add / c / a / b / 1
+dump / avs / am07_b.inp / b
+dump / avs / am07_c.inp / c
+cmo / list
+finish

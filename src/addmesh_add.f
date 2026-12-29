@@ -166,7 +166,7 @@ C
       pointer (ipxic1d, xic1d)
       pointer (ipyic1d, yic1d)
       pointer (ipzic1d, zic1d)
-      integer xic1d(*), yic1d(*), zic1d(*)
+      real*8 xic1d(*), yic1d(*), zic1d(*)
 C
 C ######################################################################
 C
@@ -212,7 +212,7 @@ C
      *        icmotype,nsdgeom1,nen1,nef1,lenimt1,lenitp1,lenxic1,
      *        lenyic1,lenzic1,lenitetclr,lenitet,lenjtet,len,ierr,
      *        lenitetoff,lenjtetoff,nadd,i2,i3,i4,npoints_save,npoints,
-     *        ref_distance,nadd1,ie,j1,j2,j,distance,numtet_save,
+     *        nadd1,ie,j1,j2,j,numtet_save,
      *        itp1_boundary,nptsc,nelemc,
      *        lenitetc,lenjtetc,ifacemax,nelemd,lenimt1d,
      *        lenyic1d,lenzic1d,lenitetd,lenjtetd,itoffd,jtoffd,
@@ -220,7 +220,8 @@ C
 
       integer mbndry,mbndry_old,mbndry_new
 
-      real*8 xedge,yedge,zedge
+C     volume of the largest border tet at the last pass
+      real*8 rmax_last
 
       integer icharlnf
 C
@@ -306,7 +307,7 @@ C      was performed.)
 C
       nrefine = 0
       call continue_refinement (cmoc, cmob, nuser_refine, nrefine,
-     *                          ipitet_border1, cont)
+     *                          ipitet_border1, rmax_last, cont)
 C
 C   Check to make sure that all elements are tets before attempt refinement.
 C
@@ -336,90 +337,6 @@ C
      *   'ADDMESH ADD: ', nrefine-1, ' refine iteration.'
          call writloga ('default',0,logmess,0,ierrw)
 
-         call mmrelblk('ipoint_overlap1',isubname,ipipoint_overlap1,ics)
-         call mmrelblk('itet_overlap1',isubname,ipitet_overlap1,icscode)
-         call mmrelblk('itet_border1',isubname,ipitet_border1,icscode)
-         call mmrelblk('ipoint_overlap2',isubname,ipipoint_overlap2,ics)
-         call mmrelblk('itet_overlap2',isubname,ipitet_overlap2,icscode)
-         call mmrelblk('itet_border2',isubname,ipitet_border2,icscode)
-C
-C
-         call cmo_get_info('nnodes',cmoc,npoints1,ilen,icmotp,ierror)
-         call cmo_get_info('nelements',cmoc,numtet1,ilen,icmotp,ierror)
-         call cmo_get_info('mbndry',cmoc,mbndry,ilen,icmotp,ierror)
-         call cmo_get_info('ndimensions_topo',cmoc,
-     *                  nsdtopo1,length,icmotype,ierror)
-         call cmo_get_info('ndimensions_geom',cmoc,
-     *                  nsdgeom1,length,icmotype,ierror)
-         call cmo_get_info('nodes_per_element',cmoc,
-     *                  nen1,length,icmotype,ierror)
-         call cmo_get_info('faces_per_element',cmoc,
-     *                  nef1,length,icmotype,ierror)
-         call cmo_get_info('imt1',cmoc,ipimt1,lenimt1,icmotp,ierror)
-         call cmo_get_info('itp1',cmoc,ipitp1,lenitp1,icmotp,ierror)
-         call cmo_get_info('xic' ,cmoc,ipxic1,lenxic1,icmotp,ierror)
-         call cmo_get_info('yic' ,cmoc,ipyic1,lenyic1,icmotp,ierror)
-         call cmo_get_info('zic' ,cmoc,ipzic1,lenzic1,icmotp,ierror)
-         call cmo_get_info('itetclr',cmoc,
-     *                  ipitetclr1,lenitetclr,icmotp,ier)
-         call cmo_get_info('itettyp',cmoc,
-     *                  ipitettyp1,lenitettyp,icmotp,ier)
-         call cmo_get_info('itetoff',cmoc,
-     *                  ipitetoff1,lenitetoff,icmotp,ier)
-         call cmo_get_info('jtetoff',cmoc,
-     *                  ipjtetoff1,lenjtetoff,icmotp,ier)
-         call cmo_get_info('itet',cmoc,ipitet1,lenitet,icmotp,ierror)
-         call cmo_get_info('jtet',cmoc,ipjtet1,lenjtet,icmotp,ierror)
-C
-C     *************************************************************
-C     GET INFO ABOUT CMOB, SLAVE MESH OBJECT
-C     (next two lines of code added by L. Lundquist, 8/1)
-C
-         call cmo_get_info('nnodes',cmob,npoints2,ilen,icmotp,ierror)
-         call cmo_get_info('nelements',cmob,numtet2,ilen,icmotp,ierror)
- 
-CCCCCCCCCCCCCCCCCCCCCCCCCC
-C     Beginning of refinement do loop used to be here.  Moved to
-C     above location by L. Lundquist 8/9/96.  See above comments.
-C
-         length=npoints1
-         call mmgetblk('ipoint_overlap1',isubname,
-     *                 ipipoint_overlap1,length,2,icscode)
-         length=numtet1
-         call mmgetblk('itet_overlap1',isubname,
-     *                 ipitet_overlap1,length,2,icscode)
-         call mmgetblk('itet_border1',isubname,
-     *                 ipitet_border1,length,2,icscode)
-         do i1=1,npoints1
-            ipoint_overlap1(i1)=0
-         enddo
-         do it=1,numtet1
-            itet_overlap1(it)=0
-            itet_border1(it)=0
-         enddo
-         length=npoints2
-         call mmgetblk('ipoint_overlap2',isubname,
-     *                 ipipoint_overlap2,length,2,icscode)
-         length=numtet2
-         call mmgetblk('itet_overlap2',isubname,
-     *                 ipitet_overlap2,length,2,icscode)
-         call mmgetblk('itet_border2',isubname,
-     *                 ipitet_border2,length,2,icscode)
-         do i1=1,npoints2
-            ipoint_overlap2(i1)=0
-         enddo
-         do it=1,numtet2
-            itet_overlap2(it)=0
-            itet_border2(it)=0
-         enddo
-C
-C     *************************************************************
-C     FIND OVERLAP OF TWO MESH OBJECTS
-C
-         call addmesh_overlap(cmoc,cmob,
-     *        ipipoint_overlap1,ipitet_overlap1,ipitet_border1,
-     *        ipipoint_overlap2,ipitet_overlap2,ipitet_border2,
-     *        ierror)
 C
          itopo=refine_type
          len=icharlnf(itopo)
@@ -533,37 +450,45 @@ C*****         if(itet_overlap1(it).lt.0) then
                   enddo
                endif
             enddo
-            ref_distance=1.0d+00
+C
+C           Every edge of the border tets once, with a vertex in its
+C           middle. Two tets can share an edge. To find the edges that
+C           are there already: ipoint_overlap1(j) is the last edge whose
+C           smaller vertex is j, and iadd(edge) the one before it. Both
+C           arrays are free here; iadd is set back to 0 below.
+C
+            do i=1,npoints1
+               ipoint_overlap1(i)=0
+            enddo
             nadd1=0
             do i=1,nadd
                it=itadd(i)
                ie=ieadd(i)
-               i1=itet1(1,it)
-               i2=itet1(2,it)
-               i3=itet1(3,it)
-               i4=itet1(4,it)
-               j1=itet1(itet_edge(1,ie),it)
-               j2=itet1(itet_edge(2,ie),it)
-               xedge=(xic1(j1)+xic1(j2))/2.0d+00
-               yedge=(yic1(j1)+yic1(j2))/2.0d+00
-               zedge=(zic1(j1)+zic1(j2))/2.0d+00
-               if(nadd1.gt.0) then
-                  do j=1,nadd1
-                     if(it.eq.itadd(j)) goto 302
-                     distance=(xedge-xadd(j))**2 +
-     *                        (yedge-yadd(j))**2 +
-     *                        (zedge-zadd(j))**2
-                     if(distance.lt.1.0d-06*ref_distance) goto 302
-                  enddo
+               i1=itet1(itet_edge(1,ie),it)
+               i2=itet1(itet_edge(2,ie),it)
+               j1=min(i1,i2)
+               j2=max(i1,i2)
+               j=ipoint_overlap1(j1)
+ 301           if(j.ne.0) then
+C                 the other vertex of edge j
+                  i3=itet1(itet_edge(1,ieadd(j)),itadd(j))
+                  i4=itet1(itet_edge(2,ieadd(j)),itadd(j))
+                  if(max(i3,i4).eq.j2) goto 302
+                  j=iadd(j)
+                  goto 301
                endif
                nadd1=nadd1+1
                itadd(nadd1)=it
                ieadd(nadd1)=ie
-               iadd(nadd1)=0
-               xadd(nadd1)=xedge
-               yadd(nadd1)=yedge
-               zadd(nadd1)=zedge
+               iadd(nadd1)=ipoint_overlap1(j1)
+               ipoint_overlap1(j1)=nadd1
+               xadd(nadd1)=(xic1(j1)+xic1(j2))/2.0d+00
+               yadd(nadd1)=(yic1(j1)+yic1(j2))/2.0d+00
+               zadd(nadd1)=(zic1(j1)+zic1(j2))/2.0d+00
  302           continue
+            enddo
+            do i=1,nadd1
+               iadd(i)=0
             enddo
             nadd=nadd1
             write(logmess,'(a,i10)') "Refine edges: ",nadd
@@ -600,8 +525,95 @@ C
 C
 C     ENDIF EDGE REFINEMENT
          endif
+C
+C     The mesh is another one now: find the border tets again.
+C
+         call mmrelblk('ipoint_overlap1',isubname,ipipoint_overlap1,ics)
+         call mmrelblk('itet_overlap1',isubname,ipitet_overlap1,icscode)
+         call mmrelblk('itet_border1',isubname,ipitet_border1,icscode)
+         call mmrelblk('ipoint_overlap2',isubname,ipipoint_overlap2,ics)
+         call mmrelblk('itet_overlap2',isubname,ipitet_overlap2,icscode)
+         call mmrelblk('itet_border2',isubname,ipitet_border2,icscode)
+C
+C
+         call cmo_get_info('nnodes',cmoc,npoints1,ilen,icmotp,ierror)
+         call cmo_get_info('nelements',cmoc,numtet1,ilen,icmotp,ierror)
+         call cmo_get_info('mbndry',cmoc,mbndry,ilen,icmotp,ierror)
+         call cmo_get_info('ndimensions_topo',cmoc,
+     *                  nsdtopo1,length,icmotype,ierror)
+         call cmo_get_info('ndimensions_geom',cmoc,
+     *                  nsdgeom1,length,icmotype,ierror)
+         call cmo_get_info('nodes_per_element',cmoc,
+     *                  nen1,length,icmotype,ierror)
+         call cmo_get_info('faces_per_element',cmoc,
+     *                  nef1,length,icmotype,ierror)
+         call cmo_get_info('imt1',cmoc,ipimt1,lenimt1,icmotp,ierror)
+         call cmo_get_info('itp1',cmoc,ipitp1,lenitp1,icmotp,ierror)
+         call cmo_get_info('xic' ,cmoc,ipxic1,lenxic1,icmotp,ierror)
+         call cmo_get_info('yic' ,cmoc,ipyic1,lenyic1,icmotp,ierror)
+         call cmo_get_info('zic' ,cmoc,ipzic1,lenzic1,icmotp,ierror)
+         call cmo_get_info('itetclr',cmoc,
+     *                  ipitetclr1,lenitetclr,icmotp,ier)
+         call cmo_get_info('itettyp',cmoc,
+     *                  ipitettyp1,lenitettyp,icmotp,ier)
+         call cmo_get_info('itetoff',cmoc,
+     *                  ipitetoff1,lenitetoff,icmotp,ier)
+         call cmo_get_info('jtetoff',cmoc,
+     *                  ipjtetoff1,lenjtetoff,icmotp,ier)
+         call cmo_get_info('itet',cmoc,ipitet1,lenitet,icmotp,ierror)
+         call cmo_get_info('jtet',cmoc,ipjtet1,lenjtet,icmotp,ierror)
+C
+C     *************************************************************
+C     GET INFO ABOUT CMOB, SLAVE MESH OBJECT
+C     (next two lines of code added by L. Lundquist, 8/1)
+C
+         call cmo_get_info('nnodes',cmob,npoints2,ilen,icmotp,ierror)
+         call cmo_get_info('nelements',cmob,numtet2,ilen,icmotp,ierror)
+ 
+CCCCCCCCCCCCCCCCCCCCCCCCCC
+C     Beginning of refinement do loop used to be here.  Moved to
+C     above location by L. Lundquist 8/9/96.  See above comments.
+C
+         length=npoints1
+         call mmgetblk('ipoint_overlap1',isubname,
+     *                 ipipoint_overlap1,length,2,icscode)
+         length=numtet1
+         call mmgetblk('itet_overlap1',isubname,
+     *                 ipitet_overlap1,length,2,icscode)
+         call mmgetblk('itet_border1',isubname,
+     *                 ipitet_border1,length,2,icscode)
+         do i1=1,npoints1
+            ipoint_overlap1(i1)=0
+         enddo
+         do it=1,numtet1
+            itet_overlap1(it)=0
+            itet_border1(it)=0
+         enddo
+         length=npoints2
+         call mmgetblk('ipoint_overlap2',isubname,
+     *                 ipipoint_overlap2,length,2,icscode)
+         length=numtet2
+         call mmgetblk('itet_overlap2',isubname,
+     *                 ipitet_overlap2,length,2,icscode)
+         call mmgetblk('itet_border2',isubname,
+     *                 ipitet_border2,length,2,icscode)
+         do i1=1,npoints2
+            ipoint_overlap2(i1)=0
+         enddo
+         do it=1,numtet2
+            itet_overlap2(it)=0
+            itet_border2(it)=0
+         enddo
+C
+C     *************************************************************
+C     FIND OVERLAP OF TWO MESH OBJECTS
+C
+         call addmesh_overlap(cmoc,cmob,
+     *        ipipoint_overlap1,ipitet_overlap1,ipitet_border1,
+     *        ipipoint_overlap2,ipitet_overlap2,ipitet_border2,
+     *        ierror)
       call continue_refinement (cmoc, cmob, nuser_refine, nrefine,
-     *                          ipitet_border1, cont)
+     *                          ipitet_border1, rmax_last, cont)
 C
 C
 C     END REFINEMENT LOOP
@@ -784,7 +796,8 @@ C
          enddo
       enddo
 C
-      cmod = 'cmod'
+      cmod = '-tmp_polygon-'
+      call addmesh_remove(cmod)
       if(ifacemax.eq.2) then
          call dotaskx3d( "cmo/derive/"//cmod//cmoc//"0/0/lin ;finish",
      *                   ierror)
@@ -899,6 +912,7 @@ C
       enddo
       call geniee_cmo (cmod)
       call dotaskx3d("dump/avs/polygon.inp/" //cmod// ";finish", ierror)
+      call addmesh_remove(cmod)
 C
       call cmo_select(cmoc,icscode)
       if(icscode.ne.0) call x3d_error(isubname,'cmo_select')
@@ -917,7 +931,8 @@ C
      *                               nuser_refine,
      *                               nrefine,
      *                               ipitet_border1,
-     *				     cont)
+     *                               rmax_last,
+     *                               cont)
 C
 C ######################################################################
 C
@@ -949,6 +964,8 @@ C                       -1 if on border and inside cmob
 C
 C     OUTPUT ARGUMENTS -
 C
+C        rmax_last - volume of the largest cell of cmoc on the border;
+C                    on input that of the last call
 C        cont - indicates wheter refinement should continue.
 C        cmoc   - The mesh_object (sink).
 C
@@ -993,11 +1010,12 @@ C
       pointer (ipitet2, itet2)
       pointer (ipitettyp2, itettyp2)
       pointer (ipitetoff2, itetoff2)
-      pointer (ipitp2, itp2)
 C
       real*8 xic2(*), yic2(*), zic2(*)
       integer itet2(*), itettyp2(*), itetoff2(*)
-      integer itp2(*)
+      pointer (ipjtet2, jtet2)
+      pointer (ipjtetoff2, jtetoff2)
+      integer jtet2(*), jtetoff2(*)
 C
 CCC
 C 
@@ -1009,7 +1027,7 @@ C
 
       real*8 xicvol2(8), yicvol2(8), zicvol2(8)
 
-      real*8 rmax_vol1,rmax_vol2,volelm
+      real*8 rmax_vol1,rmax_vol2,volelm,rmax_last
 
       integer nuser_refine,nrefine,icscode,npoints1,ilen,icmotp,
      *        ierror,numtet1,lenxic1,lenyic1,lenzic1,lenitettyp,
@@ -1031,14 +1049,6 @@ C     SLAVE MESH
 C
       real*8 size_difference
       parameter (size_difference = 5.0)
-C     BEGIN_ AND END_BOUNDARY REPRESENT THE BEGINNING AND END OF THE
-C     SPECTRUM OF NODAL LABELS IN THE ITP ARRAY THAT INDICATE THAT THE
-C     NODE IS A BOUNDARY NODE.
-C
-      integer begin_boundary,end_boundary
-      parameter (begin_boundary = 10)
-      parameter (end_boundary = 19)
-C
 C ######################################################################
 C
       isubname='continue_refinement'
@@ -1080,7 +1090,8 @@ C
       call cmo_get_info('nnodes',cmob,npoints2,ilen,icmotp,ierror)
       call cmo_get_info('nelements',cmob,numtet2,ilen,icmotp,ierror)
       call cmo_get_info('mbndry',cmob,mbndry2,ilen,icmotp,ierror)
-      call cmo_get_info('itp1',cmob,ipitp2,ilen,icmotp,ierror)
+      call cmo_get_info('jtet',cmob,ipjtet2,ilen,icmotp,ierror)
+      call cmo_get_info('jtetoff',cmob,ipjtetoff2,ilen,icmotp,ierror)
       call cmo_get_info('xic' ,cmob,ipxic2,lenxic2,icmotp,ierror)
       call cmo_get_info('yic' ,cmob,ipyic2,lenyic2,icmotp,ierror)
       call cmo_get_info('zic' ,cmob,ipzic2,lenzic2,icmotp,ierror)
@@ -1126,10 +1137,13 @@ C
             xicvol2(i)=xic2(i1)
             yicvol2(i)=yic2(i1)
             zicvol2(i)=zic2(i1)
-            if ((itp2(it).ge.begin_boundary).and.
-     *          (itp2(it).le.end_boundary)) then
-               boundary = .true.
-            endif
+         enddo
+C        a cell is on the border when one of its faces is on the outside.
+C        (Not by the point type: addmesh_overlap has changed it.)
+         boundary=.false.
+         do i=1,nelmnef(itettyp2(it))
+            i1=jtet2(jtetoff2(it)+i)
+            if (i1.le.0.or.i1.eq.mbndry2) boundary=.true.
          enddo
 C
 C     FIND MAXIMUM VOLUME ELEMENT ON BORDER OF CMOB
@@ -1152,6 +1166,18 @@ C
           cont = .false.
           go to 9999
       endif
+C
+C     Stop when the last pass did not make the largest cell on the
+C     border of mesh1 smaller: more passes would not either.
+C
+      if(nrefine.gt.0.and.rmax_vol1.ge.rmax_last*(1.d0-1.d-9)) then
+         write(logmess,'(a)')
+     *   'ADDMESH ADD: refinement stops, it makes no more progress.'
+         call writloga('default',0,logmess,0,ierrw)
+         cont = .false.
+         go to 9999
+      endif
+      rmax_last=rmax_vol1
       write(logmess,*) 'Volume ratio = ', rmax_vol1/rmax_vol2
       call writloga('default',0,logmess,0,ierrw)
       if ((rmax_vol1/rmax_vol2).gt.size_difference) then

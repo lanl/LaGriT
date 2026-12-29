@@ -362,25 +362,33 @@ min volume =   2.2704697E-06  max volume =   4.5409394E-06
 * Use the refine_factor to minimize space between objects                       
 *                                                                               
 addmesh/add/cmo_add/cmo_tet1/cmo_tet2/1 edge                                    
+cmo/copy/-tmp_mesh2_internal-/cmo_tet2                                          
+finish                                                                          
 Max/min 1:    1.000E+00   1.000E+00   1.000E+00   0.000E+00   0.000E+00   0.000E
                                                                              +00
 Max/min 2:    6.000E-01   6.000E-01   9.000E-01   4.000E-01   4.000E-01   1.000E
                                                                              -01
 ADDMESH ADD:          0 refine iteration.                                       
-Max/min 1:    1.000E+00   1.000E+00   1.000E+00   0.000E+00   0.000E+00   0.000E
-                                                                             +00
-Max/min 2:    6.000E-01   6.000E-01   9.000E-01   4.000E-01   4.000E-01   1.000E
-                                                                             -01
 refine tet edges:                                                               
-Refine edges:          2                                                        
-Edge_add iteration:          1         2                                        
-Edge-refined tets: old=      3645 new=      3651                                
+Refine edges:        696                                                        
+Edge_add iteration:          1       696                                        
+Edge-refined tets: old=      3645 new=      4087                                
+Edge_add iteration:          2       583                                        
+Edge-refined tets: old=      4087 new=      4893                                
+Edge_add iteration:          3       416                                        
+Edge-refined tets: old=      4893 new=      6303                                
+Edge_add iteration:          4       165                                        
+Edge-refined tets: old=      6303 new=      7299                                
+Edge_add iteration:          5        30                                        
+Edge-refined tets: old=      7299 new=      7469                                
+Edge_add iteration:          6         7                                        
+Edge-refined tets: old=      7469 new=      7519                                
 recon/0                                                                         
 RECON3D reconnection loop:     1                                                
  recon2: MFLIP NEWLEN FOR iremov with:          4                               
- recon2: ntets=     3663 nface=        2 nflips=       17                       
- niter=        2 negvol=        0 nbface=        2                              
- recon2 set new node and element total:           1002          3663            
+ recon2: ntets=     7772 nface=       36 nflips=     1228                       
+ niter=        5 negvol=        0 nbface=       34                              
+ recon2 set new node and element total:           1696          7772            
 RECON: done.                                                                    
 finish                                                                          
 ADDMESH ADD: recon done.                                                        
@@ -388,11 +396,21 @@ Max/min 1:    1.000E+00   1.000E+00   1.000E+00   0.000E+00   0.000E+00   0.000E
                                                                              +00
 Max/min 2:    6.000E-01   6.000E-01   9.000E-01   4.000E-01   4.000E-01   1.000E
                                                                              -01
-cmo/derive/cmod cmo_add 0/0/tri                                                 
+Max/min 1:    1.000E+00   1.000E+00   1.000E+00   0.000E+00   0.000E+00   0.000E
+                                                                             +00
+Max/min 2:    6.000E-01   6.000E-01   9.000E-01   4.000E-01   4.000E-01   1.000E
+                                                                             -01
+cmo/derive/-tmp_polygon- cmo_add 0/0/tri                                        
 finish                                                                          
-dump/avs/polygon.inp/cmod                                                       
+dump/avs/polygon.inp/-tmp_polygon-                                              
 cmo/modatt/-def-/-def-/ioflag/x                                                 
 finish                                                                          
+finish                                                                          
+cmo/delete/-tmp_polygon-                                                        
+     Released Mesh Object: -tmp_polygon-                                        
+finish                                                                          
+cmo/delete/-tmp_mesh2_internal-                                                 
+     Released Mesh Object: -tmp_mesh2_internal-                                 
 finish                                                                          
 cmo/setatt//ipolydat/no                                                         
          1 values reset for attribute ipolydat                                  
@@ -407,14 +425,14 @@ cmo/create/cmo_tet3///tet
 copypts/cmo_tet3/cmo_add                                                        
 cmo/addatt/cmo_tet3/iign/VINT/scalar/nnodes/linear/temporary/gx/0.0             
 finish                                                                          
-copypts added nodes          1 to       3967                                    
+copypts added nodes          1 to       4664                                    
 cmo/setatt/cmo_tet3/imt/1 0 0/1                                                 
 Warning: nelements = 0                                                          
-      3967 values reset for attribute imt1                                      
+      4664 values reset for attribute imt1                                      
  
 cmo/setatt/cmo_tet3/itp/1 0 0/0                                                 
 Warning: nelements = 0                                                          
-      3967 values reset for attribute itp1                                      
+      4664 values reset for attribute itp1                                      
  
 connect                                                                         
  Coordinates of enclosing tetrahedron are:                                      
@@ -427,6 +445,7 @@ connect
  
  The mesh is now complete!                                                      
  
+ connect: added         0 tets to reach the convex hull                         
 LaGriT FINISH: connect                                                          
  
 resetpts/itp                                                                    
@@ -440,21 +459,21 @@ elements with aspect ratio < .01:                    0
 elements with aspect ratio b/w .01 and .02:          0                          
 elements with aspect ratio b/w .02 and .05:          0                          
 elements with aspect ratio b/w .05 and .1 :          0                          
-elements with aspect ratio b/w .1  and .2 :        125                          
-elements with aspect ratio b/w .2  and .5 :       2720                          
-elements with aspect ratio b/w .5  and 1. :      18493                          
-min aspect ratio =  0.1408E+00  max aspect ratio =  0.1000E+01                  
+elements with aspect ratio b/w .1  and .2 :        213                          
+elements with aspect ratio b/w .2  and .5 :       3843                          
+elements with aspect ratio b/w .5  and 1. :      22788                          
+min aspect ratio =  0.1566E+00  max aspect ratio =  0.1000E+01                  
  
 epsilonvol:   2.2204460E-13                                                     
 ---------------------------------------                                         
-element volumes b/w  0.2270E-05 and  0.6560E-05:     14025                      
-element volumes b/w  0.6560E-05 and  0.1896E-04:      2418                      
-element volumes b/w  0.1896E-04 and  0.5477E-04:       774                      
-element volumes b/w  0.5477E-04 and  0.1583E-03:       235                      
-element volumes b/w  0.1583E-03 and  0.4572E-03:      3886                      
-min volume =   2.2704697E-06  max volume =   4.5724737E-04                      
+element volumes b/w  0.1135E-05 and  0.3768E-05:     16174                      
+element volumes b/w  0.3768E-05 and  0.1251E-04:      2950                      
+element volumes b/w  0.1251E-04 and  0.4151E-04:      2940                      
+element volumes b/w  0.4151E-04 and  0.1378E-03:      1606                      
+element volumes b/w  0.1378E-03 and  0.4572E-03:      3174                      
+min volume =   1.1352349E-06  max volume =   4.5724737E-04                      
 -----------------------------------------------------------                     
-     21338 total elements evaluated.                                            
+     26844 total elements evaluated.                                            
  
 cmo/setatt//ipolydat/no                                                         
          1 values reset for attribute ipolydat                                  
@@ -473,21 +492,21 @@ elements with aspect ratio < .01:                    0
 elements with aspect ratio b/w .01 and .02:          0                          
 elements with aspect ratio b/w .02 and .05:          0                          
 elements with aspect ratio b/w .05 and .1 :          0                          
-elements with aspect ratio b/w .1  and .2 :        125                          
-elements with aspect ratio b/w .2  and .5 :       2720                          
-elements with aspect ratio b/w .5  and 1. :      18493                          
-min aspect ratio =  0.1408E+00  max aspect ratio =  0.1000E+01                  
+elements with aspect ratio b/w .1  and .2 :        213                          
+elements with aspect ratio b/w .2  and .5 :       3843                          
+elements with aspect ratio b/w .5  and 1. :      22788                          
+min aspect ratio =  0.1566E+00  max aspect ratio =  0.1000E+01                  
  
 epsilonvol:   2.2204460E-13                                                     
 ---------------------------------------                                         
-element volumes b/w  0.2270E-05 and  0.6560E-05:     14025                      
-element volumes b/w  0.6560E-05 and  0.1896E-04:      2418                      
-element volumes b/w  0.1896E-04 and  0.5477E-04:       774                      
-element volumes b/w  0.5477E-04 and  0.1583E-03:       235                      
-element volumes b/w  0.1583E-03 and  0.4572E-03:      3886                      
-min volume =   2.2704697E-06  max volume =   4.5724737E-04                      
+element volumes b/w  0.1135E-05 and  0.3768E-05:     16174                      
+element volumes b/w  0.3768E-05 and  0.1251E-04:      2950                      
+element volumes b/w  0.1251E-04 and  0.4151E-04:      2940                      
+element volumes b/w  0.4151E-04 and  0.1378E-03:      1606                      
+element volumes b/w  0.1378E-03 and  0.4572E-03:      3174                      
+min volume =   1.1352349E-06  max volume =   4.5724737E-04                      
 -----------------------------------------------------------                     
-     21338 total elements evaluated.                                            
+     26844 total elements evaluated.                                            
  
 finish                                                                          
 LaGriT successfully completed                                                   

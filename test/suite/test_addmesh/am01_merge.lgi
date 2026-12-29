@@ -1,0 +1,61 @@
+######################################################################
+#  am01_merge.lgi
+#
+#  merge, glue and append of a block of 8 hexes and one hex. mesh3 must have
+#  the vertices and cells of mesh1, then those of mesh2. merge and glue keep
+#  imt and itetclr; append adds 5 to those of mesh2: the largest imt of
+#  mesh1 is 1, its largest itetclr is 5. s, i, v and w are attributes of
+#  the vertices and cells, v and w with three values each. mesh1 and mesh2
+#  must not change.
+######################################################################
+cmo / create / a / / / hex
+createpts / brick / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+cmo / setatt / a / itetclr / 1 0 0 / 1
+resetpts / itp
+cmo / setatt / a / itetclr / 1 1 1 / 5
+cmo / create / b / / / hex
+createpts / brick / xyz / 2 2 2 / 1. 0. 0. / 2. 1. 1. / 1 1 1
+cmo / setatt / b / imt / 1 0 0 / 2
+cmo / setatt / b / itetclr / 1 0 0 / 2
+resetpts / itp
+cmo / addatt / a / s / VDOUBLE / scalar / nnodes
+cmo / setatt / a / s / 1 0 0 / 1.5
+cmo / addatt / a / i / VINT / scalar / nelements
+cmo / setatt / a / i / 1 0 0 / 3
+cmo / addatt / a / v / VDOUBLE / vector / nnodes
+cmo / setatt / a / v / 1 0 0 / 3.25
+cmo / addatt / a / w / VDOUBLE / vector / nelements
+cmo / setatt / a / w / 1 0 0 / 4.25
+cmo / addatt / b / s / VDOUBLE / scalar / nnodes
+cmo / setatt / b / s / 1 0 0 / 2.5
+cmo / addatt / b / i / VINT / scalar / nelements
+cmo / setatt / b / i / 1 0 0 / 6
+cmo / addatt / b / v / VDOUBLE / vector / nnodes
+cmo / setatt / b / v / 1 0 0 / 7.25
+cmo / addatt / b / w / VDOUBLE / vector / nelements
+cmo / setatt / b / w / 1 0 0 / 8.25
+addmesh / merge / merge / a / b
+addmesh / glue / glue / a / b
+addmesh / append / append / a / b
+cmo / printatt / merge / v / 1 0 0
+cmo / printatt / merge / w / 1 0 0
+cmo / printatt / append / v / 1 0 0
+cmo / printatt / append / w / 1 0 0
+cmo / delatt / a / v
+cmo / delatt / a / w
+cmo / delatt / b / v
+cmo / delatt / b / w
+cmo / delatt / merge / v
+cmo / delatt / merge / w
+cmo / delatt / glue / v
+cmo / delatt / glue / w
+cmo / delatt / append / v
+cmo / delatt / append / w
+dump / avs / am01_a.inp / a
+dump / avs / am01_b.inp / b
+dump / avs / am01_merge.inp / merge
+dump / avs / am01_glue.inp / glue
+dump / avs / am01_append.inp / append
+cmo / list
+finish

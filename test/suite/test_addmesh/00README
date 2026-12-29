@@ -1,0 +1,29 @@
+test_addmesh -- all options of addmesh
+======================================
+
+QUICK START
+
+  sh run_addmesh_tests.sh [path-to-lagrit]     12 decks, 6 s
+  open summary.html
+
+THE DECKS
+
+  am01_merge       merge, glue, append; attributes with 1 and 3 values
+  am02_types       every pair of hexes, tets, mixed, triangles, quads,
+                   vertices; two blocks joined to one mesh
+  am03_names       names used again; meshes missing or empty
+  am04_match       moved, turned, scaled; vertex numbers, coordinates
+  am05_delete      delete and intersect, tets and hexes
+  am06_add         refinement: default, passes, edge, tet
+  am07_polygon     the file polygon.inp of add
+  am08_amr         against refine / amr
+  am09_pyramid     tets and hexes joined by pyramids
+  am10_excavate    a tilted surface (surf.inp); bfs, connect
+  am11_reflect     x, y, z; bleed, nobleed
+  am12_errors      refused input; nothing is made or changed
+
+check_addmesh.py works out from the coordinates and cells of mesh1 and
+mesh2 what mesh3 must be, and compares every vertex and cell.
+
+With the LaGriT of Dec 29, 2026 (master 4389a621) 11 of the 12 fail: all
+but am02. am06 does not end there (stop it with ctrl-C).
