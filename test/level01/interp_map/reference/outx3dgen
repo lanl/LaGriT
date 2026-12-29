@@ -680,8 +680,6 @@ The current-mesh-object(CMO) is: cmo_sink
 finish                                                                          
 cmo select cmo_sink                                                             
 trans 1,0,0/0. 0. 0./1.5 -1.75 0./                                              
-cmo/addatt/cmo_sink/transauto/VDOUBLE/scalar/vector/user/permanent/x/0.0        
-finish                                                                          
 cmo setatt cmo_sink imt1 0                                                      
        400 values reset for attribute imt1                                      
  
@@ -904,7 +902,6 @@ The current-mesh-object(CMO) is: cmo_sink
  65 number_of_fsets  INT     scalar          scalar const perma   l  0.000E+00  
  66         imtreal VDOU     scalar          nnodes linea perma gxa  0.000E+00  
  67        itetreal VDOU     scalar       nelements linea perma gxa  0.000E+00  
- 68       transauto VDOU     scalar          vector  user perma   x  0.000E+00  
 cmo printatt cmo_src itetclr minmax                                             
 ATTRIBUTE NAME              MIN               MAX         DIFFERENCE    LENGTH  
  itetclr                          1                3               2        36  
@@ -969,8 +966,6 @@ The current-mesh-object(CMO) is: cmo_sink
 finish                                                                          
 cmo select cmo_sink                                                             
 trans 1,0,0/0. 0. 0./1.5 -1.75 0./                                              
-cmo/addatt/cmo_sink/transauto/VDOUBLE/scalar/vector/user/permanent/x/0.0        
-finish                                                                          
 cmo setatt cmo_sink imt1 0                                                      
        400 values reset for attribute imt1                                      
  
@@ -1214,7 +1209,6 @@ The current-mesh-object(CMO) is: cmo_sink
  65 number_of_fsets  INT     scalar          scalar const perma   l  0.000E+00  
  66         imtreal VDOU     scalar          nnodes linea perma gxa  0.000E+00  
  67        itetreal VDOU     scalar       nelements linea perma gxa  0.000E+00  
- 68       transauto VDOU     scalar          vector  user perma   x  0.000E+00  
 cmo printatt cmo_src itetclr minmax                                             
 ATTRIBUTE NAME              MIN               MAX         DIFFERENCE    LENGTH  
  itetclr                          1                3               2        36  
@@ -1278,8 +1272,6 @@ The current-mesh-object(CMO) is: cmo_sink
 finish                                                                          
 cmo select cmo_sink                                                             
 trans 1,0,0/0. 0. 0./1.5 -1.75 0./                                              
-cmo/addatt/cmo_sink/transauto/VDOUBLE/scalar/vector/user/permanent/x/0.0        
-finish                                                                          
 cmo setatt cmo_sink imt1 0                                                      
        400 values reset for attribute imt1                                      
  
@@ -1501,7 +1493,6 @@ The current-mesh-object(CMO) is: cmo_sink
  65 number_of_fsets  INT     scalar          scalar const perma   l  0.000E+00  
  66         imtreal VDOU     scalar          nnodes linea perma gxa  0.000E+00  
  67        itetreal VDOU     scalar       nelements linea perma gxa  0.000E+00  
- 68       transauto VDOU     scalar          vector  user perma   x  0.000E+00  
 cmo printatt cmo_src itetclr minmax                                             
 ATTRIBUTE NAME              MIN               MAX         DIFFERENCE    LENGTH  
  itetclr                          1                3               2        36  
@@ -3420,8 +3411,6 @@ ATTRIBUTE NAME              MIN               MAX         DIFFERENCE    LENGTH
 * sink not aligned to source                                                    
 cmo select cmo_sink                                                             
 trans 1,0,0/0. 0. 0./.25 0. 0./                                                 
-cmo/addatt/cmo_sink/transauto/VDOUBLE/scalar/vector/user/permanent/x/0.0        
-finish                                                                          
 cmo setatt cmo_sink itetclr 99                                                  
        216 values reset for attribute itetclr                                   
  
@@ -3645,7 +3634,6 @@ The current-mesh-object(CMO) is: cmo_sink
  66         imtreal VDOU     scalar          nnodes linea perma gxa  0.000E+00  
  67            iign VDOU     scalar          nnodes linea perma gxa  0.000E+00  
  68        itetreal VDOU     scalar       nelements linea perma gxa  0.000E+00  
- 69       transauto VDOU     scalar          vector  user perma   x  0.000E+00  
 cmo printatt cmo_src itetclr minmax                                             
 ATTRIBUTE NAME              MIN               MAX         DIFFERENCE    LENGTH  
  itetclr                          1                9               8         9  

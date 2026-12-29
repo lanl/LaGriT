@@ -18,6 +18,17 @@ C                     x or 0 or 1,
 C                     y or 0 or 1,
 C                     z or 0 or 1
 C
+C     THE WAY BACK (original) -
+C
+C        zero and center give the mesh object the attribute transauto,
+C        3 numbers: how far the mesh was moved in x, y and z, all moves
+C        since then added up. Every trans after that adds to it.
+C        original moves back by that much and deletes the attribute.
+C        So a trans before the first zero or center is not undone, and
+C        original without zero or center does nothing. It takes for
+C        granted that all vertices were moved each time.
+C        (Until Dec 2026 only the last move was kept.)
+C
 C     INPUT ARGUMENTS -
 C
 C        imsgin()  - Integer array of command input tokens
@@ -132,6 +143,8 @@ C
       character*32 isubname, cmo
       character*132 logmess
       character*132 cbuff
+C     moved: there is a total to undo
+      logical moved
 C
 C
 C#######################################################################
@@ -279,25 +292,11 @@ C
 C     END PARSER EVALUATION
       endif
  
-C     ..................................................................
-C     GET OR SETUP TRANSLATE ATTRIBUTE
+C     THE TOTAL MOVED SINCE zero OR center, IF THERE IS ONE (SEE ABOVE)
 C
-       call cmo_get_info('transauto',cmo,iptrans,ilen,ityp,icscode)
-       if(icscode.ne.0) then
- 
-         cbuff = 'cmo/addatt/' // cmo(1:icharlnf(cmo)) //
-     *          '/transauto/VDOUBLE/scalar/vector' //
-     *          '/user/permanent/x/0.0' //
-     *          ' ; finish'
-         call dotaskx3d(cbuff,ierr)
-         if (ierr.ne.0) call x3d_error(isubname,'addatt transauto')
- 
-         call cmo_newlen(cmo,ierr)
-         call cmo_get_info('transauto',cmo,iptrans,ilen,ityp,ierr)
-         if (ierr.ne.0) call x3d_error(isubname,'get_info transauto')
- 
-      endif
- 
+      call cmo_get_info('transauto',cmo,iptrans,ilen,ityp,icscode)
+      moved = icscode.eq.0
+C
 C     ..................................................................
 C     IF AUTO TRANS - CALCULATE OLD AND NEW COORDINATES
 C
@@ -326,9 +325,10 @@ C     TRANSLATE CENTER TO ZERO
         xdist=xmax-xmin
         ydist=ymax-ymin
         zdist=zmax-zmin
-        if (ix.eq.1 .and. xdist.gt.0.0) xnew = 0.0 - (xdist/2.0)
-        if (iy.eq.1 .and. ydist.gt.0.0) ynew = 0.0 - (ydist/2.0)
-        if (iz.eq.1 .and. zdist.gt.0.0) znew = 0.0 - (zdist/2.0)
+C       (a flat mesh has a distance of 0; its plane goes to 0 too)
+        if (ix.eq.1) xnew = 0.0 - (xdist/2.0)
+        if (iy.eq.1) ynew = 0.0 - (ydist/2.0)
+        if (iz.eq.1) znew = 0.0 - (zdist/2.0)
  
 C     END coordinate destination types
       endif
@@ -336,27 +336,60 @@ C     END AUTO TRANS
       endif
 C
  
-C     Calculate translation values and save
+C     Calculate translation values
  
       if (iopt_original.eq.1) then
-        xtrans = -1.0*trans(1)
-        ytrans = -1.0*trans(2)
-        ztrans = -1.0*trans(3)
+        if (.not.moved) then
+          write(logmess,'(a)') 'trans/original: no zero or center'//
+     *      ' to undo, nothing done.'
+          call writloga('default',0,logmess,0,ierrw)
+          goto 9999
+        endif
+        xtrans = -trans(1)
+        ytrans = -trans(2)
+        ztrans = -trans(3)
+C       back again: the attribute is not needed any more
+        cbuff = 'cmo/DELATT/' // cmo(1:icharlnf(cmo)) //
+     *        '/transauto ; finish'
+        call dotaskx3d(cbuff,ierr)
+        call cmo_get_info('xic',cmo,ipxic,ilen,ityp,ierr)
+        call cmo_get_info('yic',cmo,ipyic,ilen,ityp,ierr)
+        call cmo_get_info('zic',cmo,ipzic,ilen,ityp,ierr)
       else
         xtrans = xnew - xold
         ytrans = ynew - yold
         ztrans = znew - zold
+C       add to the total; zero and center begin one
+        if (.not.moved .and. iopt_auto.eq.1) then
+          cbuff = 'cmo/addatt/' // cmo(1:icharlnf(cmo)) //
+     *          '/transauto/VDOUBLE/scalar/vector' //
+     *          '/user/permanent/x/0.0' //
+     *          ' ; finish'
+          call dotaskx3d(cbuff,ierr)
+          if (ierr.ne.0) call x3d_error(isubname,'addatt transauto')
+          call cmo_newlen(cmo,ierr)
+          call cmo_get_info('transauto',cmo,iptrans,ilen,ityp,ierr)
+          if (ierr.ne.0) call x3d_error(isubname,'get_info transauto')
+          call cmo_get_info('xic',cmo,ipxic,ilen,ityp,ierr)
+          call cmo_get_info('yic',cmo,ipyic,ilen,ityp,ierr)
+          call cmo_get_info('zic',cmo,ipzic,ilen,ityp,ierr)
+          trans(1) = 0.0d0
+          trans(2) = 0.0d0
+          trans(3) = 0.0d0
+          moved = .true.
+        endif
+        if (moved) then
+          trans(1) = trans(1) + xtrans
+          trans(2) = trans(2) + ytrans
+          trans(3) = trans(3) + ztrans
+        endif
       endif
  
-c     Check that translation not already done
+c     Nothing to move
       if (xtrans.eq.0.0 .and. ytrans.eq.0.0 .and. ztrans.eq.0.0) then
         write(logmess,'(a)')'Trans already complete, nothing done.'
         call writloga('default',0,logmess,0,ierrw)
         goto 9999
-      else
-        trans(1) = xtrans
-        trans(2) = ytrans
-        trans(3) = ztrans
       endif
 C
 C     ..................................................................

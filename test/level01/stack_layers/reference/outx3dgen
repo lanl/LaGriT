@@ -79,8 +79,6 @@ ATTRIBUTE NAME              MIN               MAX         DIFFERENCE    LENGTH
 # Create quad surfaces                                                          
 cmo select mosurf                                                               
 trans/1,0,0/0. 0. 0./0. 0. S1                                                   
-cmo/addatt/mosurf/transauto/VDOUBLE/scalar/vector/user/permanent/x/0.0          
-finish                                                                          
 dump/out_surf_quad_low.inp/mosurf                                               
 dump/avs/out_surf_quad_low.inp/mosurf                                           
 cmo/modatt/-def-/-def-/ioflag/x                                                 

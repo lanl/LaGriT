@@ -1,0 +1,43 @@
+######################################################################
+# tr03_trans.lgi
+#
+# trans: from a point to a point, zero and center.
+# a: by (1, 2, 3)      b: a pset only
+# c: zero: the smallest x, y, z become 0     d: only x and z, as 1,0,1
+# e: center: the middle becomes 0            f: only x and y, by name
+######################################################################
+cmo / create / mo0 / / / hex
+createpts / xyz / 5,4,3 / 10. 20. 30. / 12. 23. 34. / 1 1 1
+dump / avs / tr03_0.inp / mo0 / 1 0 1 0
+# a
+cmo / copy / mo / mo0
+cmo / select / mo
+trans / 1,0,0 / 1. 1. 1. / 2. 3. 4.
+dump / avs / tr03_a.inp / mo / 1 0 1 0
+# b
+cmo / copy / mo / mo0
+cmo / select / mo
+pset / p1 / seq / 1,20,1
+trans / pset,get,p1 / 0. 0. 0. / 0. 0. -5.
+dump / avs / tr03_b.inp / mo / 1 0 1 0
+# c
+cmo / copy / mo / mo0
+cmo / select / mo
+trans / 1,0,0 / zero
+dump / avs / tr03_c.inp / mo / 1 0 1 0
+# d
+cmo / copy / mo / mo0
+cmo / select / mo
+trans / 1,0,0 / zero / xyz / 1,0,1
+dump / avs / tr03_d.inp / mo / 1 0 1 0
+# e
+cmo / copy / mo / mo0
+cmo / select / mo
+trans / 1,0,0 / center
+dump / avs / tr03_e.inp / mo / 1 0 1 0
+# f
+cmo / copy / mo / mo0
+cmo / select / mo
+trans / 1,0,0 / center / x,y
+dump / avs / tr03_f.inp / mo / 1 0 1 0
+finish

@@ -1,0 +1,76 @@
+######################################################################
+# tr05_trans_original.lgi
+#
+# trans / original goes back to where the mesh was at the first zero or
+# center, however many times it was moved since. Until Dec 2026 only the
+# last move was undone.
+# a: zero, original                 b: zero, two moves, original
+# c: center, zero, center, original
+# d: a move before zero is kept     e: 1000 moves after center, original
+# f: a second original does nothing, and says so
+# g: original with nothing to undo, after a move: nothing changes
+# h: again after original: center, a move, original
+######################################################################
+cmo / create / mo0 / / / hex
+createpts / xyz / 5,4,3 / 10. 20. 30. / 12. 23. 34. / 1 1 1
+dump / avs / tr05_0.inp / mo0 / 1 0 1 0
+# a
+cmo / copy / mo / mo0
+cmo / select / mo
+trans / 1,0,0 / zero
+trans / 1,0,0 / original
+dump / avs / tr05_a.inp / mo / 1 0 1 0
+# b
+cmo / copy / mo / mo0
+cmo / select / mo
+trans / 1,0,0 / zero
+trans / 1,0,0 / 0. 0. 0. / 1. 2. 3.
+trans / 1,0,0 / 0. 0. 0. / .1 .2 .3
+trans / 1,0,0 / original
+dump / avs / tr05_b.inp / mo / 1 0 1 0
+# c
+cmo / copy / mo / mo0
+cmo / select / mo
+trans / 1,0,0 / center
+trans / 1,0,0 / zero
+trans / 1,0,0 / center
+trans / 1,0,0 / original
+dump / avs / tr05_c.inp / mo / 1 0 1 0
+# d
+cmo / copy / mo / mo0
+cmo / select / mo
+trans / 1,0,0 / 0. 0. 0. / 5. 6. 7.
+trans / 1,0,0 / zero
+trans / 1,0,0 / 0. 0. 0. / 1. 1. 1.
+trans / 1,0,0 / original
+dump / avs / tr05_d.inp / mo / 1 0 1 0
+# e
+cmo / copy / mo / mo0
+cmo / select / mo
+trans / 1,0,0 / center
+loop / do / I 1 1000 1 / loop_end / trans / 1,0,0 / 0. 0. 0. / .1 .01 .001
+trans / 1,0,0 / original
+dump / avs / tr05_e.inp / mo / 1 0 1 0
+# f
+cmo / copy / mo / mo0
+cmo / select / mo
+trans / 1,0,0 / center
+trans / 1,0,0 / original
+trans / 1,0,0 / original
+dump / avs / tr05_f.inp / mo / 1 0 1 0
+# g
+cmo / copy / mo / mo0
+cmo / select / mo
+trans / 1,0,0 / 0. 0. 0. / 1. 2. 3.
+trans / 1,0,0 / original
+dump / avs / tr05_g.inp / mo / 1 0 1 0
+# h
+cmo / copy / mo / mo0
+cmo / select / mo
+trans / 1,0,0 / zero
+trans / 1,0,0 / original
+trans / 1,0,0 / center
+trans / 1,0,0 / 0. 0. 0. / 9. 9. 9.
+trans / 1,0,0 / original
+dump / avs / tr05_h.inp / mo / 1 0 1 0
+finish

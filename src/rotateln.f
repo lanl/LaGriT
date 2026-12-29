@@ -13,9 +13,8 @@ C                    xstr/ystr/zstr/xend/yend/zend/theta/xcen/ycen/zcen
 C        FORMAT: ROTATE/ipstart/ipend/ipstep/nocopy/                   &
 C                    xstr/ystr/zstr/xend/yend/zend/theta/xcen/ycen/zcen
 C
-C           NOTE: THE LINE SEGMENT MUST HAVE LIMITS SUCH THAT IT LIES
-C                 BEYOND THE OBJECT BEING ROTATED (I.E. MAKE THE LENGTH
-C                 LINE SEGMENT PLENTY LONG).
+C           NOTE: THE TWO POINTS ONLY GIVE THE DIRECTION OF THE LINE;
+C                 THEY MAY BE ANYWHERE ON IT.
 C
 C     INPUT ARGUMENTS -
 C
@@ -204,6 +203,32 @@ C
          icopy=0
       endif
 C
+      call test_argument_type(10,2,6,imsgin,xmsgin,cmsgin,msgtype,nwds)
+      xstr=xmsgin(6)
+      ystr=xmsgin(7)
+      zstr=xmsgin(8)
+C
+      xend=xmsgin(9)
+      yend=xmsgin(10)
+      zend=xmsgin(11)
+C
+      theta=xmsgin(12)
+C
+      xcen=xmsgin(13)
+      ycen=xmsgin(14)
+      zcen=xmsgin(15)
+C
+      if(xstr.eq.xend.and.ystr.eq.yend.and.zstr.eq.zend) then
+         write(logmess,'(a)') 'ERROR rotateln: the two points of the'//
+     *      ' line are the same, nothing rotated'
+         call writloga('default',0,logmess,0,ierrw)
+         ierror=1
+         call mmrelprt(isubname,icscode)
+         return
+      endif
+C
+      th1=theta*pie/180.0d0
+C
       if (icopy .eq. 1) then
 C
 C        ...............................................................
@@ -224,23 +249,6 @@ C
       if (icscode .ne. 0) call x3d_error(isubname,'cmo_get_info')
       call cmo_get_info('zic',cmo,ipzic,ilen,ityp,icscode)
       if (icscode .ne. 0) call x3d_error(isubname,'cmo_get_info')
-C
-      call test_argument_type(10,2,6,imsgin,xmsgin,cmsgin,msgtype,nwds)
-      xstr=xmsgin(6)
-      ystr=xmsgin(7)
-      zstr=xmsgin(8)
-C
-      xend=xmsgin(9)
-      yend=xmsgin(10)
-      zend=xmsgin(11)
-C
-      theta=xmsgin(12)
-C
-      xcen=xmsgin(13)
-      ycen=xmsgin(14)
-      zcen=xmsgin(15)
-C
-      th1=theta*pie/180.0d0
 C
       icount=0
       ipts=0

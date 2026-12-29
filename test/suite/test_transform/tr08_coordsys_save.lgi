@@ -1,0 +1,42 @@
+######################################################################
+# tr08_coordsys_save.lgi
+#
+# coordsys / save, restore, normal, and what it refuses.
+# a: normal    b: saved system A is used again after normal
+# c: B defined after the save is replaced by A
+# d: three points on one line: ERROR, the system stays A (until Dec 2026
+#    the coordinates became NaN)
+# e: an unknown option: ERROR, the system stays A
+######################################################################
+coordsys / normal
+# a
+cmo / create / mo_a / / / hex
+coordsys / define / 1. 2. 3. / 1. 3. 3. / 2. 2. 3.
+coordsys / normal
+createpts / xyz / 3,3,3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+dump / avs / tr08_a.inp / mo_a / 1 0 1 0
+# b
+cmo / create / mo_b / / / hex
+coordsys / define / 1. 2. 3. / 1. 3. 3. / 2. 2. 3.
+coordsys / save
+coordsys / normal
+coordsys / restore
+createpts / xyz / 3,3,3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+dump / avs / tr08_b.inp / mo_b / 1 0 1 0
+# c
+cmo / create / mo_c / / / hex
+coordsys / define / 9. 9. 9. / 10. 9. 9. / 9. 9. 10.
+coordsys / restore
+createpts / xyz / 3,3,3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+dump / avs / tr08_c.inp / mo_c / 1 0 1 0
+# d
+cmo / create / mo_d / / / hex
+coordsys / define / 0. 0. 0. / 0. 0. 1. / 0. 0. 2.
+createpts / xyz / 3,3,3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+dump / avs / tr08_d.inp / mo_d / 1 0 1 0
+# e
+cmo / create / mo_e / / / hex
+coordsys / wrong
+createpts / xyz / 3,3,3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+dump / avs / tr08_e.inp / mo_e / 1 0 1 0
+finish

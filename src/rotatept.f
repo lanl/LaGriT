@@ -15,8 +15,11 @@ C                       xcen/ycen/zcen/theta/phi
 C        FORMAT: ROTATE/ipstart/ipend/ipstep/nocopy/
 C                       xcen/ycen/zcen/theta/phi
 C
-C              NOTE: THETA - IS ABOUT THE Z-AXIS
-C                    PHI   - IS ABOUT THE X-AXIS IN THE XY-PLANE
+C              NOTE: THETA - ABOUT THE LINE THROUGH THE CENTER PARALLEL
+C                            TO THE Y-AXIS, FROM +Z TOWARD +X; FIRST
+C                    PHI   - ABOUT THE LINE THROUGH THE CENTER PARALLEL
+C                            TO THE Z-AXIS, FROM +X TOWARD +Y; SECOND
+C              THE LINES DO NOT TURN WITH THE MESH.
 C
 C     INPUT ARGUMENTS -
 C
@@ -288,16 +291,21 @@ C#######################################################################
 C
 C      PURPOSE -
 C
-C     rotate a point at x1,y1,y1 with respect to a center at
-C     xcen,ycen,zcen according to the angles theta(down from
-C     the z axis) and phi (in the xy plane -from x axis towards y)
+C     Rotates a point about a center: first by theta about the y
+C     direction (+z turns toward +x), then by phi about the z direction
+C     (+x turns toward +y). Both directions are those of the coordinate
+C     axes and do not turn with the point. Distances and angles between
+C     points do not change.
 C
-C
+C     Until Dec 2026 theta was added to the angle each point has from
+C     the z-axis: every point moved in another direction, away from the
+C     axis, and the shape of the mesh changed. For theta = 0 nothing
+C     is different.
 C
 C      INPUT ARGUMENTS -
-C       x1,y1,y1   coordinates of node to be rotated
+C       x1,y1,z1   coordinates of node to be rotated
 C       xcen,ycen,zcen  coordinates of center of rotation
-C       phi,theta  angles of rotation
+C       phi,theta  angles of rotation in degrees
 C
 C     OUTPUT ARGUMENTS -
 C        xnew,ynew,znew  coordinates of node after rotation
@@ -307,48 +315,24 @@ C#######################################################################
 C
       implicit none
       include 'chydro.h'
-      include 'consts.h'
       real*8 x1,y1,z1,xcen,ycen,zcen,phi,theta,xnew,ynew,znew
       integer ierror
-      real*8 thetar,phir,radius,radiusq,costheta0,theta0,
-     *  phi0,thetatot,phitot
-c
-C  convert angles to radians
-c
-      thetar=theta*pie/180.d0
-      phir=phi*pie/180.d0
-c
-c  get coordinates of node to be rotated in rtp space with
-c  respect to center of rotation
-c
-      radiusq = (x1-xcen)**2+(y1-ycen)**2+(z1-zcen)**2
-      if(radiusq.le.epsilonr) then
-         xnew=x1
-         ynew=y1
-         znew=z1
-         go to 9999
-      endif
-      radius = sqrt(radiusq)
-      costheta0 = (z1-zcen)/radius
-      if(abs(costheta0).lt.0.999d0) then
-        theta0=acos(costheta0)
-      else
-        if((z1-zcen).gt.zero) then
-          theta0=asin(sqrt((x1-xcen)**2+(y1-ycen)**2)/radius)
-        else
-          theta0=pie-asin(sqrt((x1-xcen)**2+(y1-ycen)**2)/radius)
-        endif
-      endif
-      phi0=atan2(y1-ycen,x1-xcen)
-      thetatot=theta0+thetar
-      phitot=phi0+phir
-c
-c  reconvert cooridnates back to xyz space
-c
-      znew=radius*cos(thetatot)+zcen
-      ynew=radius*sin(thetatot)*sin(phitot)+ycen
-      xnew=radius*sin(thetatot)*cos(phitot)+xcen
- 
- 9999 continue
+      real*8 ct,st,cp,sp,x,y,z,xt
+C
+      ierror=0
+      ct=cos(theta*pie/180.0d0)
+      st=sin(theta*pie/180.0d0)
+      cp=cos(phi*pie/180.0d0)
+      sp=sin(phi*pie/180.0d0)
+      x=x1-xcen
+      y=y1-ycen
+      z=z1-zcen
+C     theta: about y
+      xt= x*ct+z*st
+      z =-x*st+z*ct
+C     phi: about z
+      xnew=xt*cp-y*sp+xcen
+      ynew=xt*sp+y*cp+ycen
+      znew=z+zcen
       return
       end

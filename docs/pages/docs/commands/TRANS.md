@@ -32,10 +32,17 @@ translates a set of points **from** point `xold,yold,zold` **to** new coordinate
 **`zero`**  point set is translated so that (0,0,0) is located at the min x,y,z of the mesh. 
 
 
-**`center`** point set is translated so that (0,0,0) is located at the midpoint of min x,y,z and max x,y,z of the mesh. 
+**`center`** point set is translated so that (0,0,0) is located at the midpoint of min x,y,z and max x,y,z of the mesh. A flat mesh, for example one with z = 3 everywhere, is moved to 0 in that direction too. 
 
 
-**`original`**  point set is translated to the original location before **zero** or **center** was called. 
+**`original`**  point set is translated back to where it was at the first **zero** or **center**, however many times it was translated since then, with any form of **trans**.
+
+- A **trans** before the first **zero** or **center** is not undone.
+- If there was no **zero** or **center** since the last **original**, nothing is moved and LaGriT says so.
+- The way back is kept as three numbers, the total moved in x, y and z, in the mesh object attribute **transauto**. **zero** and **center** make it, **original** deletes it.
+- This takes for granted that every **trans** moved the whole mesh. If only some of the points were moved, or if the mesh was scaled or rotated in between, **original** does not bring it back.
+
+(Until December 2026 only the last translation was undone, also a plain one.) 
 
 
 **`xyz`** is the default (**rtp** and **rtz** are reserved for future implementation). 

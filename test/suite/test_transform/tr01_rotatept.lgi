@@ -1,0 +1,55 @@
+######################################################################
+# tr01_rotatept.lgi
+#
+# rotatept turns the mesh by theta about the y direction (+z toward +x),
+# then by phi about the z direction (+x toward +y), both through the
+# center. All distances between vertices stay the same.
+# Until Dec 2026 theta moved every vertex away from the z axis, each in
+# its own direction, and the shape changed (b, c, d, f).
+# a: phi only        b: theta only       c: both, center in the middle
+# d: large and negative angles, center outside
+# e: back again: phi first, then theta, both negative
+# f: only the vertices of a pset         g: copy: the old ones stay
+######################################################################
+cmo / create / mo0 / / / hex
+createpts / xyz / 5,5,5 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+dump / avs / tr01_0.inp / mo0 / 1 0 1 0
+# a
+cmo / copy / mo / mo0
+cmo / select / mo
+rotatept / 1,0,0 / nocopy / 0. 0. 0. / 0. / 40.
+dump / avs / tr01_a.inp / mo / 1 0 1 0
+# b
+cmo / copy / mo / mo0
+cmo / select / mo
+rotatept / 1,0,0 / nocopy / 0. 0. 0. / 30. / 0.
+dump / avs / tr01_b.inp / mo / 1 0 1 0
+# c
+cmo / copy / mo / mo0
+cmo / select / mo
+rotatept / 1,0,0 / nocopy / .5 .5 .5 / 60. / 40.
+dump / avs / tr01_c.inp / mo / 1 0 1 0
+# d
+cmo / copy / mo / mo0
+cmo / select / mo
+rotatept / 1,0,0 / nocopy / -1. 0. 4. / -200. / 300.
+dump / avs / tr01_d.inp / mo / 1 0 1 0
+# e
+cmo / copy / mo / mo0
+cmo / select / mo
+rotatept / 1,0,0 / nocopy / .5 .5 .5 / 60. / 40.
+rotatept / 1,0,0 / nocopy / .5 .5 .5 / 0. / -40.
+rotatept / 1,0,0 / nocopy / .5 .5 .5 / -60. / 0.
+dump / avs / tr01_e.inp / mo / 1 0 1 0
+# f
+cmo / copy / mo / mo0
+cmo / select / mo
+pset / p1 / geom / xyz / 1,0,0 / 0. 0. .6 / 1.1 1.1 1.1 / 0. 0. 0.
+rotatept / pset,get,p1 / nocopy / 0. 0. 0. / 30. / 10.
+dump / avs / tr01_f.inp / mo / 1 0 1 0
+# g
+cmo / copy / mo / mo0
+cmo / select / mo
+rotatept / 1,0,0 / copy / 0. 0. 0. / 30. / 10.
+dump / avs / tr01_g.inp / mo / 1 0 1 0
+finish

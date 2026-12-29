@@ -1,0 +1,60 @@
+######################################################################
+# tr09_rm.lgi
+#
+# rm marks the vertices in a box, or a part of a cylinder or sphere, as
+# removed (itp = 21). Vertices on the faces are in (until Dec 2026 not for
+# xyz: a), and round-off does not decide (b).
+# a: a box from 0.25 to 0.75     b: the same with limits off by round-off
+# c: rtz: r to .5, theta 0 to 90, z .25 to 1        d: with a center
+# e: rtp: a shell, r .5 to 1, theta 0 to 45, phi 0 to 360
+# f: in the system of coordsys: a cylinder along x
+# g: a pset only                 h: nothing in the box
+######################################################################
+cmo / create / mo0 / / / hex
+createpts / xyz / 5,5,5 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+dump / avs / tr09_0.inp / mo0 / 1 0 1 0
+# a
+cmo / copy / mo / mo0
+cmo / select / mo
+rm / xyz / 1,0,0 / .25 .25 .25 / .75 .75 .75 / 0. 0. 0.
+dump / avs / tr09_a.inp / mo / 1 0 1 0
+# b
+cmo / copy / mo / mo0
+cmo / select / mo
+rm / xyz / 1,0,0 / .25000000000001 .25 .25 / .75 .74999999999999 .75 / &
+  0. 0. 0.
+dump / avs / tr09_b.inp / mo / 1 0 1 0
+# c
+cmo / copy / mo / mo0
+cmo / select / mo
+rm / rtz / 1,0,0 / 0. 0. .25 / .5 90. 1. / 0. 0. 0.
+dump / avs / tr09_c.inp / mo / 1 0 1 0
+# d
+cmo / copy / mo / mo0
+cmo / select / mo
+rm / rtz / 1,0,0 / 0. 0. 0. / .25 360. .5 / .5 .5 0.
+dump / avs / tr09_d.inp / mo / 1 0 1 0
+# e
+cmo / copy / mo / mo0
+cmo / select / mo
+rm / rtp / 1,0,0 / .5 0. 0. / 1. 45. 360. / 0. 0. 0.
+dump / avs / tr09_e.inp / mo / 1 0 1 0
+# f
+cmo / copy / mo / mo0
+cmo / select / mo
+coordsys / define / 0. .5 .5 / 0. 1. .5 / 1. .5 .5
+rm / rtz / 1,0,0 / 0. 0. .25 / .25 360. .75 / 0. 0. 0.
+coordsys / normal
+dump / avs / tr09_f.inp / mo / 1 0 1 0
+# g
+cmo / copy / mo / mo0
+cmo / select / mo
+pset / p1 / seq / 1,25,1
+rm / xyz / pset,get,p1 / 0. 0. 0. / .5 .5 .5 / 0. 0. 0.
+dump / avs / tr09_g.inp / mo / 1 0 1 0
+# h
+cmo / copy / mo / mo0
+cmo / select / mo
+rm / xyz / 1,0,0 / 2. 2. 2. / 3. 3. 3. / 0. 0. 0.
+dump / avs / tr09_h.inp / mo / 1 0 1 0
+finish

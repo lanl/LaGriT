@@ -282,6 +282,34 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
   New suite test_attributes: 10 decks.
 
+- **rotatept, rotateln, trans, scale, coordsys, rm**. Input files that
+  use these forms can give another mesh than before:
+  - **rotatept with theta other than 0** is a true rotation now: by
+    theta about the y direction (+z toward +x), then by phi about the z
+    direction, both through the center. Before, every vertex was moved
+    away from the z axis in its own direction and the mesh changed its
+    shape. For theta = 0 nothing changed. The manual page has figures.
+  - **rotateln**: a vertex just beside the end of the line reversed the
+    angle for all vertices after it, so the line had to be longer than
+    the mesh. The two points may now be anywhere on the line. If they
+    are the same there is an ERROR.
+  - **trans / original** goes back to where the mesh was at the first
+    zero or center, however many times it was moved since; before, only
+    the last move was undone, also a plain one. A plain trans no longer
+    adds the attribute transauto.
+  - **trans / center** moves a flat mesh to 0 in the flat direction too.
+  - **scale / absolute** with rtz and rtp adds the angles in degrees;
+    before, in radians. An unknown option is an ERROR.
+  - **coordsys**: createpts / brick ignored the local system, and quadxy
+    and quadxyz put only their first vertices in it. Three points on one
+    line made all coordinates NaN; now there is an ERROR, and one for an
+    unknown option.
+  - **rm / xyz** removes the vertices on the faces of the box too, and
+    round-off does not decide any more (also for rtz and rtp).
+  - cmo / DELATT read a little past the end of its lists.
+
+  New suite test_transform: 9 decks.
+
 - **Format of the manual**: tables have space between the columns and
   headings that line up with the entries. About 80 links and pictures
   that pointed to the wrong folder work again (most of them on the
@@ -666,6 +694,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-26 | | refine: 18 bugs (wrong or overlapping cells, psets with edge and face, itp1, crashes on triangles), aspect / lambda / cel on triangles, a "did nothing" message; suite test_refine |
 | 2026-12-28 | | hextotet / 5: 1,000,000 hexes in 6 s (before, not done after 9 minutes); tets match in separate pieces and for any vertex numbering |
 | 2026-12-28 | | math: mixed integers and reals, floor and ceiling, one-value attributes, integrate; addatt minnode and maxnode; interpolate: an ERROR for an unknown option; new suite test_attributes |
+| 2026-12-29 | | rotatept: a true rotation; rotateln, trans original and center, scale absolute (degrees), coordsys with brick and quadxy, rm on faces: fixed; new suite test_transform |
 | 2026-12-29 | | manual: format of tables, broken links and pictures, stray markup; no code |
 | 2026-12-28 | | extract: normals of plane and isosurf turned (along the plane normal, up the field); no holes on any cell type; intrface on all cell types; 1,000,000 vertices in 2 s; new suite test_extract |
 | 2026-12-26 | | refine / edge on triangles: a triangle cut more than once, the pieces found by their vertices, not by position; test_refine uneven_tri_edge |

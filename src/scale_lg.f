@@ -10,6 +10,9 @@ C         ARBITRARY AMOUNT.
 C
 C         FORMAT: SCALE/ipstart/ipend/ipstep/scaling option/igeom
 C                      /xscale,yscale,zscale/xcen,ycen,zcen
+C            scaling option: relative (multiply), absolute (add; angles
+C            in degrees), radius (rtz, rtp: move to the radius xscale)
+C            igeom: xyz, rtz or rtp
 C
 C      INPUT ARGUMENTS -
 C
@@ -79,6 +82,7 @@ C
 C#######################################################################
 C
       implicit none
+      include 'chydro.h'
 C
 C#######################################################################
 C
@@ -271,7 +275,7 @@ C
          else
 C
             write(logmess,'(a,a)')
-     &            'SCALE: Invalid Type Option', ctype
+     &            'ERROR scale: unknown option ', ctype
             call writloga('default',0,logmess,0,ierrw)
             ierror = -1
 C
@@ -287,6 +291,8 @@ C
          rscale = xmsgin(istart)
          tscale = xmsgin(istart+1)
          zscale = xmsgin(istart+2)
+C        absolute adds an angle: it is given in degrees
+         if(ctype(1:8).eq.'absolute') tscale=tscale*pie/180.0d0
 C
          if(ctype(1:8) .eq. 'relative') then
 C
@@ -338,7 +344,7 @@ C
          else
 C
             write(logmess,'(a,a)')
-     &            'SCALE: Invalid Type Option', ctype
+     &            'ERROR scale: unknown option ', ctype
             call writloga('default',0,logmess,0,ierrw)
             ierror = -1
 C
@@ -354,6 +360,11 @@ C
          rscale = xmsgin(istart)
          tscale = xmsgin(istart+1)
          pscale = xmsgin(istart+2)
+C        absolute adds angles: they are given in degrees
+         if(ctype(1:8).eq.'absolute') then
+            tscale=tscale*pie/180.0d0
+            pscale=pscale*pie/180.0d0
+         endif
 C
 C
          if(ctype(1:8) .eq. 'relative') then
@@ -409,7 +420,7 @@ C
          else
 C
             write(logmess,'(a,a)')
-     &            'SCALE: Invalid Type Option', ctype
+     &            'ERROR scale: unknown option ', ctype
             call writloga('default',0,logmess,0,ierrw)
             ierror = -1
 C
@@ -418,7 +429,7 @@ C
       else
 C
          write(logmess,'(a,a)')
-     &         'SCALE: Invalid Geometry Option', cgeom
+     &         'ERROR scale: unknown geometry ', cgeom
          call writloga('default',0,logmess,0,ierrw)
          ierror = -2
 C

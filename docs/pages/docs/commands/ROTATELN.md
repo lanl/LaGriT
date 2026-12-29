@@ -27,13 +27,13 @@ Rotates a point distribution about a line.
 The new points will have the rotated coordinate values but no other mesh attributes will be set for these points.
 
 
-`x1,y1,z1 / x2,y2,z2` are the end points of the rotation line and  must extend beyond the boundaries of the selected point set.
+`x1,y1,z1 / x2,y2,z2` are two different points of the rotation line. They give its place and direction and may be anywhere on it, inside or outside the mesh. (Until December 2026 the line had to be longer than the mesh: a vertex just beside its end reversed the angle for all vertices after it.) If the two points are the same there is an ERROR and nothing is rotated.
 
 
 `theta` in degrees is the angle of rotation whose positive direction is determined by the right-hand-rule, that is, if the thumb of your right hand points in the direction of the line (1 to 2), then your fingers will curl in the direction of rotation.
 
 
-`xcen,ycen,zcen` is the point where the line can be shifted to before rotation takes place.
+`xcen,ycen,zcen` is added to both points of the line: it moves the line before the rotation. The default is 0,0,0.
 
  
 

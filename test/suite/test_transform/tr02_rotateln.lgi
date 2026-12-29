@@ -1,0 +1,62 @@
+######################################################################
+# tr02_rotateln.lgi
+#
+# rotateln turns the mesh about a line, by the right-hand rule. The two
+# points only give the line: they need not be outside the mesh.
+# Until Dec 2026 the angle changed its sign at a vertex just beside the
+# end of the line, for all vertices after it (b, c, e).
+# a: line longer than the mesh           b: as long as the mesh
+# c: its end in the middle of the mesh   d: outside the mesh
+# e: a diagonal, to the center           f: the line moved to xcen
+# g: xcen left out                       h: copy
+# i: both points the same: ERROR, nothing changes
+######################################################################
+cmo / create / mo0 / / / hex
+createpts / xyz / 5,5,5 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+dump / avs / tr02_0.inp / mo0 / 1 0 1 0
+# a
+cmo / copy / mo / mo0
+cmo / select / mo
+rotateln / 1,0,0 / nocopy / 0. 0. -9. / 0. 0. 9. / 30. / 0. 0. 0.
+dump / avs / tr02_a.inp / mo / 1 0 1 0
+# b
+cmo / copy / mo / mo0
+cmo / select / mo
+rotateln / 1,0,0 / nocopy / 0. 0. 0. / 0. 0. 1. / 30. / 0. 0. 0.
+dump / avs / tr02_b.inp / mo / 1 0 1 0
+# c
+cmo / copy / mo / mo0
+cmo / select / mo
+rotateln / 1,0,0 / nocopy / 0. 0. 0. / 0. 0. .5 / 30. / 0. 0. 0.
+dump / avs / tr02_c.inp / mo / 1 0 1 0
+# d
+cmo / copy / mo / mo0
+cmo / select / mo
+rotateln / 1,0,0 / nocopy / 3. 0. 5. / 3. 0. 6. / -75. / 0. 0. 0.
+dump / avs / tr02_d.inp / mo / 1 0 1 0
+# e
+cmo / copy / mo / mo0
+cmo / select / mo
+rotateln / 1,0,0 / nocopy / 0. 0. 0. / .5 .5 .5 / 120. / 0. 0. 0.
+dump / avs / tr02_e.inp / mo / 1 0 1 0
+# f
+cmo / copy / mo / mo0
+cmo / select / mo
+rotateln / 1,0,0 / nocopy / 0. 0. 0. / 0. 1. 0. / 50. / .5 0. .5
+dump / avs / tr02_f.inp / mo / 1 0 1 0
+# g
+cmo / copy / mo / mo0
+cmo / select / mo
+rotateln / 1,0,0 / nocopy / 0. 0. 0. / 1. 0. 0. / 90.
+dump / avs / tr02_g.inp / mo / 1 0 1 0
+# h
+cmo / copy / mo / mo0
+cmo / select / mo
+rotateln / 1,0,0 / copy / 0. 0. 0. / 0. 0. 1. / 30. / 0. 0. 0.
+dump / avs / tr02_h.inp / mo / 1 0 1 0
+# i
+cmo / copy / mo / mo0
+cmo / select / mo
+rotateln / 1,0,0 / nocopy / 1. 1. 1. / 1. 1. 1. / 30. / 0. 0. 0.
+dump / avs / tr02_i.inp / mo / 1 0 1 0
+finish

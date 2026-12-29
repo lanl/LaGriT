@@ -28,17 +28,26 @@ C
 C     PURPOSE -
 C
 C
-C        THIS ROUTINE QUALIFIES A SET OF MASS POINTS ACCORDING TO
-C           SOME GEOMETRY CONSTRAINTS.
+C        Finds the vertices in a box (xyz), a part of a cylinder (rtz)
+C        or a part of a sphere (rtp). Used by rm.
+C
+C        Vertices on the faces are in. eps and epsa keep round-off from
+C        deciding: a vertex that is outside by less is in too. (Until
+C        Dec 2026 a box did not have the vertices on its faces.)
 C
 C     INPUT ARGUMENTS -
 C
-C        NONE
-C
+C        cgeom            xyz, rtz or rtp
+C        mpary, mpno      the vertices to look at, and how many
+C        npts             number of vertices in the mesh
+C        xic, yic, zic    coordinates
+C        xmn ... zmx      limits; angles in radians
+C        xcen,ycen,zcen   the center
+C        xscl,yscl,zscl   factors for the limits, normally 1
 C
 C     OUTPUT ARGUMENTS -
 C
-C        NONE
+C        nmaspnt, maspnt  how many vertices are in, and their numbers
 C
 C
 C     HISTORY -
@@ -53,6 +62,17 @@ C
       dimension maspnt(*)
 C
 C#######################################################################
+C
+C     eps: 1e-10 of the size of the mesh; epsa: for angles
+      size=0.0d0
+      do ii=1,mpno
+         i1=mpary(ii)
+         i2=mpary(1)
+         size=max(size,abs(xic(i1)-xic(i2)),abs(yic(i1)-yic(i2)),
+     *            abs(zic(i1)-zic(i2)))
+      enddo
+      eps=1.0d-10*size
+      epsa=1.0d-10
 C
       do 50 i1=1,npts
          maspnt(i1)=0
@@ -69,14 +89,10 @@ C
          zmx1=zscale*(zmx-zcen)+zcen
          do 100 ii=1,mpno
             i1=mpary(ii)
-            it1x=cvmgt(1,0,xic(i1).gt.xmn1)
-            it2x=cvmgt(1,0,xic(i1).lt.xmx1)
-            it1y=cvmgt(1,0,yic(i1).gt.ymn1)
-            it2y=cvmgt(1,0,yic(i1).lt.ymx1)
-            it1z=cvmgt(1,0,zic(i1).gt.zmn1)
-            it2z=cvmgt(1,0,zic(i1).lt.zmx1)
-            maspnt(i1)=i1*iand(iand(iand(iand(iand(it1z,it2z),
-     *             it2y),it1y),it2x),it1x)
+            if(xic(i1).ge.xmn1-eps.and.xic(i1).le.xmx1+eps.and.
+     *         yic(i1).ge.ymn1-eps.and.yic(i1).le.ymx1+eps.and.
+     *         zic(i1).ge.zmn1-eps.and.zic(i1).le.zmx1+eps)
+     *         maspnt(i1)=i1
  100     continue
       endif
       if(cgeom(1:3).eq.'rtz') then
@@ -97,9 +113,11 @@ C
             radius=sqrt(xp**2+yp**2)
             call angle3v(zero,zero,zero,xp,yp,zp,thi,dummy)
             maspnt(i1)=0
-            if(radius.ge.radmin.and.radius.le.radmax) then
-               if(thi.ge.thimin.and.thi.le.thimax) then
-                  if(zp.ge.zmn1.and.zp.le.zmx1) then
+            if(radius.ge.radmin-eps.and.
+     *         radius.le.radmax+eps) then
+               if(thi.ge.thimin-epsa.and.
+     *            thi.le.thimax+epsa) then
+                  if(zp.ge.zmn1-eps.and.zp.le.zmx1+eps) then
                      maspnt(i1)=i1
                   endif
                endif
@@ -124,9 +142,12 @@ C
          radius=sqrt(xp**2+yp**2+zp**2)
          call angle3v(zero,zero,zero,xp,yp,zp,phi,thi)
          maspnt(i1)=0
-         if(radius.ge.radmin.and.radius.le.radmax) then
-            if(phi.ge.phimin.and.phi.le.phimax) then
-               if(thi.ge.thimin.and.thi.le.thimax) then
+         if(radius.ge.radmin-eps.and.
+     *         radius.le.radmax+eps) then
+            if(phi.ge.phimin-epsa.and.
+     *            phi.le.phimax+epsa) then
+               if(thi.ge.thimin-epsa.and.
+     *            thi.le.thimax+epsa) then
                   maspnt(i1)=i1
                endif
             endif
