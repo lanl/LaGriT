@@ -129,6 +129,7 @@ pull request).
 | `test_cmo_commands` | cmo / delatt and DELATT with -all-, cmo / status of a deleted mesh object, math with imt, setatt with a word for a number (GitHub #163, #108, #159, #31, #55) | 1 s |
 | `test_attributes` | `math`: every function and operator, integers and reals mixed, ranges and sets, one-value attributes, errors, `integrate` and `sum`; `cmo / addatt` sumnode, avgnode, minnode, maxnode; `sort` and `reorder`; `interpolate`: functions, flags, ties, keepatt; every value computed again in Python | 1 s |
 | `test_edge_lengths` | `cmo / addatt` edge_lengths_min / max / mean against an independent computation | 1 s |
+| `test_circumradius` | `cmo / addatt` circumradius on triangles and tets: needles, caps, slivers, inverted, at UTM coordinates, of zero area or volume, beside other cell types, a Delaunay mesh and its surface; every value against exact arithmetic | 1 s |
 | `test_input_lines` | input lines up to 1024 characters, longer lines refused, cut tokens warned | 2 s |
 | `test_long_names` | file names up to 132 characters in read, dump, infile and the set writers; WARNING for long tokens used cut | 2 s |
 | `test_connect_options` | `connect` options in 2D and 3D: `noadd`, `check_interface`, `old_order` in any position, the point range with or without `delaunay`, the deprecated enclosing tet / triangle coordinates | 2 s |

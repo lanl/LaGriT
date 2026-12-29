@@ -1,0 +1,12 @@
+#####################################################################
+# cr02_tet.lgi
+#
+# 212 tets: regular, corner of a cube, needle, cap, slivers, inverted, very small and very large ones, and 200 random ones (about half inverted).
+#
+# compare : 1e-10
+# cells : tet 212
+#####################################################################
+read / avs / tet.inp / mo
+cmo / addatt / mo / circumradius / r
+dump / avs / cr02_tet_out.inp / mo
+finish

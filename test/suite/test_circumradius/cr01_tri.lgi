@@ -1,0 +1,12 @@
+#####################################################################
+# cr01_tri.lgi
+#
+# 210 triangles with any direction in space: equilateral, right, needles, caps, very small (1e-25) and very large (1e25) ones, and 200 random ones.
+#
+# compare : 1e-12
+# cells : tri 210
+#####################################################################
+read / avs / tri.inp / mo
+cmo / addatt / mo / circumradius / r
+dump / avs / cr01_tri_out.inp / mo
+finish

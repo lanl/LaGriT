@@ -1,0 +1,12 @@
+#####################################################################
+# cr03_utm.lgi
+#
+# 200 tets and 200 triangles about 100 m in size at UTM coordinates (x 500000, y 4000000, z 2000): large coordinates may not cost digits.
+#
+# compare : 1e-10
+# cells : tet 200, tri 200
+#####################################################################
+read / avs / utm.inp / mo
+cmo / addatt / mo / circumradius / r
+dump / avs / cr03_utm_out.inp / mo
+finish

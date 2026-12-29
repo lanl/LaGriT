@@ -1,0 +1,31 @@
+#####################################################################
+# cr08_errors.lgi
+#
+# No attribute name, a mesh object that is not there, or an existing attribute that is not a real cell attribute (vertex, vector, integer): an ERROR, and the existing attributes keep their values. A mesh object with no cells: no crash. Then a good command works.
+#
+# compare : 1e-12
+# output : circumradius needs an attribute name
+# output : needs a scalar cell attribute, not a_vertex
+# output : needs a scalar cell attribute, not a_vector
+# output : Attribute needs to be VDOUBLE: a_int
+# attribute : a_int 3
+# output : MO DOES NOT EXIST: nothere
+#####################################################################
+read / avs / tri_plain.inp / mo
+cmo / addatt / mo / circumradius
+cmo / addatt / mo / circumradius / -def-
+cmo / addatt / nothere / circumradius / r
+cmo / addatt / mo / a_vertex / VDOUBLE / scalar / nnodes
+cmo / addatt / mo / circumradius / a_vertex
+cmo / addatt / mo / a_vector / VDOUBLE / vector / nelements
+cmo / addatt / mo / circumradius / a_vector
+cmo / delatt / mo / a_vector
+cmo / addatt / mo / a_int / VINT / scalar / nelements / / permanent / gxaf / 3
+cmo / addatt / mo / circumradius / a_int
+cmo / fillatt / mo / circumradius / a_vertex
+cmo / create / mo_e / / / tet
+cmo / addatt / mo_e / circumradius / r
+cmo / select / mo
+cmo / addatt / mo / circumradius / r
+dump / avs / cr08_errors_out.inp / mo
+finish

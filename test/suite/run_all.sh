@@ -116,6 +116,7 @@ test_cmo_commands:run_cmo_commands_tests.sh:1:cmo,errors
 test_attributes:run_attributes_tests.sh:1:cmo,interpolate,errors
 test_hfield:run_hfield_tests.sh:15:poisson,2d,3d
 test_edge_lengths:run_edge_lengths_tests.sh:1:quality,2d,3d
+test_circumradius:run_circumradius_tests.sh:1:quality,errors,2d,3d
 test_input_lines:run_input_lines_tests.sh:2:parser
 test_long_names:run_long_names_tests.sh:2:parser,io
 test_connect_options:run_connect_options_tests.sh:2:connect,2d,3d

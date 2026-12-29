@@ -1,0 +1,24 @@
+#####################################################################
+# cr06_surface.lgi
+#
+# Real meshes: random vertices in a cube connected into tets, and the surface of that mesh. The large tets and triangles are selected with eltset.
+#
+# compare : 1e-10
+# also : cr06_tets_out.inp
+#####################################################################
+read / avs / points.inp / mo_p
+cmo / create / mo_t / / / tet
+copypts / mo_t / mo_p
+cmo / select / mo_t
+filter / 1,0,0
+rmpoint / compress
+connect / noadd
+resetpts / itp
+cmo / addatt / mo_t / circumradius / r
+dump / avs / cr06_tets_out.inp / mo_t
+extract / surfmesh / 1,0,0 / mo_s / mo_t / external
+cmo / addatt / mo_s / circumradius / r
+dump / avs / cr06_surface_out.inp / mo_s
+eltset / e_big / r / gt / 0.1
+eltset / e_big / write / cr06_big / ascii
+finish

@@ -1,0 +1,13 @@
+#####################################################################
+# cr05_mixed.lgi
+#
+# A triangle and a tet with a line, quad, pyramid, prism and hex in one mesh: the cells that are not a triangle or tet get 0, and a WARNING gives their number.
+#
+# compare : 1e-12
+# cells : hex 1, line 1, prism 1, pyr 1, quad 1, tet 1, tri 1
+# output : cells not triangle or tet:         5
+#####################################################################
+read / avs / mixed.inp / mo
+cmo / addatt / mo / circumradius / r
+dump / avs / cr05_mixed_out.inp / mo
+finish

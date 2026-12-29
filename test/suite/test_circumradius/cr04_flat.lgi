@@ -1,0 +1,14 @@
+#####################################################################
+# cr04_flat.lgi
+#
+# Cells with no circle or sphere: triangles of zero area and tets of zero volume, also with vertices at the same place. They get 1e30, and a WARNING gives their number; the good cells beside them keep the right value.
+#
+# compare : 1e-12
+# cells : tet 7, tri 5
+# flat : 9
+# output : cells of zero area or volume:         9
+#####################################################################
+read / avs / flat.inp / mo
+cmo / addatt / mo / circumradius / r
+dump / avs / cr04_flat_out.inp / mo
+finish
