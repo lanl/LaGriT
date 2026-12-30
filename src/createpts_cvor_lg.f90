@@ -224,9 +224,108 @@ contains
 end module cvor_c_lg
 
 !-----------------------------------------------------------------------
+module cvor_tell_lg
+   ! What a long run shows while it works: which step, how much of it is
+   ! done, how many vertices (balls) there are. A line at every 10%, but
+   ! not sooner than soon seconds after the last one, so that a short run
+   ! shows nothing; and one after late seconds in any case.
+   use, intrinsic :: iso_c_binding
+   use dump_control_volume_lg, only: to_writloga
+   implicit none
+   private
+   public :: tell_start, tell_step, tell_end, tell_line, hushed
+
+   real*8, parameter :: soon = 3.0d0, late = 30.0d0
+   ! the step at hand, what it counts, and whether its name was shown
+   character(len=60) :: step = ' ', what = ' '
+   logical :: shown = .false.
+   ! the last 10% shown, the time of the last line
+   integer :: tenth = 0
+   real*8 :: before = 0.0d0
+   ! the logs are off (hf_quiet): turn them on for a line
+   logical :: hushed = .false.
+
+contains
+
+   real*8 function clock()
+      integer(8) :: k, rate
+      call system_clock(k, rate)
+      clock = dble(k)/dble(rate)
+   end function clock
+
+   subroutine tell_start()
+      before = clock()
+      shown = .false.
+      hushed = .false.
+   end subroutine tell_start
+
+   ! a new step begins
+   ! by_lines: tell_line shows it, cvor_tell only after late seconds
+   subroutine tell_step(name, counts, by_lines)
+      character(len=*), intent(in) :: name, counts
+      logical, intent(in), optional :: by_lines
+      step = name
+      what = counts
+      shown = .false.
+      tenth = 0
+      if (present(by_lines)) tenth = 10
+   end subroutine tell_step
+
+   ! done of all is done, n (balls, vertices) are made; all = 0: nobody
+   ! knows how much there is to do. Called from cvor_balls.c too.
+   subroutine cvor_tell(done, all, n) bind(c)
+      integer(c_long), value :: done, all, n
+      character(len=80) :: ln
+      real*8 :: wait
+      integer :: k
+      wait = clock() - before
+      if (wait < soon) return
+      k = 0
+      if (all > 0) k = int(100.0d0*dble(done)/dble(all))
+      if (k/10 <= tenth .and. wait < late) return
+      if (all > 0) then
+         tenth = max(tenth, k/10)
+         write (ln, '(i7,a,i12,1x,a)') k, '% done', n, trim(what)
+      else
+         write (ln, '(i25,1x,a)') n, trim(what)
+      end if
+      call put(ln)
+   end subroutine cvor_tell
+
+   ! the step is done, n are made: said only if the step was shown
+   subroutine tell_end(n)
+      integer, intent(in) :: n
+      character(len=80) :: ln
+      if (.not. shown) return
+      write (ln, '(i7,a,i12,1x,a)') 100, '% done', n, trim(what)
+      call put(ln)
+   end subroutine tell_end
+
+   ! a line of the caller's, if nothing was shown for a while
+   subroutine tell_line(text)
+      character(len=*), intent(in) :: text
+      if (clock() - before < soon) return
+      call put(text)
+   end subroutine tell_line
+
+   subroutine put(text)
+      character(len=*), intent(in) :: text
+      if (hushed) call hf_quiet(2_8)
+      if (.not. shown) call to_writloga('  '//trim(step))
+      shown = .true.
+      call to_writloga(trim(text))
+      if (hushed) call hf_quiet(3_8)
+      flush (6)
+      before = clock()
+   end subroutine put
+
+end module cvor_tell_lg
+
+!-----------------------------------------------------------------------
 module cvor_sample_lg
    ! the surfaces covered with balls, and the seeds from them
    use cvor_c_lg
+   use cvor_tell_lg
    use plc_surface_lg, only: surface_t, tri_normal, root, number_roots
    implicit none
    private
@@ -968,23 +1067,39 @@ contains
       integer(c_long) :: k, cnt(8)
       integer(c_int) :: shrink
       integer :: r, i
+      character(len=80) :: ln
       full = .false.
       cnt = 0
       do r = 0, rounds
          k = 0
+         if (r == 0) &
+            call tell_step('covering the surfaces with balls', 'balls')
          if (n > 0) k = cvor_lines(int(n, c_int), seg, lp%off, lp%id, &
                                    lp%vec, ll%off, ll%id, ll%vec, &
                                    closest, depth, max_balls)
          if (k >= 0) k = cvor_facets(closest, depth, max_balls)
          full = k < 0
          if (full) exit
+         if (r == 0) then
+            call tell_end(int(cvor_nball()))
+            call tell_step('making vertices where the balls meet', &
+                           'vertices')
+         end if
          shrink = merge(0_c_int, 1_c_int, r == rounds)
          k = cvor_triples(shrink, keep, htol, etol, cnt)
          t%nround = r
+         if (r == 0) call tell_end(int(k))
          if (shrink == 1 .and. cnt(5) == 0) then
             k = cvor_triples(0_c_int, keep, htol, etol, cnt)
             exit
          end if
+         ! the next rounds: a line for each, with this round's numbers
+         if (r == 0) call tell_step('repair: balls that are too large '// &
+                                    'shrink, up to 20 rounds', 'vertices', &
+                                    .true.)
+         write (ln, '(a,i3,a,i9,a,i12,a)') '  round', r + 1, ':', &
+            cnt(5), ' balls,', k, ' vertices'
+         if (shrink == 1) call tell_line(ln)
       end do
       t%n = int(k)
       t%nhalf = int(cnt(3))
@@ -1012,6 +1127,7 @@ contains
       integer :: i, n
       allocate (x(3, t%n), b(4, t%n), m(t%n), k(t%n))
       call cvor_seeds(x, b)
+      call tell_step('finding the material of the vertices', 'vertices')
       call cvor_material(int(t%n, c_long), x, 3_c_int, hmean, m)
       t%nlone = count(b(4, :) == 1)
       do i = 2, t%n
@@ -1069,6 +1185,7 @@ end module cvor_sample_lg
 !-----------------------------------------------------------------------
 subroutine createpts_cvor(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    use cvor_c_lg
+   use cvor_tell_lg
    use cvor_sample_lg, only: sample_t, sample_surface, outline_t, &
                              sample_outline, max_balls, turn
    use plc_surface_lg, only: surface_t, surface_read, surface_edges, &
@@ -1131,6 +1248,7 @@ subroutine createpts_cvor(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
       call to_writloga('createpts / conforming_voronoi: the surfaces '// &
                        trim(mo_plc))
    end if
+   call tell_start()
    if (turned .and. flat) call to_writloga( &
       '  the section faces -z (right-hand rule): read from that side')
    if (turned .and. .not. flat) call to_writloga( &
@@ -1564,9 +1682,12 @@ contains
          name(k) = field(k:k)
       end do
       call poi_use_hfield(0.0d0)
+      call tell_step('putting '//trim(field)//' on an octree', 'points')
+      hushed = .true.
       call hf_quiet(1_8)
       ier = int(cvor_octree_build(b, hlow, name, h1, h2, leaves, msg))
       call hf_quiet(0_8)
+      hushed = .false.
       if (ier /= 0) then
          why = ' '
          do k = 1, 80
@@ -1615,9 +1736,12 @@ contains
       integer(c_long) :: n, j
       integer :: i
       call box(lo, hi)
+      call tell_step('filling the inside, 1 of 3: possible places', 'places')
       n = cvor_cand(lo, hi, 1.0d0, hgrow, 1.0d0, 3_c_int)
       allocate (all(4, n), m(n))
       call cvor_getcand(all)
+      call tell_step('filling the inside, 2 of 3: their materials', &
+                     'places')
       call cvor_material(n, all, 4_c_int, hmean, m)
       j = count(m /= 0)
       allocate (c(4, j), k(j))
@@ -1629,7 +1753,9 @@ contains
          m(j) = m(i)
       end do
       deallocate (all)
+      call tell_step('filling the inside, 3 of 3: vertices', 'vertices')
       nfill = int(cvor_poisson(int(t%n, c_long), t%x, j, c, gap, k))
+      call tell_end(nfill)
       allocate (xf(3, nfill), mf(nfill))
       nfill = 0
       do i = 1, int(j)

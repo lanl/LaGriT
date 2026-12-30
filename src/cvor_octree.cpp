@@ -23,6 +23,9 @@ static poi_octree::Octree *tree = nullptr; /* the octree in use, or none */
 
 extern "C" {
 
+/* createpts_cvor_lg.f90: shows that a long step goes on */
+void cvor_tell(long done, long all, long n);
+
 /* cvor_octree_free: remove the octree. */
 void cvor_octree_free(void) {
     delete tree;
@@ -50,9 +53,12 @@ int cvor_octree_build(const double *box, double floor, const char *name,
     const std::string field(name);
     tree = new poi_octree::Octree;
     std::string text, report;
+    long points = 0; /* where the hfield was asked for h so far */
     int rc = tree->build(p, [&](std::size_t n, const double *x, const double *y,
                                 const double *z, double *h) {
-        return hFromMlgi(n, x, y, z, h, true, floor, field);
+        int bad = hFromMlgi(n, x, y, z, h, true, floor, field);
+        cvor_tell(0, 0, points += long(n));
+        return bad;
     });
     if (rc != 0) text = tree->error();
     if (rc == 0 && tree->check(report) != 0) {
