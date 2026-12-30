@@ -9,7 +9,7 @@ C        (2D and 3D) uses them, and refuse values that would crash.
 C
 C        connect keeps one bit per material for every vertex:
 C           matindex = ((imt-1)/32)*lenmatmx
-C        and an array of npoints * (largest imt) integers. So
+C        (blocks of 32 materials, 1.2 * npoints integers each). So
 C        - an imt below 0 writes before the start of matlst
 C          (heap corruption, then a segmentation fault), and
 C        - a very large imt (uninitialized or garbage values)
@@ -46,7 +46,7 @@ C
       character*132 logmess
 C
 C     Largest material array connect will try to make, in integers
-C     (npoints * largest imt): 2**31 integers, 16 GB.
+C     (see above; and npoints * nmregs): 2**31 integers, 16 GB.
 C
       real*8  XNEED_MAX
       parameter (XNEED_MAX = 2147483648.0d0)
@@ -74,15 +74,16 @@ C
          call writloga('default',0,logmess,0,ierrw)
       endif
 C
-      xneed = dble(npoints)*dble(max(imtmax,nmregs))
+      xneed = dble(npoints)*
+     &   max(1.2d0*dble((imtmax+31)/32), dble(nmregs))
       if(xneed .gt. XNEED_MAX)then
          ierror = 1
          write(logmess,'(a,i20)')
      &     'ERROR: connect: largest imt is ',imtmax
          call writloga('default',1,logmess,0,ierrw)
          write(logmess,'(a,1pe10.3,a)')
-     &     '  npoints * largest imt = ',xneed,
-     &     ' is more than connect can hold'
+     &     '  the list of materials needs ',xneed,
+     &     ' integers, more than connect can hold'
          call writloga('default',0,logmess,0,ierrw)
       endif
 C

@@ -264,7 +264,10 @@ C
          imtmax=nmatmax
          length=npoints
          call mmgetblk('nimts',isubname,ipnimts,npoints,1,icscode)
-         length=npoints*max(imtmax,nmregs)
+C     (the materials of each vertex: up to nmregs of them, or only its
+C     imt if there are no regions. Not one for each imt up to the
+C     largest: that took 9 GB for a million vertices and an imt of 999)
+         length=npoints*max(1,nmregs)
          call mmgetblk('imts1',isubname,ipimts1,length,1,icscode)
          nmatfal1=0
          nmatfal2=0
@@ -1162,7 +1165,7 @@ C
             call mmgetblk('nimts',isubname,ipnimts,nlstptl,1,ierr)
          endif
          call mmfindbk('imts1',isubname,ipimts1,lng,ierr)
-         len1=nlstptl*max(imtmax,nmregs)
+         len1=nlstptl*max(1,nmregs)
          if(ierr.eq.0) then
             if(lng.lt.len1)
      *         call mmnewlen('imts1',isubname,ipimts1,len1,ierr)
