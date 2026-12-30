@@ -1,8 +1,8 @@
 * TEST hextotet (lagrit_input_hextotet)
 *
-read gmv input_hex.gmv cmo_hex
-hextotet 24 cmo_tet cmo_hex
-dump gmv output_tet.gmv cmo_tet
+read gmv input_hex.gmv mo_hex
+hextotet 24 mo_tet mo_hex
+dump gmv output_tet.gmv mo_tet
 *begin compare here
 cmo/status
 cmo/printatt//-all-/minmax

@@ -334,9 +334,9 @@ refine the material 2 elements of a hex mesh , refine only in the Z vertical dir
 Use a loop to refine up to itetlev = 3 but not 4. This will select elements with itetlev < 3 to refine.
 
 ```
-* Refine to octree itetlev= 3 elements that are intersected by cmo_3
+* Refine to octree itetlev= 3 elements that are intersected by mo_3
 *
-define / CMO_OBJ / cmo_3
+define / CMO_OBJ / mo_3
 define / LEVEL / 3
 define / LOOP_MAX / 4
 *

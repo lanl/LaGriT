@@ -107,7 +107,7 @@ initial surface is in. You have been warned.
 ## EXAMPLES
 
 ```
-extrude/cmo_hex/cmo_quad/const/5.0/volume
+extrude/mo_hex/mo_quad/const/5.0/volume
 ```
 This would result in hexes being created out of the initial quad
 sheet. First, since **const** and **volume** are used, the quad
@@ -119,7 +119,7 @@ an orthogonal direction. (Or, more succinctly, a mesh of
 parallelopipeds of height 5.)
 
 ```
-extrude/cmo_prism/cmo_tri/ min/10/volume/ 1,2,-1
+extrude/mo_prism/mo_tri/ min/10/volume/ 1,2,-1
 ```
 This command would result in prisms being created out of the initial
 tri sheet. First, since **min** is used, the "bottom" of the
@@ -129,7 +129,7 @@ magnitude is not important, the vector is normalized to a unit
 vector), not in the direction of the average normal.
 
 ```
-extrude/cmo_bigbox/cmo_quad/const/5.0/bubble/
+extrude/mo_bigbox/mo_quad/const/5.0/bubble/
 ```
 This would result in a surface surrounding an amalgamation of
 parallelopipeds created from the initial quad sheet. First, since
@@ -141,7 +141,7 @@ that form the surface of a group of parallelopipeds extruded 5.0
 units in an orthogonal direction.
 
 ```
-extrude/cmo_arbshape/cmo_tri/ min/7.5/bubble/ 3,-2.5,-6
+extrude/mo_arbshape/mo_tri/ min/7.5/bubble/ 3,-2.5,-6
 ```
 This command would result in a mesh of tris that form a surface
 enclosing a volume of prisms being created out of the initial tri
@@ -153,10 +153,10 @@ vector), not in the direction of the average normal of the initial
 tri surface.
 
 ```
-extrude/cmo_prism/cmo_tris/interp/14/pset,get,bottom/pset,get,top
+extrude/mo_prism/mo_tris/interp/14/pset,get,bottom/pset,get,top
 ```
 This command would result in a mesh of prisms being created out of
-the two sets of tri sheets in cmo_tris as well as 14-1 layers of
+the two sets of tri sheets in mo_tris as well as 14-1 layers of
 additional tris that would be interpolated. First, since interp is
 used, the pset defined by bottom would end up connected to the pset
 defined by top. Second, there would be 14 layers of elements that

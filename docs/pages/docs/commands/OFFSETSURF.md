@@ -67,25 +67,25 @@ The following keywords are available:
 ## EXAMPLES
 
 ```
-offsetsurf/mo_out/cmo_in/d
+offsetsurf/mo_out/mo_in/d
 ```
 offset a triangulated surface a distance d using angle weighted normals
 
 
 ```
-offsetsurf/cmo_out / cmo_in / d / keep_area 
+offsetsurf/mo_out / mo_in / d / keep_area 
 ```
 offset using area weighted normals
 
 
 ```
-offsetsurf/mo_out/cmo_in/d/[xy,xz,yx,yz,zx,zy]
+offsetsurf/mo_out/mo_in/d/[xy,xz,yx,yz,zx,zy]
 ```
 offset a line cmo a distance d in a direction parallel to the specified plane
 
 
 ```
-offsetsurf/mo_out/cmo_in/d/x y z
+offsetsurf/mo_out/mo_in/d/x y z
 ```
 offset a line cmo a distance d in the direction specified by the vector (x,y,z)
 

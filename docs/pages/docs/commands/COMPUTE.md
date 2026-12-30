@@ -531,12 +531,12 @@ its tests at once. The `linear_transform` test needs no script: run `input.lgi`.
                                                                         
   
 ```  
- cmo / create / cmo_src                                            
+ cmo / create / mo_src                                            
  createpts/rtz/1,91,1/3.,0.,0./3.,270.,0./1,1,1/                   
- cmo / create / cmo_snk                                            
+ cmo / create / mo_snk                                            
  createpts / xyz / 30 30 1 / -5. -5. -5. / 5. 5. 5. / 1 1 1        
 
- compute / distance_field / cmo_snk / cmo_src / dfield             
+ compute / distance_field / mo_snk / mo_src / dfield             
 
  finish           
 ```
