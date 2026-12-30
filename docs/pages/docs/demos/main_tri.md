@@ -5,6 +5,6 @@ The objective is to test the **triangulate** command.
 [Example 1](description_tri.md)
    
 
-<img height="300" width="300" src="https://lanl.github.io/LaGriT/assets/images/triang2_tn.gif">
+<img width="980" src="output/demo_triangulate.svg" alt="Two polygons and their triangles">
 
  

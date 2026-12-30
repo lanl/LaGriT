@@ -18,4 +18,4 @@ title: "Example 2: createpts in a cylindrical geometry"
 
  Output Image
 
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/image2tn.gif"> 
+<img width="480" src="output/demo_createpts2.svg" alt="rtz"> 

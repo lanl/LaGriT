@@ -13,14 +13,13 @@ Input
 
  [lagrit_input_pset](input/lagrit_input_pset.txt)
 
-Images of GMV input and output
 
-[Output log file](../output_pset)
+[Output log file](output/output_pset.txt)
 
 
 Input geometry 
 
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/pset2_tn.gif"> 
+<img width="980" src="output/demo_pset.svg" alt="Two materials, and the vertices of a pset"> 
 
 
 

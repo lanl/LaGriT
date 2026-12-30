@@ -832,6 +832,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-29 | | dump / stl follows the rules of the format; ERRORs for what STL can not hold, WARNINGs for surfaces that are not closed; dump / file.stl; new suite test_stl |
 | 2026-12-02 | | test_connect_timing (BIG=1): 3D connect / exact, with and without desliver, on random points and on a jittered lattice; the cost of exact and desliver, the slivers flipped and left |
 | 2026-12-02 | | connect / exact / desliver [, tol] (default 1e-10; desliver, 0 off): near-tie slivers removed by 3-2 and 4-4 flips, Delaunay within tol; suite test_connect_desliver; test_connect_exact with and without |
+| 2026-12-29 | | docs: new figures for all demos in place of the GMV pictures; their input files run again and need no files that are not there; Contact goes to the GitHub site |
 | 2026-12-27 | | GitHub checks: macOS runs after a merge and by hand, not on pull requests (GitHub is short of Macs) |
 | 2026-12-01 | | define: an integer value also read where a real is expected (was 0: a user's box limits), a whole real where an integer is; test_input_lines il14 |
 | 2026-11-24 | #352 | dump / control_volume / paraview, 2D: a polygon's material is its vertex's imt1; new cell field itetclr |

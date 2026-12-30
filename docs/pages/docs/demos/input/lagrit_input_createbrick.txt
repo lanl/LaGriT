@@ -11,6 +11,9 @@ cmo/create/cmo/ / / hex
 * Define the exterior and a plane
 surface/cube/reflect/box/0.0,0.0,0.0/1.0,1.0,1.0/
 surface/cutplane/intrface/plane/0.,0.,.1/1.,0.,.5/1.,1.,.8
+* Define the geometric regions
+region/top/le cube and gt cutplane/
+region/bot/le cube and le cutplane
 * Define the material regions
 mregion/mattop/le cube and gt cutplane/
 mregion/matbot/le cube and lt cutplane

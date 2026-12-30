@@ -18,8 +18,6 @@ title: 'Example 7: creatpts in a logically rectangular geometry'
  [lagrit_input_createbrick2](input/lagrit_input_createbrick2.txt)
 
 
- Images of GMV output
+<img width="480" src="output/demo_createpts7.svg" alt="brickB"> 
 
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/image7tn.gif"> 
-
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/image7btn.gif"> 
+ 

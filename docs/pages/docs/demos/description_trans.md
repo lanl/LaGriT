@@ -12,12 +12,4 @@ Example 1: test using trans to modify two point distributions.
 
  [lagrit_input_trans](input/lagrit_input_trans.txt)
 
-Images of GMV input and output
-
-Initial point distribution
-
-<img width="300" src="https://lanl.github.io/LaGriT/assets/images/trans1_tn.gif"> 
-
-translation along z-axis
-
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/trans2_tn.gif"> 
+<img width="980" src="output/demo_trans.svg" alt="Two meshes before and after trans">

@@ -6,6 +6,6 @@ Delaunay criterion and has improved element shapes.
 
 [Example](description_2drecon.md)
 
-<img height="300" width="300" src="https://lanl.github.io/LaGriT/assets/images/image1_tn.gif">
+<img width="980" src="output/demo_2d_recon.svg" alt="A skewed mesh before and after recon">
 
 

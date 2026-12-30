@@ -120,7 +120,6 @@ finish
 
   [lagrit_input_dump](input/lagrit_input_dump.txt)
 
-Images of GMV input (the output consists of several file formats
- including binary)
+The mesh, [input_unit_tet.inp](input/input_unit_tet.inp):
 
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/output_tn.gif">
+<img width="700" src="output/demo_dump.svg" alt="A cube of five tets">

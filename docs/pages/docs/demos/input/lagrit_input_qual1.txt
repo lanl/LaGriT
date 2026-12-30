@@ -1,7 +1,10 @@
-*TEST quality (lagrit_input_qual1)
-read / gmv / input_tet1.gmv / cmo
-*begin compare here
-cmo/status
-cmo/printatt//-all-/minmax
+# TEST quality (lagrit_input_qual1)
+# 2 x 2 x 2 hexes, each cut into 5 tets
+cmo / create / mo_hex / / / hex
+createpts / brick / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / mo_hex / imt / 1 0 0 / 1
+hextotet / 5 / mo_tet / mo_hex
+cmo / select / mo_tet
+dump / output_qual1.inp / mo_tet
 quality
 finish

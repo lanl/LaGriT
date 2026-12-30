@@ -18,8 +18,6 @@ title:  "Example 4: creatpts in a rectangular geometry that includes a material 
 
   [lagrit_input_createbrick](input/lagrit_input_createbrick.txt)
 
- Images of GMV output
+<img width="980" src="output/demo_createpts4.svg" alt="brick">
 
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/image4tn.gif">
 
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/image4btn.gif">

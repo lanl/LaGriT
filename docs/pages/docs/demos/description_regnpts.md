@@ -13,14 +13,4 @@ Input
 
  [lagrit_input_regnpts](input/lagrit_input_regnpts.txt)
 
-Images of GMV input and output
-
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/regnpts1_tn.gif">
-
-Outer region and inner region edges and nodes
-
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/regnpts3_tn.gif">
-
-Inner region surface and outer region nodes
-
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/regnpts2_tn.gif">
+<img width="980" src="output/demo_regnpts.svg" alt="Points of regnpts, and the tets">

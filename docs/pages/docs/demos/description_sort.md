@@ -13,6 +13,14 @@ Output Results:
 
 Initial point distribution
 
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/sort_tn.gif"> 
+<img width="480" src="output/demo_sort.svg" alt="Five vertices">
 
-The key **input** commands are shown in **red**, and the key **output** is shown in **purple**.
+| vertex | x, y | `bins`: i_index, j_index | `index`: i_index, j_index | `rank`: i_index, j_index |
+| :---: | :---: | :---: | :---: | :---: |
+| 1 | 0, 0 | 1, 1 | 4, 1 | 2, 1 |
+| 2 | 1, 0 | 2, 1 | 1, 3 | 3, 3 |
+| 3 | 2, 0 | 3, 1 | 2, 2 | 5, 2 |
+| 4 | 0, 1 | 1, 2 | 5, 5 | 1, 5 |
+| 5 | 1, 1 | 2, 2 | 3, 4 | 4, 4 |
+
+`bins`: the number of the column (i) and of the row (j). `index`: the first number is the vertex that comes first in the order of x (i) or y (j). `rank`: the place of the vertex in that order.

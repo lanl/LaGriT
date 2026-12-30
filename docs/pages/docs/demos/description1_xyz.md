@@ -13,6 +13,5 @@
 
   [lagrit_input_createxyz](input/lagrit_input_createxyz.txt)
 
- Images of GMV output:
  
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/image1_tn.gif">
+<img width="480" src="output/demo_createpts1.svg" alt="xyz">

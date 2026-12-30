@@ -16,6 +16,4 @@ title: "Example 3: creatpts in a spherical geometry"
 
   [lagrit_input_creatertp](input/lagrit_input_creatertp.txt)
 
- Image of GMV output
-
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/image3tn.gif">
+<img width="480" src="output/demo_createpts3.svg" alt="rtp">
