@@ -541,6 +541,8 @@ def main(work, logs):
             ck('LaGriT finished', 'yes',
                'LaGriT successfully completed' in text and
                'Program received signal' not in text)
+            n = sum(l != l.rstrip(' ') for l in text.split('\n'))
+            ck('lines that end with blanks', n, n == 0)
             if key != 'cv19':
                 ck('ERROR lines', text.count('ERROR'), 'ERROR' not in text)
             j = Judge(name, work, text, ck)

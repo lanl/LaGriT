@@ -57,6 +57,10 @@ C
 C ######################################################################
 C
 C
+C
+C     A line ends at its last character: no blanks up to column 80
+C     (Dec 2026). Lines longer than 80 are still cut into lines of 80.
+C
       implicit none
 C
 C#######################################################################
@@ -89,7 +93,7 @@ C
       if(imessage.eq.' ') then
 C
          write(logname,9000)
- 9000    format(' ')
+ 9000    format()
  
       else
 C
@@ -117,8 +121,8 @@ C*****   lenmes=min(istop,lenmes)
 C
          if(length.le.1) then
 C
-            write(logname,9010) imessage
- 9010       format(a80)
+            write(logname,9010) imessage(1:lenmes)
+ 9010       format(a)
 C
          else
 C
@@ -126,6 +130,7 @@ C
                is=80*(i-1)+1
                ie=80*i
                if(lenmes.lt.ie) ie=lenmes
+               ie=max(is,is-1+len_trim(imessage(is:ie)))
                write(logname,9010) imessage(is:ie)
             enddo
 C

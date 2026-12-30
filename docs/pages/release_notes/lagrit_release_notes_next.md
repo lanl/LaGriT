@@ -830,6 +830,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-11-26 | | icharlnf, icharln: no read past the end of a word that fills its length (valgrind) |
 | 2026-11-24 | | exclude: refused when the excluded materials do not surround the model (exclude_force); pieces of the faces shared with them, each closed |
 | 2026-12-29 | #420 | createpts / conforming_voronoi, a new command: vertices whose Voronoi cells follow the surfaces of a model, 3D and 2D; suite test_conforming_voronoi |
+| 2026-12-30 | | screen and log files: a line ends at its last character, no more blanks up to column 80 |
 | 2026-12-30 | | createpts / conforming_voronoi: the largest size is `h_ceiling` (as in hfield / create), no longer `h`: a deck with `define / h / 400.` broke every later `h, ...` |
 | 2026-12-30 | | connect: memory for the materials of the vertices no longer grows with the largest imt. A million vertices with ghosts of imt 999 took 9 GB for it |
 | 2026-12-30 | | condition / thin_units: the wall of a cut was folded where several units end close together. Suite case co23 |
