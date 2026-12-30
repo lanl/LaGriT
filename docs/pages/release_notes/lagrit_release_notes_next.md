@@ -437,6 +437,10 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   pset). mesh3 is always the current mesh object afterwards. Input that can
   not be used now gives an ERROR, before anything is made or changed.
 
+  `excavate` takes a 2D mesh1 (triangles or quads) as before, for example to
+  make room for lines in a flat mesh, as dfnWorks does for each fracture;
+  only `connect` needs a 3D mesh1. test_addmesh, deck am14.
+
   The manual page [ADDMESH](../docs/commands/ADDMESH.md) has the rules for
   names, sets and attributes, `reflect`, and figures. The demo
   [addmesh / amr](../docs/demos/description2_amr.md) is new, with an input
@@ -923,3 +927,4 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-27 | | docs: COMPUTE, where the examples are in the test suite, links to definitions of the medial axis and the PLC |
 | 2026-12-29 | | cmo / addatt / circumradius: the radius of the circle or sphere through the vertices of each triangle or tet; new suite test_circumradius |
 | 2026-12-30 | | cmo / addatt keywords: an existing attribute of the wrong kind is refused; voronoi_varea does not add up; synth_normal_area, synth_normal_angle and avgnodes, sumnodes, minnodes, maxnodes fill their attributes; test_attributes at11 to at13 |
+| 2026-12-30 | | addmesh / excavate: a 2D mesh1 is accepted again (dfnWorks meshes every fracture with it; refused since #423); test_addmesh am14 |

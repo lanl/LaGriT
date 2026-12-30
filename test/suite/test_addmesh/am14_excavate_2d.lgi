@@ -1,0 +1,48 @@
+######################################################################
+#  am14_excavate_2d.lgi
+#
+#  excavate with a flat mesh1 of triangles (t) or quads (q), the way
+#  dfnWorks puts the lines of intersection (l) into the mesh of a
+#  fracture: the lines are extruded to a strip of triangles (s) that
+#  stands across the plane, the vertices of mesh1 inside the
+#  circumspheres of the strip are removed, the vertices of the lines
+#  are added, and connect makes triangles (f). Every piece of the lines
+#  must be an edge of f. A check that mesh1 is 3D broke this for some
+#  days in December 2026, and with it every mesh of dfnWorks.
+######################################################################
+read / avs / lines.inp / l
+extrude / k / l / const / 0.2 / volume / 0. 0. 1.
+trans / 1 0 0 / 0. 0. 0. / 0. 0. -0.1
+hextotet / 2 / s / k
+cmo / delete / k
+dump / avs / am14_s.inp / s
+dump / avs / am14_l.inp / l
+cmo / create / q / / / quad
+quadxy / 21 21 / -1. -1. 0. / 1. -1. 0. / 1. 1. 0. / -1. 1. 0.
+createpts / brick / xyz / 21 21 1 / 1,0,0 / connect
+cmo / setatt / q / imt / 1 0 0 / 1
+cmo / setatt / q / itetclr / 1 0 0 / 1
+resetpts / itp
+dump / avs / am14_q_a.inp / q
+addmesh / excavate / c / q / s
+dump / avs / am14_q_c.inp / c
+cmo / delete / c
+hextotet / 2 / t / q
+cmo / select / t
+resetpts / itp
+dump / avs / am14_t_a.inp / t
+addmesh / excavate / c / t / s
+dump / avs / am14_t_c.inp / c
+cmo / create / f / / / triplane
+copypts / f / c
+copypts / f / l
+cmo / select / f
+cmo / setatt / f / imt / 1 0 0 / 1
+cmo / setatt / f / itp / 1 0 0 / 0
+filter / 1 0 0
+rmpoint / compress
+connect
+cmo / setatt / f / itetclr / 1 0 0 / 1
+resetpts / itp
+dump / avs / am14_f.inp / f
+finish

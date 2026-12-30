@@ -497,7 +497,7 @@ def am11(r):
 def am12(r):
     r.unchanged(("a", "a2"), ("b", "b2"), ("h", "h2"), ("s", "s2"))
     for t, n in (("Invalid ADDMESH Operation: foo", 1), ("ADDMESH: merge needs three names", 1), ("ADDMESH: add needs two meshes", 1), ("ADDMESH: delete needs two meshes", 1), ("ADDMESH: intersect needs two meshes", 1),
-                 ("ADDMESH: amr needs meshes of cells", 1), ("ADDMESH: pyramid needs mesh1 of tets, mesh2 of hexes", 2), ("ADDMESH: excavate needs a 3D mesh1, triangles mesh2", 2), ("ADDMESH: excavate: unknown word foo", 1),
+                 ("ADDMESH: amr needs meshes of cells", 1), ("ADDMESH: pyramid needs mesh1 of tets, mesh2 of hexes", 2), ("ADDMESH: excavate needs a 2D or 3D mesh1, triangles mesh2", 1), ("ADDMESH: excavate / connect needs a 3D mesh1", 1), ("ADDMESH: excavate: unknown word foo", 1),
                  ("ADDMESH: match needs 6 vertex numbers or 18 coordinates", 4), ("ADDMESH: match: there is no vertex number         999", 1), ("ADDMESH: match: there is no vertex number           0", 1),
                  ("ADDMESH: match: the three points must not be on a line", 1), ("ADDMESH: reflect needs a mesh of tets, not h", 1), ("ADDMESH: reflect needs a mesh of tets, not nothere", 1),
                  ("ADDMESH: reflect: direction must be x, y, z", 1), ("ADDMESH: reflect: word 7 is bleed or nobleed", 1)):
@@ -532,7 +532,34 @@ def am13(r):
         r.pics.append(picture(what + ": removed, and mesh2", A))
 
 
-CHECK = {f.__name__: f for f in (am01, am02, am03, am04, am05, am06, am07, am08, am09, am10, am11, am12, am13)}
+def am14(r):
+    S, L, F = r.mesh("s"), r.mesh("l"), r.mesh("f")
+    r.test("mesh2 stands on the lines", len(S.C) == 2 * len(L.C), "%d triangles on %d pieces of line" % (len(S.C), len(L.C)))
+    Q = [circum(S.places(i)) for i in range(len(S.C))]
+    for k, name in (("t", "triangles"), ("q", "quads")):
+        A, N = r.mesh(k + "_a"), r.mesh(k + "_c")
+        inside = {i for i, p in enumerate(A.V) if any(math.dist(p, c) <= R * (1 + 1e-9) for c, R in Q)}
+        keep = [i for i, (_, c) in enumerate(A.C) if not inside & set(c)]
+        vert = sorted({v for i in keep for v in A.C[i][1]})
+        new = {v: i for i, v in enumerate(vert)}
+        r.test("%s: vertices" % name, bool(inside) and N.V == [A.V[v] for v in vert], "%d, should be %d; %d inside a sphere" % (len(N.V), len(vert), len(inside)))
+        r.test("%s: cells" % name, N.C == [(A.C[i][0], [new[v] for v in A.C[i][1]]) for i in keep], "%d, should be %d" % (len(N.C), len(keep)))
+        r.pics.append(picture("%s, room for the lines" % name, N))
+    E = {frozenset((c[i], c[(i + 1) % 3])) for _, c in F.C for i in range(3)}
+    at = {tuple(round(x, 9) for x in p): i for i, p in enumerate(F.V)}
+    P = [[at.get(tuple(round(x, 9) for x in p)) for p in L.places(i)] for i in range(len(L.C))]
+    m = sum(None not in p and frozenset(p) in E for p in P)
+    r.test("after connect: every piece of line is an edge", m == len(P), "%d of %d" % (m, len(P)))
+    r.test("after connect: triangles that fill the square", {c for c, _ in F.C} == {"tri"} and abs(sum(area(F.places(i)) for i in range(len(F.C))) - 4) < 1e-9, "%d triangles" % len(F.C))
+    r.pics.append(picture("the fracture with its lines", F))
+
+
+def area(p):
+    u, v = [[b - a for a, b in zip(p[0], q)] for q in p[1:]]
+    return math.sqrt(sum((u[i - 2] * v[i - 1] - u[i - 1] * v[i - 2]) ** 2 for i in range(3))) / 2
+
+
+CHECK = {f.__name__: f for f in (am01, am02, am03, am04, am05, am06, am07, am08, am09, am10, am11, am12, am13, am14)}
 
 
 def main(work, logdir):

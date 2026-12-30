@@ -104,7 +104,7 @@ test_improve_tets:run_improve_tests.sh:15:quality,3d
 test_avs_io:run_avs_io_tests.sh:5:io
 test_transform:run_transform_tests.sh:2:errors,2d,3d
 test_sets:run_sets_tests.sh:1:errors,3d
-test_addmesh:run_addmesh_tests.sh:6:errors,3d
+test_addmesh:run_addmesh_tests.sh:6:errors,2d,3d
 test_stack:run_stack_tests.sh:6:errors,3d
 test_lagrit_file:run_lagrit_file_tests.sh:4:errors,3d
 test_stl:run_stl_tests.sh:1:errors,2d
