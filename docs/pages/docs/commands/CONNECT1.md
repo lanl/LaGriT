@@ -56,6 +56,15 @@ For 2D and connecting points on a planar surface, the mesh must have **ndimensi
 cmo/create/ cmotri / / / triplane
 ```
 
+**connect** writes the tetrahedra or triangles in the current mesh object, so this must be a mesh object for them: **tet** (the default of **cmo / create**) for 3D, **triplane** for 2D. A mesh object that already has tetrahedra or triangles may be connected again: they are replaced. In a mesh object for other cells (**hex**, **pri**, **pyr**, **hyb**, **quad**), with or without cells in it, **connect** gives an ERROR and changes nothing *(new after V3.4.0; before, it wrote a wrong mesh there)*. To connect the vertices of such a mesh, copy them to a mesh object for tetrahedra first:
+```
+cmo / create / mo_tet / / / tet
+copypts / mo_tet / mo_hex
+cmo / select / mo_tet
+connect
+resetpts / itp
+```
+
 
 
 The connect command does not filter out coincident vertices (sqrt[(xi-xj)<sup>2</sup> + (yi-yj)<sup>2</sup> + (zi-zj)<sup>2</sup>] < epsilon). Use the following commands before connect to remove duplicate points.
@@ -86,6 +95,14 @@ The connect command may refuse to add nodes that will result in near
   epsilons. To ensure that these epsilons are based on the geometry,
   issue a **setsize** command before **setpts**. Expert users may adjust the epsilons with the **cmo/setatt** command. 
 
+
+While a large mesh is made, connect writes how far it is: a line at each 5%, but 3 seconds or more apart, so at most 20 lines, and none for a small mesh *(new after V3.4.0)*:
+```
+ connect:  50% done    1500000 vertices   10123913 tets
+ connect:  65% done    1950000 vertices   13162878 tets
+ connect:  80% done    2400000 vertices   16205233 tets, 1 for later
+```
+The percentage counts the vertices. *for later* are vertices that could not be connected yet; they are tried again when the others are done, some of them many times (lines `tried again`, with twice as long between two lines each time). When connect adds vertices between materials (it says so), it counts these from 0% again.
 
 The connect command will report if it is successful, check to see if there are any problems. For instance, connect may finish but may not be able to include all points due to a non-convex boundary or a poor point distribution. For instance:
 ```

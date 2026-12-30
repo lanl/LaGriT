@@ -1006,8 +1006,16 @@ C
            endif
 
 
+C          Is this a mesh object for tets (3D) or triangles (2D)?
+           ierrw=0
+           if(nsdtopo.eq.nsdgeom.and.(nsdtopo.eq.2.or.nsdtopo.eq.3))
+     *        call connect_type_ok(cmo,nsdtopo,ierrw)
+           if(ierrw.ne.0) then
+C             (it said why; nothing is changed)
+              ierr2=ierrw
+
 C          CMO 2D in 2 dimensions
-           if(nsdtopo.eq.2.and.nsdgeom.eq.2) then
+           elseif(nsdtopo.eq.2.and.nsdgeom.eq.2) then
              call connect2d_lg(imsgout,xmsgout,cmsgout,msgtype,nwds,
      *                              ierr2)
              if (ierr2 .ne.0) then

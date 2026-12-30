@@ -88,7 +88,6 @@ connect/noadd
            0.50000D+00   -0.75000D+00    0.42500D+01                            
            0.30000D+01   -0.75000D+00   -0.75000D+00                            
            0.50000D+00    0.42500D+01    0.50000D+00                            
- ntets=     29572     node index=     5000     nlstfail=       0 %done=  61.58  
  
  The mesh is now complete!                                                      
 LaGriT FINISH: connect                   

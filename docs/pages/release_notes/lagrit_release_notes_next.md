@@ -928,3 +928,4 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-29 | | cmo / addatt / circumradius: the radius of the circle or sphere through the vertices of each triangle or tet; new suite test_circumradius |
 | 2026-12-30 | | cmo / addatt keywords: an existing attribute of the wrong kind is refused; voronoi_varea does not add up; synth_normal_area, synth_normal_angle and avgnodes, sumnodes, minnodes, maxnodes fill their attributes; test_attributes at11 to at13 |
 | 2026-12-30 | | addmesh / excavate: a 2D mesh1 is accepted again (dfnWorks meshes every fracture with it; refused since #423); test_addmesh am14 |
+| 2026-12-30 | | connect: at most 20 progress lines, 3 s or more apart (3,000,000 vertices: 8 lines, 600 before); an ERROR in a mesh object for hexes, prisms, pyramids, quads or hybrid cells, where it wrote a wrong mesh or crashed; test_connect_options oe01 to og01 |
