@@ -3,7 +3,7 @@
 ! follow the surfaces of a model. The LaGriT command
 !
 !   createpts / conforming_voronoi / mo_seeds / mo_plc /
-!             hfield, NAME | h, size
+!             hfield, NAME | h_ceiling, size
 !             [/ imt_id_ghost, N] [/ seed, N] [/ sharp_angle, degrees]
 !
 ! In 2D the same, one dimension down: see mo_plc.
@@ -20,7 +20,7 @@
 !            (the material on the right, from the line's first vertex to
 !            its second) and itetclr1 (on the left), as extract /
 !            surfmesh makes them from triangles
-! h, hfield  the largest size of a cell: one number, or a field made by
+! h_ceiling, hfield  the largest size of a cell: one number, or a field made by
 !            hfield. Near surfaces that are close to each other the cells
 !            are smaller
 ! imt_id_ghost   default: the largest material + 1
@@ -31,7 +31,7 @@
 !
 ! How. The surfaces are covered with balls: one on every corner, then on
 ! the feature lines, then on the patches between them. A ball is not
-! larger than h, nor than 0.48 x the distance to the nearest other
+! larger than that, nor than 0.48 x the distance to the nearest other
 ! surface, line or corner. Where three balls meet, their spheres cross at
 ! two points, one on each side of the surface: a pair of seeds, and the
 ! face between their cells is on the surface. Where another ball covers
@@ -1170,7 +1170,7 @@ contains
    subroutine usage()
       call to_writloga('  createpts / conforming_voronoi / mo_seeds / '// &
                        'mo_plc /')
-      call to_writloga('            hfield, name  or  h, size')
+      call to_writloga('            hfield, name  or  h_ceiling, size')
       call to_writloga('            [/ imt_id_ghost, n] [/ seed, n] '// &
                        '[/ sharp_angle, degrees]')
    end subroutine usage
@@ -1217,10 +1217,10 @@ contains
             whole = msgtype(k + 1) == 1
          end if
          select case (key)
-         case ('h')
+         case ('h_ceiling')
             h = v
             if (h <= 0.0d0) then
-               call fail('h needs a size, over 0')
+               call fail('h_ceiling needs a size, over 0')
                return
             end if
          case ('hfield')
@@ -1249,6 +1249,9 @@ contains
                call fail('sharp_angle needs degrees, over 0 and up to 50')
                return
             end if
+         case ('h')
+            call fail('the largest size is h_ceiling, size (not h)')
+            return
          case default
             call fail('not an option: '//trim(key))
             return
@@ -1256,7 +1259,7 @@ contains
          k = k + 2
       end do
       if ((h > 0.0d0) .eqv. (field /= ' ')) then
-         call fail('give hfield, name or h, size (one of them):')
+         call fail('give hfield, name or h_ceiling, size (one of them):')
          call usage()
          return
       end if

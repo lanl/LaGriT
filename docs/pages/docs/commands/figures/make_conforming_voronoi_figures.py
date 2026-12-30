@@ -72,7 +72,7 @@ def why(lagrit):
     a, b = 25 - M.DIP, M.DIP / 50
     grid, moved = M.plain()['grid'], M.plain()['moved']
     V.write_avs('dip.inp', *M.MODELS['dip']())
-    run(lagrit, M.mesh('dip', 'h, 5.', 3))
+    run(lagrit, M.mesh('dip', 'h_ceiling, 5.', 3))
     X, m = V.read_seeds('dip_s.inp')
     s = Svg(760, 1190)
     f = 7.2
