@@ -19,14 +19,32 @@ module cv_dual_report
                                sliver_ratio
    implicit none
    private
-   public :: report_run, report_delaunay, report_policy
+   public :: report_run, report_delaunay, report_policy, report_model, &
+             model_t
+
+   ! What the last block of a run says (report_model): the mesh without
+   ! the ghosts, if there are any. -1: not known, no line.
+   type :: model_t
+      integer(ik) :: nghost = 0, nkept = 0
+      real(rk) :: volume = 0.0_rk
+      integer(ik) :: nzero = 0, nlost = 0
+      integer(ik) :: nnegv = 0, nnegv_out = 0, nneg = 0, nneg_out = 0
+      integer(ik) :: nviol = -1, nfatal = 0
+      integer(ik) :: npiece = -1, nopen = 0
+      logical :: asked = .false., zero_keep = .false., files = .true.
+      character(len=80) :: asked_for = ' '
+   end type model_t
 
 contains
 
    subroutine report_run(ndim, nnodes, nelements, xic, yic, zic, &
                          iedge_off, jedge, area, vol, stats, zero, &
-                         zero_keep, zero_tol)
+                         zero_keep, zero_tol, nghost, ghosts)
       integer, intent(in) :: ndim
+      ! how many vertices exclude leaves out, and their materials: then
+      ! the header says that the numbers are not the model's
+      integer(ik), intent(in) :: nghost
+      character(len=*), intent(in) :: ghosts
       integer(ik), intent(in) :: nnodes, nelements
       real(rk), intent(in) :: xic(nnodes), yic(nnodes), zic(nnodes)
       integer(ik), intent(in) :: iedge_off(nnodes + 1), jedge(*)
@@ -45,8 +63,18 @@ contains
       if (ndim == 2) vname = 'area'
 
       call log_line(' ')
+      if (nghost > 0) then
+         call log_line(repeat('=', 70))
+         call log_line(' WHOLE MESH, WITH GHOSTS'//repeat(' ', 30)// &
+                       'FOR INFORMATION')
+         call log_line(' Negative volumes and negative A(ij) are OK '// &
+                       'at this step.')
+         call log_line(repeat('=', 70))
+      end if
       call log_line('cv_dual summary')
       write (s, '(a,i14)') '  vertices           ', nnodes
+      if (nghost > 0) write (s(36:), '(a,i0,a)') '   (', nghost, &
+         ' of them ghosts, imt '//trim(ghosts)//')'
       call log_line(s)
       if (ndim == 2) then
          write (s, '(a,i14)') '  triangles          ', nelements
@@ -127,6 +155,133 @@ contains
       end if
       call log_line(' ')
    end subroutine report_run
+
+   ! The last block of a run: the numbers that matter, each with a
+   ! verdict, and one line for all of them.
+   subroutine report_model(ndim, t)
+      integer, intent(in) :: ndim
+      type(model_t), intent(in) :: t
+      character(len=80) :: s
+      character(len=12) :: verdict
+      character(len=160) :: look
+      integer :: nchecks, nbad
+      nchecks = 0
+      nbad = 0
+      look = ' '
+      call log_line(' ')
+      call log_line(repeat('=', 70))
+      if (t%nghost > 0) then
+         call log_line(' COMPUTATIONAL MESH, WITHOUT GHOSTS'// &
+                       repeat(' ', 14)//'THIS IS WHAT MATTERS')
+      else
+         call log_line(' COMPUTATIONAL MESH'//repeat(' ', 30)// &
+                       'THIS IS WHAT MATTERS')
+      end if
+      if (.not. t%files) then
+         call log_line(' (This command writes no files of it.)')
+      else if (t%nghost > 0) then
+         call log_line(' Only this is written to the files.')
+      end if
+      call log_line(repeat('=', 70))
+      write (s, '(a,t25,i14)') '  vertices', t%nkept
+      call log_line(s)
+      if (ndim == 2) then
+         write (s, '(a,t25,1pe14.6)') '  area', t%volume
+      else
+         write (s, '(a,t25,1pe14.6)') '  volume', t%volume
+      end if
+      call log_line(s)
+      if (t%zero_keep) then
+         write (s, '(a,t37,i11,t62,a)') &
+            '  zero-area Voronoi faces, kept', t%nzero, '(normal)'
+      else
+         write (s, '(a,t37,i11,t62,a)') &
+            '  zero-area Voronoi faces removed', t%nzero, '(normal)'
+      end if
+      call log_line(s)
+      if (t%nghost > 0) then
+         write (s, '(a,t37,a,i11,t62,a)') '  connections to ghosts', &
+            'excluded', t%nlost, '(normal)'
+         call log_line(s)
+      end if
+      if (t%asked .and. t%nghost == 0) then
+         call check(.false., 'exclude')
+         write (s, '(a,t62,a)') '  exclude, '//trim(t%asked_for)// &
+            ': no vertex has this imt', verdict
+         call log_line(s)
+      end if
+      call check(t%nnegv == 0, 'negative volumes')
+      call counts('  negative volumes', t%nnegv, t%nnegv_out)
+      call check(t%nneg == 0, 'negative A(ij)')
+      call counts('  negative A(ij)', t%nneg, t%nneg_out)
+      if (t%nviol >= 0) then
+         call check(t%nfatal == 0, 'Delaunay violations')
+         if (t%nfatal > 0) then
+            write (s, '(a,t37,i11,t62,a)') '  Delaunay violations', &
+               t%nfatal, verdict
+         else if (t%nviol > 0) then
+            write (s, '(a,t37,i11,a,t62,a)') '  Delaunay violations', &
+               t%nviol, ' tiny', verdict
+         else
+            write (s, '(a,t37,i11,t62,a)') '  Delaunay violations', &
+               t%nviol, verdict
+         end if
+         call log_line(s)
+      end if
+      if (t%npiece >= 0) then
+         call check(t%nopen == 0, 'boundary of the model')
+         if (t%nopen == 0) then
+            write (s, '(a,t37,i11,a,t62,a)') '  boundary of the model', &
+               t%npiece, ' closed', verdict
+         else
+            write (s, '(a,t37,i11,a,t62,a)') '  boundary of the model', &
+               t%nopen, ' NOT closed', verdict
+         end if
+         call log_line(s)
+      end if
+      call log_line(' ')
+      if (nbad == 0) then
+         write (s, '(a,i0,a)') '  RESULT: GOOD, all ', nchecks, &
+            ' checks passed'
+         call log_line(s)
+      else
+         write (s, '(a,i0,a,i0,a)') '  RESULT: ', nbad, ' of ', &
+            nchecks, ' checks to look at:'
+         call log_line(s)
+         call log_line('    '//trim(look))
+      end if
+      call log_line(repeat('=', 70))
+
+   contains
+
+      subroutine check(good, what)
+         logical, intent(in) :: good
+         character(len=*), intent(in) :: what
+         nchecks = nchecks + 1
+         verdict = 'OK'
+         if (good) return
+         verdict = 'LOOK AT THIS'
+         nbad = nbad + 1
+         if (nbad == 1) then
+            look = what
+         else
+            look = trim(look)//', '//what
+         end if
+      end subroutine check
+
+      ! a line: how many are in the files, how many are left out
+      subroutine counts(what, n, nout)
+         character(len=*), intent(in) :: what
+         integer(ik), intent(in) :: n, nout
+         if (t%nghost > 0) then
+            write (s, '(a,t24,a,i7,a,i8,t62,a)') what, 'written', n, &
+               ', excluded', nout, verdict
+         else
+            write (s, '(a,t37,i11,t62,a)') what, n, verdict
+         end if
+         call log_line(s)
+      end subroutine counts
+   end subroutine report_model
 
    ! The control-volume policy (cv other than voronoi): negative
    ! coefficients at each step (cv_dual_hybrid's is_negative: below

@@ -1198,6 +1198,11 @@ C
  9311    format(' connect:   removed by flips 3-2',i10,', 4-4',i10,
      *          ', left',i10)
          call writloga('default',0,logmess,0,ierr)
+         if (nsl0.gt.0) then
+            write(logmess,'(a)') ' connect:   (normal: flat tets'//
+     *         ' of points on one sphere; Voronoi cells do not change)'
+            call writloga('default',0,logmess,0,ierr)
+         endif
          call cmo_get_info('nelements',cmo,ntets,leni,icmotype,ier)
       elseif (iexdl.eq.0 .and. idlgiven.ne.0) then
          write(logmess,'(a)')

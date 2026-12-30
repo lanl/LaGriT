@@ -37,7 +37,7 @@ module cv_dual_run
    use cv_dual_hybrid, only: hybrid_t, stage_a, stage_b, &
                              boundary_edges, is_negative
    use cv_dual_report, only: report_run, report_delaunay, &
-                             report_policy
+                             report_policy, report_model, model_t
    use cv_dual_jtet, only: build_jtet, jtet_stats_t, default_mbndry
    use cv_dual_validity, only: check_validity, validity_t
    use cv_dual_delaunay, only: check_delaunay, delaunay_t
@@ -198,6 +198,7 @@ contains
       character(len=1024) :: arg
       ! exclude: the kept vertices' arrays (exclude_reduce)
       integer(ik) :: nx
+      type(model_t) :: model
       real(rk), allocatable :: xx(:), yx(:), zx(:), volx(:), areax(:)
       integer(ik), allocatable :: imtx(:), offx(:), jx(:)
       logical, allocatable :: skipx(:)
@@ -303,9 +304,11 @@ contains
       call timer_stop()
 
       call timer_start('summary')
+      call model_fill()
       call report_run(ndim, m%nnodes, m%nelements, m%xic, m%yic, &
                       m%zic, iedge_off, jedge, area, vol, stats, zero, &
-                      opt%zero_keep, opt%zero_tol)
+                      opt%zero_keep, opt%zero_tol, model%nghost, &
+                      trim(model%asked_for))
       if (ipol /= policy_voronoi) then
          call angles(angmax, angmean)
          call report_policy(trim(opt%cv), nstep, step, nb, ni, rmin, &
@@ -397,6 +400,9 @@ contains
          end if
          if (present(barea)) call move_alloc(bar, barea)
       end if
+
+      ! last, what is left on the screen: the numbers that matter
+      call report_model(ndim, model)
       return
 
       ! every error: its message, the report file closed, no volumes
@@ -416,6 +422,66 @@ contains
       ! ierr /= 0 on an error.
       ! vertex_stats (see the module's header): one pass over the
       ! edges, both ends of each connection that is not zero-area.
+      ! model, for report_model: the numbers of the vertices that exclude
+      ! leaves in, and of what it leaves out. A connection counts as
+      ! left out if one of its two vertices is.
+      subroutine model_fill()
+         logical, allocatable :: keep(:)
+         integer(ik) :: i, e
+         integer :: k
+         allocate (keep(m%nnodes))
+         keep = .true.
+         model%asked = opt%nexclude > 0
+         if (model%asked) then
+            do i = 1, m%nnodes
+               keep(i) = .not. any(opt%exclude(1:opt%nexclude) == &
+                                   int(m%imt1(i)))
+            end do
+            do k = 1, opt%nexclude
+               if (len_trim(model%asked_for) > 24) then
+                  model%asked_for = trim(model%asked_for)//' ...'
+                  exit
+               end if
+               write (arg, '(i0)') opt%exclude(k)
+               if (k > 1) model%asked_for = trim(model%asked_for)//','
+               model%asked_for = trim(model%asked_for)//trim(arg)
+            end do
+         end if
+         model%nkept = count(keep)
+         model%nghost = m%nnodes - model%nkept
+         model%volume = sum(vol, mask=keep)
+         model%nnegv = count(vol < 0.0_rk .and. keep)
+         model%nnegv_out = count(vol < 0.0_rk .and. .not. keep)
+         model%zero_keep = opt%zero_keep
+         model%files = opt%nout > 0 .or. len_trim(opt%paraview) > 0
+         do i = 1, m%nnodes
+            do e = iedge_off(i), iedge_off(i + 1) - 1
+               if (keep(i) .and. keep(jedge(e))) then
+                  if (zero(e)) then
+                     model%nzero = model%nzero + 1
+                  else if (area(e) < 0.0_rk) then
+                     model%nneg = model%nneg + 1
+                  end if
+               else
+                  if (keep(i) .or. keep(jedge(e))) &
+                     model%nlost = model%nlost + 1
+                  if (area(e) < 0.0_rk .and. .not. zero(e)) &
+                     model%nneg_out = model%nneg_out + 1
+               end if
+            end do
+         end do
+         ! (cv median does not need a Delaunay mesh)
+         if (ipol /= policy_median) then
+            model%nviol = sum(dst%nviol)
+            model%nfatal = sum(dst%nfatal)
+         end if
+         if (model%asked .and. model%nghost == 0) then
+            call log_line('WARNING: cv_dual: exclude, '// &
+                          trim(model%asked_for)//': no vertex has '// &
+                          'this imt; nothing is excluded')
+         end if
+      end subroutine model_fill
+
       ! exclude (the ghost generators of a conforming Voronoi mesh):
       ! the coefficients were computed on the whole mesh; keep the
       ! vertices whose imt1 is not excluded, in their order (numbered
@@ -529,11 +595,11 @@ contains
             end do
          end do
          write (ln, '(a,i0,a,i0)') 'cv_dual: exclude: negative A(ij) '// &
-            'written ', nk, ', not written ', np
+            'written ', nk, ', excluded ', np
          call log_line(trim(ln))
          write (ln, '(a,i0,a,i0)') 'cv_dual: exclude: negative volumes '// &
             'written ', count(vol < 0.0_rk .and. keep), &
-            ', not written ', count(vol < 0.0_rk .and. .not. keep)
+            ', excluded ', count(vol < 0.0_rk .and. .not. keep)
          call log_line(trim(ln))
          ! the faces between kept vertices and ghosts (see the
          ! module's header; kept for LaGriT when want_ghost_faces).
@@ -680,6 +746,8 @@ contains
             end if
          end do
          vkept = sum(vol, mask=keep)
+         model%npiece = np
+         model%nopen = 0
          write (ln, '(a,es13.6)') 'cv_dual: exclude: kept volume ', vkept
          call log_line(trim(ln))
          write (ln, '(a,i0,a)') 'cv_dual: exclude: faces shared with '// &
@@ -694,6 +762,7 @@ contains
                call log_line(trim(ln)//', closed')
             else
                call log_line(trim(ln))
+               model%nopen = model%nopen + 1
                write (ln, '(a,i0,a,es8.1,a)') 'WARNING: cv_dual: '// &
                   'exclude: piece ', k, ' is NOT closed (net ', dl, &
                   ' of its area)'

@@ -934,6 +934,33 @@ cv_dual control volumes: hybrid
   non-orthogonality: max  80.16 deg, area-weighted mean  0.366 deg
 ```
 
+6. last, so that it is what is left on the screen, the numbers that
+   matter, each with a verdict. With `exclude` the summary above has a
+   header that says it is of the whole mesh with the ghosts, where negative
+   volumes and coefficients are normal, and this block is of the mesh
+   without them:
+
+```
+======================================================================
+ COMPUTATIONAL MESH, WITHOUT GHOSTS              THIS IS WHAT MATTERS
+ Only this is written to the files.
+======================================================================
+  vertices                        6910
+  volume                  9.600000E+01
+  zero-area Voronoi faces removed         12246              (normal)
+  connections to ghosts             excluded       9450      (normal)
+  negative volumes     written      0, excluded     207      OK
+  negative A(ij)       written      0, excluded     709      OK
+  Delaunay violations                         0              OK
+  boundary of the model                       1 closed       OK
+
+  RESULT: GOOD, all 4 checks passed
+======================================================================
+```
+
+   A check that fails says LOOK AT THIS, and the RESULT names it. An
+   `exclude` with a number that no vertex has is one of them.
+
    The rows count negative coefficients (as the hybrid judges them)
    on boundary and interior edges at each step; "smallest A/sum|A|"
    is the most negative, relative to the sum of its pieces (-1: all
