@@ -1,0 +1,10 @@
+######################################################################
+#  lf03_kinds_2.lgi
+#
+#  The restart file lf03_0b.lg is read in a new run, and both kinds of files
+#  are written again: they must have the same contents.
+######################################################################
+read / lagrit / lf03_0b.lg
+dump / lagrit / lf03_2a.lg / -all- / ascii
+dump / lagrit / lf03_2b.lg / -all- / binary
+finish

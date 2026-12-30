@@ -1,0 +1,33 @@
+######################################################################
+#  lf13_damaged.lgi
+#
+#  Files that are cut off or have a wrong number (made by
+#  check_lagrit_file.py --damage). Each gives an ERROR, and LaGriT
+#  works on with an empty geometry.
+######################################################################
+cmo / create / a
+surface / b1 / reflect / box / 0 0 0 / 1 1 1
+surface / p1 / intrface / plane / 0 0 .51 / 1 0 .51 / 1 1 .51
+region / r1 / le b1 and lt p1
+region / r2 / le b1 and ge p1
+mregion / m1 / le b1 and lt p1
+mregion / m2 / le b1 and gt p1
+read / dam01.lg
+read / dam02.lg
+read / dam03.lg
+read / dam04.lg
+read / dam05.lg
+read / dam06.lg
+read / dam07.lg
+read / dam08.lg
+read / dam09.lg
+read / dam10.lg
+read / dam11.lg
+read / dam12.lg
+cmo / create / q
+surface / s1 / reflect / box / 0 0 0 / 1 1 1
+region / r1 / le s1
+createpts / xyz / 3 3 3 / 0 0 0 / 1 1 1 / 1 1 1
+pset / p / region / r1 / 1 0 0
+dump / lagrit / lf13.lg / -all- / ascii
+finish

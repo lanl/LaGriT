@@ -338,8 +338,23 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   file that is no lagrit file, or not complete, gives an ERROR; it stopped
   LaGriT.
 
+  **Ascii files have 17 digits, 13 before**: a restart from an ascii file now
+  gives the same results, to the last bit, as going on without one. Files
+  written before can be read. LaGriT V3.4.0 and older can not read the new
+  ascii files; they can read the new binary files.
+
+  *Fixed:* with more than one geometry the file could not be read, if the
+  current geometry was not the last one; a file with more surfaces, regions or
+  geometries than the run had wrote over memory; a mesh object with fewer
+  attributes than others, like that of a sheet surface, came back with
+  attributes of the wrong length; after a restart the geometry of the mesh
+  object was not always the current one; ascii files had `****` for a time of ten
+  million or more, for negative integers of ten digits as attributes, and for
+  integers of 16 digits, and could not be read; a small time was lost.
+
   The manual pages [STACK](../docs/commands/STACK.md), with a figure, and
-  [read / lagrit](../docs/read_lagrit.md) are rewritten. New suite test_stack.
+  [read / lagrit](../docs/read_lagrit.md) are rewritten. New suites test_stack
+  and test_lagrit_file.
 
 - **addmesh**. Input files that use `add`, `match` or `append` can give
   other results than before.
@@ -784,7 +799,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
 | Date | PR | Description |
 | --- | --- | --- |
-| 2026-12-30 | | stack: material numbers always set itetclr, surfaces that do not fit are refused, memory errors fixed; read / lagrit reads all mesh objects of any lagrit file; new suite test_stack |
+| 2026-12-30 | | stack: material numbers always set itetclr, surfaces that do not fit are refused, memory errors fixed; read / lagrit reads all mesh objects of any lagrit file, ascii lagrit files have 17 digits; new suites test_stack, test_lagrit_file |
 | 2026-12-29 | | Documentation: the pictures of the demo page work again; new demos for add, append, delete, intersect, match and merge of addmesh, with input files that need no other files |
 | 2026-12-29 | | docs: EXTRACT/SURFMESH, a new drawing: the normal points from itetclr1 to itetclr0 (the old one had it the other way) |
 | 2026-12-02 | | test_connect_timing (BIG=1): 3D connect / exact, with and without desliver, on random points and on a jittered lattice; the cost of exact and desliver, the slivers flipped and left |

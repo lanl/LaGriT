@@ -1,0 +1,26 @@
+######################################################################
+#  lf03_kinds_0.lgi
+#
+#  Eleven mesh objects: empty, vertices only, lines, triangles, quads,
+#  a stack, prisms, tets, pyramids, hexes and prisms in one mesh.
+######################################################################
+cmo / create / empty
+cmo / create / pts
+createpts / random / xyz / 0.3 / 0 0 0 / 1 1 1 / 0 0 0
+cmo / create / li /  /  / line
+createpts / line / 5 /  /  / 0 0 0 / 1 .3 .7 / 1 1 1
+read / avs / s2.inp / tri
+read / avs / q1.inp / quad
+cmo / create / hx /  /  / hex
+createpts / brick / xyz / 3 3 3 / 0 0 0 / 1 1 1 / 1 1 1
+cmo / create / st
+stack / layers / avs / s1.inp 1 / s2.inp 2 / s4.inp 3
+stack / fill / pri / st
+hextotet / 3 / te / pri
+cmo / create / pyr /  /  / pyr
+addmesh / merge / mix / hx / pri
+grid2grid / hextotet6 / hx / h6
+cmo / select / tri
+dump / lagrit / lf03_0a.lg / -all- / ascii
+dump / lagrit / lf03_0b.lg / -all- / binary
+finish

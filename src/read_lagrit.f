@@ -77,6 +77,7 @@ C#######################################################################
 C
       implicit none
       include 'global_lg.h'
+      include 'geom_lg.h'
 
       character ifile*(*)
       character*(*) cmoread
@@ -85,6 +86,10 @@ C
 
       character*32 partname,cmo_name,isubname,name1
       character*132 logmess
+      character*32 line1
+      character*8 mode
+      pointer (ipout,out)
+      real*8 out(*),rout
       integer i,j,n,iunit,ierror,icscode,len,nmo,idum(4),ios,nread
 C
 C#######################################################################
@@ -115,6 +120,7 @@ C     find out if the file is ascii or binary, or no lagrit file at all
          goto 9999
       endif
       iomode = ' '
+      line1 = ' '
       do i = 1, 2
          close (iunit)
          cmo_name = ' '
@@ -122,7 +128,7 @@ C     find out if the file is ascii or binary, or no lagrit file at all
          if (i.eq.1) then
             open (iunit,file=ifile,form='formatted',status='old',
      *            iostat=ios)
-            if (ios.eq.0) read(iunit,'(i10)',iostat=ios) n
+            if (ios.eq.0) read(iunit,'(i10,a)',iostat=ios) n,line1
             if (ios.eq.0) read(iunit,'(a32)',iostat=ios) cmo_name
          else
             open (iunit,file=ifile,form='unformatted',status='old',
@@ -143,11 +149,15 @@ C     find out if the file is ascii or binary, or no lagrit file at all
          goto 9999
       endif
       rewind (iunit)
+C     how wide the numbers of an ascii file are: see dump_globals_lg
+      mode = iomode
+      if (iomode.eq.'ascii' .and. index(line1,'ascii17').gt.0)
+     *   mode = 'ascii17'
 
 C     global values and geometry
-      call read_globals_lg(iunit,ifile,iomode,ierror)
+      call read_globals_lg(iunit,ifile,mode,ierror)
       if (ierror.ne.0) goto 9998
-      call read_geometries_lg(iunit,iomode,ierror)
+      call read_geometries_lg(iunit,mode,ierror)
       if (ierror.ne.0) goto 9998
 
 C     mesh objects: nmo is 1 for a file with one, else one more than
@@ -167,7 +177,7 @@ C     belong to the run that wrote the file.
 C        a mesh object with this name is replaced
          call cmo_exist(cmo_name,ierror)
          if (ierror.eq.0) call cmo_release(cmo_name,ierror)
-         call cmo_readdump_cmo(cmo_name,iunit,iomode,ierror)
+         call cmo_readdump_cmo(cmo_name,iunit,mode,ierror)
          if(ierror.ne.0) then
 C           do not leave a part of a mesh object
             call cmo_release(cmo_name,icscode)
@@ -177,6 +187,21 @@ C           do not leave a part of a mesh object
       enddo
 
  9997 ierror_return=0
+C     the current geometry is that of the current mesh object
+      if (nread.gt.0) then
+         call cmo_get_attinfo('geom_name',cmo_name,i,rout,name1,
+     *      ipout,len,j,icscode)
+         if (icscode.eq.0) then
+            partname='geom_lg'
+            call mmfindbk('geom_names',partname,ipgeom_names,len,
+     *         icscode)
+            do i=1,number_of_geometries
+               if (geom_names(i).eq.name1 .and.
+     *             name1.ne.current_geom_name)
+     *            call cmo_geometry(cmo_name,name1,icscode)
+            enddo
+         endif
+      endif
       write(logmess,'(a,i5,a)') 'read / lagrit: ',nread,
      *   ' mesh objects, '//iomode(1:len_trim(iomode))//' file'
       call writloga('default',0,logmess,0,icscode)

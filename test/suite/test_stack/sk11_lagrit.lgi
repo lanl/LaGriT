@@ -4,8 +4,7 @@
 #  dump / lagrit writes two mesh objects with attributes, sets and a
 #  geometry, in all forms: 1 default, 2 binary, 3 ascii, 4 and 5 one mesh
 #  object. Each file is read by read / lagrit / file after the mesh objects
-#  were deleted. Binary files give the same mesh, ascii files the same to 13
-#  digits.
+#  were deleted. All give the same mesh.
 ######################################################################
 read / avs / s2.inp / a
 cmo / addatt / a / v / VDOUBLE / scalar / nnodes

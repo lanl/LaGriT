@@ -1,0 +1,22 @@
+######################################################################
+#  lf04_geometries_1.lgi
+#
+#  The restart file lf04_0a.lg is read in a new run, and both kinds of files
+#  are written again: they must have the same contents. Then the run goes on
+#  as the first one did: the result must be the same.
+######################################################################
+read / lagrit / lf04_0a.lg
+dump / lagrit / lf04_1a.lg / -all- / ascii
+dump / lagrit / lf04_1b.lg / -all- / binary
+cmo / select / a
+cmo / geometry / a / g1
+surface / s9 / intrface / plane / 0 .5 0 / 1 .5 0 / 1 .5 1
+region / r9 / le s1 and le s9
+pset / p9 / region / r9 / 1 0 0
+setpts
+cmo / select / b
+cmo / geometry / b / g2
+pset / p8 / region / r3 / 1 0 0
+surface / s4 / intrface / plane / 0 .2 0 / 1 .2 0 / 1 .2 1
+dump / lagrit / lf04_1m.lg / -all- / ascii
+finish

@@ -1,0 +1,43 @@
+######################################################################
+#  lf10_used_run.lgi
+#
+#  Restart files are read into a run that has mesh objects and
+#  geometries, also with the same names, one after another: they must
+#  come in unchanged each time.
+######################################################################
+cmo / create / a
+cmo / create / b
+geometry / create / g1
+cmo / geometry / a / g1
+surface / s1 / reflect / box / 0 0 0 / 1 1 1
+surface / s2 / intrface / plane / .5 0 0 / .5 1 0 / .5 1 1
+region / r1 / le s1 and le s2
+region / r2 / le s1 and ge s2
+mregion / m1 / le s1 and lt s2
+createpts / xyz / 4 4 4 / 0 0 0 / 1 1 1 / 1 1 1
+geometry / create / g2
+cmo / geometry / b / g2
+cmo / select / b
+surface / s3 / reflect / sphere / 0 0 0 / 1.
+region / r3 / le s3
+createpts / xyz / 5 5 5 / 0 0 0 / 1 1 1 / 1 1 1
+geometry / create / g3
+cmo / create / zz
+createpts / xyz / 2 2 2 / 0 0 0 / 1 1 1 / 1 1 1
+read / lf07_0b.lg
+dump / lagrit / lf10_07.lg / -all- / ascii
+read / lf06_0a.lg
+dump / lagrit / lf10_06.lg / -all- / ascii
+read / lf04_0b.lg
+dump / lagrit / lf10_04.lg / -all- / ascii
+read / lf03_0a.lg
+dump / lagrit / lf10_03.lg / -all- / ascii
+read / lf08_0b.lg
+dump / lagrit / lf10_08.lg / -all- / ascii
+read / lf01_0a.lg
+dump / lagrit / lf10_01.lg / -all- / ascii
+read / lf09_0b.lg
+dump / lagrit / lf10_09.lg / -all- / ascii
+read / lf02_0a.lg
+dump / lagrit / lf10_02.lg / -all- / ascii
+finish

@@ -400,7 +400,7 @@ def near(r, what, a, b, eps):
 def sk11(r):
     for k, m, t in ((1, "ab", "default"), (2, "ab", "binary"), (3, "ab", "ascii"), (4, "a", "one, binary"), (5, "a", "one, ascii")):
         for x in m:
-            near(r, "%d (%s): mesh object %s" % (k, t, x), "0" + x, "%d%s" % (k, x), 1e-12 if "ascii" in t else 0)
+            near(r, "%d (%s): mesh object %s" % (k, t, x), "0" + x, "%d%s" % (k, x), 0)
     for t, w in (("THE PSET  p1  HAS          5 POINTS", "pset p1"), ("THE ELTSET e1                               HAS         32 ELEMENTS", "eltset e1"),
                  ("THE PSET  in  HAS          9 POINTS", "the vertices in region r1")):
         n = r.text.count(t)
@@ -412,7 +412,7 @@ def sk12(r):
     r.said("ERROR", 0)
     for k in range(1, 9):
         for x in "ab":
-            near(r, "%d: mesh object %s" % (k, x), "0" + x, "%d%s" % (k, x), 1e-12 if k in (6, 7) else 0)
+            near(r, "%d: mesh object %s" % (k, x), "0" + x, "%d%s" % (k, x), 0)
     for x in "ab":
         near(r, "10: %s of an ascii file of V3.4.0" % x, "0" + x, "10" + x, 1e-12)
         near(r, "11: %s of a binary file of V3.4.0, no region" % x, "0" + x, "11" + x, 1e-12)

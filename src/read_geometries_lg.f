@@ -52,69 +52,102 @@ c
      *   icscode,lrlen,lmlen,nmlen,nrlen,nslen,lslen
       character *(*) iomode
       character*32 isubname,partname
+      logical gone
+      integer last(8),n
+      character*32 fmtx
  
 C
       isubname='dumplggm'
+      gone=.false.
+c     files of 2026 and older have 13 digits
+      fmtx='(6e20.13)'
+      if(iomode.eq.'ascii17') fmtx='(6es25.16e3)'
       ierror=0
 c
 c  read in active info then list of geometry names
 c  and general info for each geom
 c
       partname='geom_lg'
-      call mmfindbk ('geom_names',partname,
-     *  ipgeom_names,len,ierror)
-      if(ierror.ne.0) call mmgetblk('geom_names',partname,
-     *  ipgeom_names,number_of_geometries,3,ierror)
-      call mmfindbk ('geom_info',partname,
-     *  ipgeom_info,len,ierror)
-      if(ierror.ne.0) call mmgetblk('geom_info',partname,
-     *  ipgeom_names,8*number_of_geometries,1,ierror)
+c
+c  the counts of the last geometry are in the first line of the file,
+c  those of the others in geom_info
+c
       if(iomode(1:5).eq.'ascii') then
-         read(iunit,10,err=9998,end=9998)
-     *   number_of_geometries,nsurf,nregs,
-     *   nmregs,maxdef,maxmdef,lastregdef,lastmregdef,
-     *   lastsparam
-         read(iunit,12,err=9998,end=9998)
-     *   (geom_names(i),i=1,number_of_geometries)
+         read(iunit,10,err=9998,end=9998) n,(last(j),j=1,8)
+      else
+         read(iunit,err=9998,end=9998) n,(last(j),j=1,8)
+         backspace(iunit,err=9998)
+      endif
+      if(n.lt.0.or.n.gt.10000) go to 9998
+c
+c  the arrays of this run can be too small for the file: release them
+c
+      call mmfindbk('geom_names',partname,ipgeom_names,len,ierror)
+      if(ierror.eq.0) then
          do i=1,number_of_geometries
+            call release_geom_arrays(geom_names(i))
+         enddo
+         call mmrelblk('geom_names',partname,ipgeom_names,ierror)
+         call mmrelblk('geom_info',partname,ipgeom_info,ierror)
+      endif
+      gone=.true.
+      number_of_geometries=0
+      nsurf=0
+      nregs=0
+      nmregs=0
+      maxdef=0
+      maxmdef=0
+      lastregdef=0
+      lastmregdef=0
+      lastsparam=0
+      call mmgetblk('geom_names',partname,ipgeom_names,n+10,3,ierror)
+      call mmgetblk('geom_info',partname,ipgeom_info,8*(n+10),1,
+     *   ierror)
+      do i=1,n
+         geom_names(i)=' '
+      enddo
+      if(iomode(1:5).eq.'ascii') then
+         read(iunit,12,err=9998,end=9998)
+     *   (geom_names(i),i=1,n)
+         do i=1,n
            read(iunit,10,err=9998,end=9998) (geom_info(j,i),j=1,8)
          enddo
  10      format(9i10)
  12      format(4a32)
  
       else
-         read(iunit,err=9998,end=9998) number_of_geometries,nsurf,nregs,
-     *   nmregs,maxdef,maxmdef,lastregdef,lastmregdef,
-     *   lastsparam,(geom_names(i),i=1,number_of_geometries),
+         read(iunit,err=9998,end=9998) n,(last(j),j=1,8),
+     *   (geom_names(i),i=1,n),
      *   ((geom_info(j,i),j=1,8),
-     *     i=1,number_of_geometries)
+     *     i=1,n)
       endif
 c
 c  loop through the geometries
 c
-      do i=1,number_of_geometries
+      do j=1,8
+         if(n.gt.0) geom_info(j,n)=last(j)
+      enddo
+      do i=1,n
       partname=geom_names(i)
-      if(i.ne.number_of_geometries) then
-         ns=geom_info(1,i)
-         nr=geom_info(2,i)
-         nm=geom_info(3,i)
-         lr=geom_info(6,i)
-         lm=geom_info(7,i)
-         ls=geom_info(8,i)
-      else
-         ns=nsurf
-         nr=nregs
-         nm=nmregs
-         lr=lastregdef
-         lm=lastmregdef
-         ls=lastsparam
-      endif
-      nslen=max(1,ns)
-      nrlen=max(1,nr)
-      nmlen=max(1,nm)
-      lmlen=max(1,lm)
-      lrlen=max(1,lr)
-      lslen=max(1,ls)
+      ns=geom_info(1,i)
+      nr=geom_info(2,i)
+      nm=geom_info(3,i)
+      lr=geom_info(6,i)
+      lm=geom_info(7,i)
+      ls=geom_info(8,i)
+      if(min(ns,nr,nm,lr,lm,ls).lt.0) go to 9998
+c
+c  a mesh object with the name of this geometry shares its memory, and
+c  would take the geometry along when it is replaced: release it first
+c
+      call cmo_exist(partname,ierror)
+      if(ierror.eq.0) call cmo_release(partname,ierror)
+      nslen=ns+100
+      nrlen=nr+100
+      nmlen=nm+100
+      lmlen=lm+1000
+      lrlen=lr+1000
+      lslen=ls+2000
 c
 c surface info for this geom - name, type, boundary type,
 c definition, offset to definition
@@ -133,7 +166,7 @@ c
      *  ipsheetnm,nslen,3,ierror)
       call mmfindbk('surfparam',partname,ipsurfparam,length,ierror)
       if(ierror.ne.0) call mmgetblk('surfparam',partname,
-     *  ipsurfparam,lslen,3,ierror)
+     *  ipsurfparam,lslen,2,ierror)
       call mmfindbk('offsparam',partname,ipoffsparam,length,ierror)
       if(ierror.ne.0) call mmgetblk('offsparam',partname,
      *  ipoffsparam,nslen,1,ierror)
@@ -144,8 +177,7 @@ c
             read(iunit,12,err=9998,end=9998) (istype(j),j=1,ns)
             read(iunit,12,err=9998,end=9998) (ibtype(j),j=1,ns)
             read(iunit,12,err=9998,end=9998) (sheetnm(j),j=1,ns)
-            read(iunit,20,err=9998,end=9998) (surfparam(j),j=1,ls)
- 20         format(6e20.13)
+            read(iunit,fmtx,err=9998,end=9998) (surfparam(j),j=1,ls)
             read(iunit,10,err=9998,end=9998) (offsparam(j),j=1,ns)
         endif
       else
@@ -226,12 +258,62 @@ C  write mregion storage blocks
       enddo
  
 C
+c
+c  the last geometry is the current one until read_lagrit takes the one
+c  of the current mesh object
+c
+      number_of_geometries=n
+      if(n.gt.0) then
+         current_geom_name=geom_names(n)
+         nsurf=last(1)
+         nregs=last(2)
+         nmregs=last(3)
+         maxdef=last(4)
+         maxmdef=last(5)
+         lastregdef=last(6)
+         lastmregdef=last(7)
+         lastsparam=last(8)
+      endif
       ierror=0
       go to 9999
 c     the file ends too early or has other data
  9998 ierror=1
+c     the geometry of the run is gone: start with an empty one
+      if(gone) then
+         do j=1,n
+            call release_geom_arrays(geom_names(j))
+         enddo
+         number_of_geometries=1
+         geom_names(1)='-defaultgeom-'
+         current_geom_name=geom_names(1)
+         do j=1,8
+            geom_info(j,1)=0
+         enddo
+      endif
  9999 call mmrelprt(isubname,icscode)
       return
       end
- 
+
+C     ------------------------------------------------------------------
+      subroutine release_geom_arrays(geom)
 C
+C     PURPOSE -
+C        Releases the arrays of a geometry. mmrelprt would also release
+C        a mesh object with the same name as the geometry.
+C
+      implicit none
+      character*32 geom
+      character*10 name(16)
+      integer i,len,ierr
+      pointer (ip,iarray)
+      integer iarray(*)
+      data name /'csall','istype','ibtype','sheetnm','surfparam',
+     *   'offsparam','cregs','offregdef','ndefregs','regdef',
+     *   'cmregs','offmregdef','ndefmregs','mregdef','matregs',' '/
+      do i=1,15
+         call mmfindbk(name(i)(1:len_trim(name(i))),geom,ip,len,ierr)
+         if(ierr.eq.0) call mmrelblk(name(i)(1:len_trim(name(i))),geom,
+     *      ip,ierr)
+      enddo
+      return
+      end

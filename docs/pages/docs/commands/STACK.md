@@ -98,9 +98,9 @@ makes the mesh object `cmo_3D`, prisms from triangles and hexes from quads. It c
 ## EXAMPLES
 
 ```
-cmo/create/cmo_stack
+cmo/create/mo_stack
 stack/layers/avs/ fsrf5.inp 1/ fsrf09.inp 2/ fsrf44.inp 2 /flip/pinch 1.0
-stack/fill/ mo_prism / cmo_stack
+stack/fill/ mo_prism / mo_stack
 ```
 This command will read 3 triangulated surface files, flip the normal from down to up, and pinch layers less than 1.0 meter apart. When
  filled, this mesh will be two prism elements thick in the z direction.
@@ -113,7 +113,7 @@ The prism mesh will have a bottom layer of material 1 and a top layer of materia
 
  
 ```
-cmo/create/cmo_stack
+cmo/create/mo_stack
 stack/layers/avs / fsrf5.inp 1/ fsrf09.inp 2/fsrf44.inp 2/ &
      flip / buffer 3.0 / dpinch 1.0 / dmin 3.0
 ```
@@ -123,7 +123,7 @@ Three surfaces are read and buffer layers are added at 3 meters below and 3 mete
 
  
 ```
-cmo create cmo_stack
+cmo create mo_stack
 
 stack/layers/avs/ &
   surf-12.inp 1   &
@@ -132,9 +132,9 @@ stack/layers/avs/ &
   surf2_slope.inp 4 &
   surf25.inp  4 1 / trunc 4 / pinch 0.
 
-stack/fill/mohex/cmo_stack
+stack/fill/mo_hex/mo_stack
 
-hextotet//motet/mohex
+hextotet//mo_tet/mo_hex
 ```
 This command reads a list of quad surfaces and assigns material values 1 through 4. The first thickness (between surf-12.inp and surf-5.inp) is
 refined by 3, so that 3 layers are added between these file surfaces. All materials will be 1 in this refined unit. 

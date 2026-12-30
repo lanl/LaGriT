@@ -1,0 +1,17 @@
+######################################################################
+#  lf12_v340.lgi
+#
+#  Files that LaGriT V3.4.0 wrote, ascii with 13 digits and binary, and
+#  one with a time that its format had no room for.
+######################################################################
+read / v340_ascii.lg
+dump / lagrit / lf12_1.lg / -all- / ascii
+cmo / delete / a
+cmo / delete / b
+read / v340_binary.lg
+dump / lagrit / lf12_2.lg / -all- / ascii
+cmo / delete / tri
+cmo / delete / a
+read / v340_time.lg
+dump / lagrit / lf12_3.lg / -all- / ascii
+finish

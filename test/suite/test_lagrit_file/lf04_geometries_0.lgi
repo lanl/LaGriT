@@ -1,0 +1,38 @@
+######################################################################
+#  lf04_geometries_0.lgi
+#
+#  Three geometries; the current one is not the last one. After the dumps the
+#  run goes on, and the result is written to lf04_0m.lg.
+######################################################################
+cmo / create / a
+cmo / create / b
+geometry / create / g1
+cmo / geometry / a / g1
+surface / s1 / reflect / box / 0 0 0 / 1 1 1
+surface / s2 / intrface / plane / .5 0 0 / .5 1 0 / .5 1 1
+region / r1 / le s1 and le s2
+region / r2 / le s1 and ge s2
+mregion / m1 / le s1 and lt s2
+createpts / xyz / 4 4 4 / 0 0 0 / 1 1 1 / 1 1 1
+geometry / create / g2
+cmo / geometry / b / g2
+cmo / select / b
+surface / s3 / reflect / sphere / 0 0 0 / 1.
+region / r3 / le s3
+createpts / xyz / 5 5 5 / 0 0 0 / 1 1 1 / 1 1 1
+cmo / select / a
+cmo / geometry / a / g1
+dump / lagrit / lf04_0a.lg / -all- / ascii
+dump / lagrit / lf04_0b.lg / -all- / binary
+cmo / select / a
+cmo / geometry / a / g1
+surface / s9 / intrface / plane / 0 .5 0 / 1 .5 0 / 1 .5 1
+region / r9 / le s1 and le s9
+pset / p9 / region / r9 / 1 0 0
+setpts
+cmo / select / b
+cmo / geometry / b / g2
+pset / p8 / region / r3 / 1 0 0
+surface / s4 / intrface / plane / 0 .2 0 / 1 .2 0 / 1 .2 1
+dump / lagrit / lf04_0m.lg / -all- / ascii
+finish

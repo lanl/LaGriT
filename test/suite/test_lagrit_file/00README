@@ -1,0 +1,41 @@
+test_lagrit_file -- dump / lagrit and read / lagrit
+===================================================
+
+QUICK START
+
+  sh run_lagrit_file_tests.sh [path-to-lagrit]     31 decks, 4 s
+  open summary.html
+
+THE DECKS
+
+Nine kinds of meshes and geometries, three runs of LaGriT for each:
+  _0   makes them, writes an ascii and a binary file, and goes on
+  _1   reads the ascii file, writes both files again, and goes on as _0 did
+  _2   the same from the binary file
+
+  lf01_tets            two materials, surfaces, regions, psets, eltsets
+  lf02_attributes      every type, largest and smallest numbers
+  lf03_kinds           eleven mesh objects with all types of cells
+  lf04_geometries      three geometries, the current one is not the last
+  lf05_new_geometry    the current geometry is empty
+  lf06_surfaces        all surface types but sheet
+  lf07_many_surfaces   120 surfaces, regions and mregions
+  lf08_sheet           a sheet surface
+  lf09_amr             refined hexes with their tree
+
+  lf10_used_run        files read into a run with other meshes and geometries
+  lf11_same_name       a geometry with the name of a mesh object
+  lf12_v340            files written by LaGriT V3.4.0
+  lf13_damaged         twelve damaged files
+
+lagrit_file.py reads the files; it can also show what is in one:
+
+  python3 -I lagrit_file.py work/lf01_0a.lg
+  python3 -I lagrit_file.py work/lf01_0a.lg a
+  python3 -I lagrit_file.py work/lf01_0a.lg a xic
+
+FILES
+
+  s1, s2, s4, q1 .inp   surfaces
+  v340_*.lg             written by LaGriT V3.4.0 on Linux; the binary one is
+                        not for computers with the other byte order
