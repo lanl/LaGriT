@@ -745,6 +745,9 @@ C.... keyword sumnode or avgnode or minnode or maxnode
          endif
          fill_type = att_name
          flen = icharlnf(fill_type)
+C        avgnodes, sumnodes, minnodes, maxnodes: without the s
+         if (fill_type(flen:flen).eq.'s') fill_type(flen:flen) = ' '
+         flen = icharlnf(fill_type)
          att_name  = cmsgin(5)
  
 C        Check and use type of src node based attribute
@@ -754,6 +757,14 @@ C        Check and use type of src node based attribute
          if(ierr.ne.0) then
             call x3d_error(isubname,'get_info for node attribute')
             ierror_return = ierr
+            goto 9999
+         endif
+         if(ctype.ne.'VDOUBLE' .and. ctype.ne.'VINT') then
+            write(logmess,'(a,a,a)') 'ADDATT error: ',
+     *        fill_type(1:flen),
+     *        ' source attribute must be VDOUBLE or VINT.'
+            call writloga('default',1,logmess,0,ierr)
+            ierror_return = 1
             goto 9999
          endif
          if(clength(1:5).ne.'nnode') then
@@ -808,7 +819,7 @@ C.... keyword scalar
          irank = 0
          do i = 5, nwds-1
            irank = irank+1
-           att_list(irank) = cmsgin(i)
+           if (irank.le.3) att_list(irank) = cmsgin(i)
          enddo
 
          if (irank.ne.3) then
@@ -838,6 +849,12 @@ c        let rest of routine add first of 3 attributes att_name
            goto 9999
          endif
 
+C        the source must be a real vector of the vertices or cells
+         if (clen2.ne.'nnodes') clen2 = 'nelements'
+         call addatt_check_lg(cmo_name,fill_type,vec_name,.true.,
+     *      'VDOUBLE','vector',clen2,ierror_return)
+         if (ierror_return.ne.0) goto 9999
+
          att_name = att_list(1)
          cmsgin(5) = 'VDOUBLE'
          cmsgin(6) = 'scalar'
@@ -862,7 +879,7 @@ C.... keyword vector
          irank = 0
          do i = 6, nwds
            irank = irank+1
-           att_list(irank) = cmsgin(i)
+           if (irank.le.3) att_list(irank) = cmsgin(i)
          enddo
          if (irank.ne.3) then
            write(logmess,'(a,i5)')
@@ -875,8 +892,16 @@ C.... keyword vector
            goto 9999
          endif
  
+C        the 3 sources must be real scalars, all of the vertices or
+C        all of the cells
          call cmo_get_attparam(att_list(1),cmo_name,idx,ctyp2,crank2,
      *    clen2,cintrp2,cpers2,cio2,ierr)
+         if (ierr.ne.0 .or. clen2.ne.'nnodes') clen2 = 'nelements'
+         do i = 1, 3
+           call addatt_check_lg(cmo_name,fill_type,att_list(i),.true.,
+     *        'VDOUBLE','scalar',clen2,ierror_return)
+           if (ierror_return.ne.0) goto 9999
+         enddo
  
          cmsgin(5) = 'VDOUBLE'
          cmsgin(6) = 'vector'
@@ -896,7 +921,7 @@ C.... keyword voronoi or median (coordinates of)
          irank = 0
          do i = 5, nwds
            irank = irank+1
-           att_list(irank) = cmsgin(i)
+           if (irank.le.3) att_list(irank) = cmsgin(i)
          enddo
  
          if (irank.eq.0) then
@@ -941,7 +966,7 @@ C.... keyword xyz_rtp or xyz_rtz
          irank = 0
          do i = 5, nwds
            irank = irank+1
-           att_list(irank) = cmsgin(i)
+           if (irank.le.3) att_list(irank) = cmsgin(i)
          enddo
  
          if (irank.eq.0) then
@@ -1117,6 +1142,30 @@ C        Default VALUE.
 C
       endif
 c     end filling message parameters
+C
+C.... A keyword fills its attributes: those that are there already must
+C     have the type, rank and length it works with. Checked before
+C     anything is made or changed.
+C
+      if (fill_type(1:6).ne.'notset') then
+         call addatt_check_lg(cmo_name,fill_type,att_name,.false.,
+     *      cmsgin(5),cmsgin(6),cmsgin(7),ierror_return)
+         if (ierror_return.ne.0) goto 9999
+C
+C        keywords that fill 3 attributes: the second and third
+C        (in vector, att_list has the sources, checked above; the third
+C        of quad_quality is an integer flag)
+         if (irank.eq.3 .and. fill_type(1:6).ne.'vector') then
+            do i = 2, 3
+               aname = cmsgin(5)
+               if (i.eq.3 .and. fill_type(1:12).eq.'quad_quality')
+     *            aname = 'VINT'
+               call addatt_check_lg(cmo_name,fill_type,att_list(i),
+     *            .false.,aname,cmsgin(6),cmsgin(7),ierror_return)
+               if (ierror_return.ne.0) goto 9999
+            enddo
+         endif
+      endif
 CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
  
       cmsgin(4) = att_name
@@ -1259,49 +1308,7 @@ C....   Setup for fill_type with keyword options
            goto 9999
         endif
  
-c       most attributes need to be of type vdouble
-c
-c       'edge_connections' is integer.
-c
-        if (fill_type(1:7).ne.'minnode' .and.
-     *      fill_type(1:7).ne.'maxnode' .and.
-     *      fill_type(1:13).ne.'node_num_diff' .and.
-     *      fill_type(1:16).ne.'edge_connections')     then
-           if ( ctype(1:8).ne.'VDOUBLE') then
-             write(logmess,'(a,a,a,a)')
-     *       'ADDATT: ',
-     *       'Attribute needs to be VDOUBLE: ',att_name,ctype
-             call writloga('default',0,logmess,0,ierr)
-             goto 9999
-             ierror_return = 1
-           endif
-        endif
- 
-c       circumradius has one value for each cell
-        if(fill_type(1:icharlnf(fill_type)).eq.'circumradius' .and.
-     *     (clength(1:9).ne.'nelements' .or.
-     *      crank(1:6).ne.'scalar')) then
-           write(logmess,'(a,a,a)') 'ADDATT error: ',
-     *     'circumradius needs a scalar cell attribute, not ',
-     *     att_name(1:icharlnf(att_name))
-           call writloga('default',0,logmess,0,ierr)
-           ierror_return = 1
-           goto 9999
-        endif
-
-c       some attributes must be vector rank
-        if(fill_type(1:icharlnf(fill_type)).eq.'area_normal' .or.
-     *     fill_type(1:icharlnf(fill_type)).eq.'unit_area_normal' .or.
-     *     fill_type(1:icharlnf(fill_type)).eq.'vector' ) then
-           if (crank(1:6).ne.'vector') then
-             write(logmess,'(a,a,a,a)')
-     *       'ADDATT: ',
-     *       'Attribute needs to be vector: ',att_name,crank
-             call writloga('default',0,logmess,0,ierr)
-             ierror_return = 1
-             goto 9999
-           endif
-        endif
+C       its type, rank and length are checked above
  
         call cmo_get_info('xic',cmo_name,ipxic,ilen,ityp,ierr)
         call cmo_get_info('yic',cmo_name,ipyic,ilen,ityp,ierr)
@@ -1421,7 +1428,7 @@ c      end loop through all triangles
  
 C.... keyword synth_normal
 C     Fill node attribute with average or synthetic normal
-      elseif (fill_type(1:flen).eq. 'synth_normal') then
+      elseif (fill_type(1:12).eq. 'synth_normal') then
  
 C This needs to be written?what?
 C       NODE -- central node.
@@ -1518,6 +1525,13 @@ c       add the remaining 2 attributes
         if(ierr.ne.0) call x3d_error(isubname,'intinfo nelements')
 
         if (nnode .gt. 0) then
+
+C          start from 0: an attribute that is there already has values
+           do i=1, nnode
+             xvec(i) = zero
+             yvec(i) = zero
+             zvec(i) = zero
+           enddo
 
 C          loop through elements and add areas to respective nodes
 C          reverse sign, triangles are inward facing by x3d convention

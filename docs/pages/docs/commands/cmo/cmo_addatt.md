@@ -68,6 +68,15 @@ compute the normals to the surface mesh.
 <b>cmo/addatt/-def-</b>/ keyword / keyword_parameters / 
 </pre>
 
+A keyword makes its attribute, or fills an attribute that exists already with the new values. An existing attribute must have the type, rank and length that the keyword makes: for example, **volume** fills a VDOUBLE / scalar / nelements attribute, so it cannot fill a vertex attribute (the default length in the general syntax is nnodes). If it has another kind, the command stops with an ERROR that gives both, and nothing is made or changed. Leave out the general command, or give the right length:
+```
+cmo / addatt / mo / volume / vol
+
+cmo / addatt / mo / vol / VDOUBLE / scalar / nelements
+cmo / addatt / mo / volume / vol
+```
+**minnode** and **maxnode** need the type of the vertex attribute they read.
+
 ### KEYWORDS for 4th parameter:
 
  
@@ -112,7 +121,7 @@ That is for node i connected to nodes j_1, j_2, ...j_n, the attribute will conta
 
 
 <a name="circumradius"></a>
-**circumradius** / `att_name`<br> creates a real (VDOUBLE) cell attribute and fills it with the radius of the circle through the 3 vertices of each triangle, or of the sphere through the 4 vertices of each tet. An attribute that exists already is filled with the new values; it must be a real (VDOUBLE) scalar cell attribute. The attribute name is required. The radius is always positive, also for an inverted tet. A triangle of zero area or a tet of zero volume has no such circle or sphere: it gets 1.0E+30, and a WARNING gives the number of them. Cells that are not a triangle or tet get 0, also with a WARNING. The center of the circle or sphere is given by [voronoi](#voronoi). In this example `r_tet` is the attribute, and the tets with a radius larger than 10 are selected:
+**circumradius** / `att_name`<br> creates a real (VDOUBLE) cell attribute and fills it with the radius of the circle through the 3 vertices of each triangle, or of the sphere through the 4 vertices of each tet. An attribute that exists already is filled with the new values. The attribute name is required. The radius is always positive, also for an inverted tet. A triangle of zero area or a tet of zero volume has no such circle or sphere: it gets 1.0E+30, and a WARNING gives the number of them. Cells that are not a triangle or tet get 0, also with a WARNING. The center of the circle or sphere is given by [voronoi](#voronoi). In this example `r_tet` is the attribute, and the tets with a radius larger than 10 are selected:
 ```
 cmo / addatt / mo_tet / circumradius / r_tet
 eltset / e_big / r_tet / gt / 10.

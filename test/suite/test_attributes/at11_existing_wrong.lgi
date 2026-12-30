@@ -1,0 +1,62 @@
+#####################################################################
+# at11_existing_wrong.lgi
+#
+# cmo / addatt keywords given an attribute that is there already but is of
+# the wrong kind (vertex instead of cell, integer instead of real, a
+# vector): an ERROR that says what is needed and what it is. The
+# attributes keep their values (7) and none is made, also when only the
+# second or third of 3 names is wrong. This is a tet mesh, with more cells
+# than vertices: before Dec 2026 cell values were written past the end of
+# a vertex attribute, and LaGriT crashed or gave wrong values.
+#####################################################################
+cmo / create / h / / / hex
+createpts / brick / xyz / 4 4 4 / 0. 0. 0. / 3. 2. 1. / 1 1 1
+cmo / setatt / h / imt / 1
+cmo / setatt / h / itetclr / 1
+hextotet / 6 / m / h
+cmo / delete / h
+cmo / select / m
+cmo / addatt / m / v7 / VDOUBLE / scalar / nnodes / linear / permanent / agl / 7.
+cmo / addatt / m / c7 / VDOUBLE / scalar / nelements / linear / permanent / agl / 7.
+cmo / addatt / m / iv7 / VINT / scalar / nnodes / linear / permanent / agl / 7
+cmo / addatt / m / ic7 / VINT / scalar / nelements / linear / permanent / agl / 7
+cmo / addatt / m / vec / VDOUBLE / vector / nelements
+cmo / addatt / m / volume / v7
+cmo / addatt / m / ang_mind / v7
+cmo / addatt / m / ang_minr / v7
+cmo / addatt / m / ang_maxd / v7
+cmo / addatt / m / ang_maxr / v7
+cmo / addatt / m / ang_mind_solid / v7
+cmo / addatt / m / ang_minr_solid / v7
+cmo / addatt / m / ang_maxd_solid / v7
+cmo / addatt / m / ang_maxr_solid / v7
+cmo / addatt / m / circumradius / v7
+cmo / addatt / m / volume / ic7
+cmo / addatt / m / volume / vec
+cmo / fillatt / m / volume / v7
+cmo / addatt / m / voronoi_volume / c7
+cmo / addatt / m / hybrid_volume / c7
+cmo / addatt / m / edge_lengths_min / c7
+cmo / addatt / m / edge_lengths_max / c7
+cmo / addatt / m / edge_lengths_mean / c7
+cmo / addatt / m / edge_connections / v7
+cmo / addatt / m / node_num_diff / ic7
+cmo / addatt / m / sumnode / v7 / xic
+cmo / addatt / m / avgnode / ic7 / xic
+cmo / addatt / m / minnode / ic7 / xic
+cmo / addatt / m / maxnode / c7 / iv7
+cmo / addatt / m / voronoi / v7 n1 n2
+cmo / addatt / m / median / n1 ic7 n2
+cmo / addatt / m / voronoi / n1 n2 v7
+cmo / addatt / m / voronoi / n1 n2 n3 n4 n5
+cmo / addatt / m / xyz_rtp / n1 c7 n2
+cmo / addatt / m / xyz_rtz / n1 n2 iv7
+cmo / addatt / m / scalar / n1 n2 n3 / c7
+cmo / addatt / m / scalar / n1 v7 n2 / vec
+cmo / addatt / m / vector / n1 / c7 v7 c7
+cmo / addatt / m / vector / n1 / ic7 c7 c7
+cmo / addatt / m / vector / n1 / none c7 c7
+cmo / addatt / m / vector / c7 / c7 c7 c7
+cmo / delatt / m / vec
+dump / avs / at11.inp / m
+finish

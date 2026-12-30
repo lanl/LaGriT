@@ -3,7 +3,7 @@ test_attributes -- math, addatt from vertices to cells, sort, interpolate
 
 QUICK START
 
-  sh run_attributes_tests.sh [path-to-lagrit]      10 decks, about 1 s
+  sh run_attributes_tests.sh [path-to-lagrit]      13 decks, about 1 s
   open summary.html
 
 THE DECKS
@@ -25,6 +25,13 @@ THE DECKS
   at09_interpolate        linear, log, asinh; plus1, a number, nearest;
                           tiemin, tiemax; keepatt; an unknown option
   at10_rtp_rtz            cmo / addatt / xyz_rtp and xyz_rtz
+  at11_existing_wrong     cmo / addatt keywords, an attribute that is
+                          there and of the wrong kind: an ERROR, nothing
+                          made or changed (tet mesh)
+  at12_existing_again     the same, of the right kind: filled as a new one
+                          (triangle mesh)
+  at13_normals_plurals    synth_normal_angle and synth_normal_area on a
+                          curved surface; avgnodes, sumnodes, ...
 
 WHAT IS CHECKED (check_attributes.py)
 
@@ -35,4 +42,4 @@ WHAT IS CHECKED (check_attributes.py)
   value. In the pictures the line is Python's value, the dots LaGriT's.
 
   With the LaGriT of Dec 28, 2026 (master 93d93ab7) eight of the ten
-  decks fail; the comment at the top of a deck says what was wrong.
+  decks fail (at01 to at10); the comment at the top of a deck says what was wrong.

@@ -347,7 +347,154 @@ def at10(r, M, text, work):
     r.pics.append(plot("xyz_rtp, by vertex number", k, [("phi", az, N["q2"]), ("theta", pol, N["q3"])]))
 
 
-CHECK = {n: globals()[n] for n in ["at0%d" % i for i in range(1, 10)] + ["at10"]}
+def refused(text):
+    """the ERRORs about an attribute of the wrong kind, in order:
+    keyword, what it needs, attribute, what that is"""
+    return re.findall(r"ADDATT error: (\S+) needs (\S+ / \S+ / \S+)\s*\n\s*but attribute (\S+) is (\S+ / \S+ / \S+)",
+                      said(text))
+
+
+def at11(r, M, text, work):
+    got = refused(text)
+    V, C = "VDOUBLE / scalar / nnodes", "VDOUBLE / scalar / nelements"
+    IV, IC = "VINT / scalar / nnodes", "VINT / scalar / nelements"
+    VC = "VDOUBLE / vector / nelements"
+    want = [(k, C, "v7", V) for k in "volume ang_mind ang_minr ang_maxd ang_maxr ang_mind_solid ang_minr_solid "
+            "ang_maxd_solid ang_maxr_solid circumradius".split()]
+    want += [("volume", C, "ic7", IC), ("volume", C, "vec", VC), ("volume", C, "v7", V)]
+    want += [(k, V, "c7", C) for k in "voronoi_volume hybrid_volume edge_lengths_min edge_lengths_max edge_lengths_mean".split()]
+    want += [("edge_connections", IV, "v7", V), ("node_num_diff", IV, "ic7", IC), ("sumnode", C, "v7", V),
+             ("avgnode", C, "ic7", IC), ("minnode", C, "ic7", IC), ("maxnode", IC, "c7", C),
+             ("voronoi", C, "v7", V), ("median", C, "ic7", IC), ("voronoi", C, "v7", V),
+             ("xyz_rtp", V, "c7", C), ("xyz_rtz", V, "iv7", IV), ("scalar", VC, "c7", C), ("scalar", C, "v7", V),
+             ("vector", C, "v7", V), ("vector", C, "ic7", IC), ("vector", VC, "c7", C)]
+    for i, w in enumerate(want):
+        ok = i < len(got) and got[i] == w
+        r.rows.append(("message %d" % (i + 1), "%s needs %s, but %s is %s" % w, 1, 0 if ok else 1, ok))
+        if not ok:
+            r.fails.append("message %d is %s, not %s" % (i + 1, got[i] if i < len(got) else "missing", w))
+    if len(got) != len(want):
+        r.fails.append("%d messages, not %d" % (len(got), len(want)))
+    r.once(text, "vector needs an attribute that is not there: none")
+    r.once(text, "voronoi needs 3 attributes, got:     5")
+    nn, nc = len(M.V), len(M.C)
+    r.same("v7", M.node.get("v7"), [7.0] * nn, "still 7")
+    r.same("iv7", M.node.get("iv7"), [7] * nn, "still 7")
+    r.same("c7", M.cell.get("c7"), [7.0] * nc, "still 7")
+    r.same("ic7", M.cell.get("ic7"), [7] * nc, "still 7")
+    made = [a for a in list(M.node) + list(M.cell) if re.match(r"n\d", a)]
+    r.rows.append(("n1 to n5", "not made", 5, len(made), not made))
+    if made:
+        r.fails.append("made by a refused command: " + " ".join(made))
+
+
+def cross(a, b):
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+
+
+def at12(r, M, text, work):
+    P = [[[M.V[i][k] - M.V[ids[0]][k] for k in range(3)] for i in ids[1:]] for _, ids in M.C]
+    nrm = [[0.5 * c for c in cross(a, b)] for a, b in P]
+    area = [math.sqrt(sum(c * c for c in n)) for n in nrm]
+    X = [[M.x[i] for i in ids] for _, ids in M.C]
+    # the part of each cell near each of its vertices (Voronoi area)
+    var = [[0.0] * 3 for _ in M.V]
+    for (_, ids), n, ar in zip(M.C, nrm, area):
+        for j in range(3):
+            p, q, s = [M.V[ids[(j + k) % 3]] for k in range(3)]
+            part = 0.0
+            for u, v in ((q, s), (s, q)):
+                a, b = [c - d for c, d in zip(p, v)], [c - d for c, d in zip(u, v)]
+                side = sum((c - d) ** 2 for c, d in zip(p, u))
+                part += side * sum(c * d for c, d in zip(a, b)) / (2.0 * ar) / 8.0
+            for k in range(3):
+                var[ids[j]][k] += part * n[k] / ar
+    # each cell is a right triangle: the center of its circle is the
+    # middle of the longest side
+    mid, rad, ang = [], [], []
+    for _, ids in M.C:
+        p = [M.V[i] for i in ids]
+        d, i, j = max((math.dist(p[i], p[j]), i, j) for i in range(3) for j in range(i))
+        o = p[3 - i - j]
+        mid.append([(a + b) / 2 for a, b in zip(p[i], p[j])])
+        rad.append(d / 2)
+        ang.append(math.degrees(math.asin(min(math.dist(p[i], o), math.dist(p[j], o)) / d)))
+    near = [set() for _ in M.V]
+    for _, ids in M.C:
+        for i in ids:
+            near[i] |= set(ids) - {i}
+    want = {"a": (area, "area"), "r": (rad, "circumradius"), "g": (ang, "ang_mind"),
+            "e": ([max(math.dist(M.V[i], M.V[j]) for j in near[i]) for i in range(len(M.V))], "edge_lengths_max"),
+            "b": ([sum(v) / 3.0 for v in X], "avgnode of x"), "x": ([max(v) for v in X], "maxnode of x"),
+            "k": ([len(q) for q in near], "edge_connections")}
+    for k in range(3):
+        c = str(k + 1)
+        want["o" + c] = ([v[k] for v in mid], "voronoi, " + "xyz"[k])
+        want["m" + c] = ([sum(M.V[i][k] for i in ids) / 3.0 for _, ids in M.C], "median, " + "xyz"[k])
+        want["w" + c] = ([v[k] for v in var], "voronoi_varea, " + "xyz"[k])
+        want["s" + c] = ([v[k] for v in nrm], "area_normal, then scalar, " + "xyz"[k])
+    want["t1"] = ([math.hypot(p[0], p[1]) for p in M.V], "xyz_rtz, radius")
+    want["t2"] = ([math.atan2(p[1], p[0]) for p in M.V], "xyz_rtz, angle")
+    want["t3"] = ([p[2] for p in M.V], "xyz_rtz, z")
+    for a, (w, what) in want.items():
+        for q, words in (("new", "new attribute"), ("old", "was there already")):
+            n = a + "_" + q
+            g = M.node.get(n, M.cell.get(n))
+            # angle3v snaps to 1e-10, the angles come from acos
+            if g and a in ("t2", "g"):
+                g = [y if abs(x - y) <= 1e-9 else x for x, y in zip(g, w)]
+            r.same(n, g, w, what + ": " + words + (", filled twice" if a[0] + q == "wnew" else ""))
+    for k in range(3):
+        r.same("u%d" % (k + 1), M.cell.get("u%d" % (k + 1)), want["s%d" % (k + 1)][0],
+               "vector into a vector that is there, then scalar, " + "xyz"[k])
+    V, C = "VDOUBLE / scalar / nnodes", "VDOUBLE / scalar / nelements"
+    VV, VC = "VDOUBLE / vector / nnodes", "VDOUBLE / vector / nelements"
+    want = [("area", C, "v7", V), ("area_normal", VC, "vn", VV), ("unit_area_normal", VC, "c7", C), ("voronoi_varea", V, "c7", C)]
+    got = refused(text)
+    r.rows.append(("messages", "; ".join("%s refuses %s" % (w[0], w[2]) for w in want), 4, 0 if got == want else 1, got == want))
+    if got != want:
+        r.fails.append("messages are %s" % got)
+    r.same("v7", M.node.get("v7"), [7.0] * len(M.V), "still 7")
+    r.same("c7", M.cell.get("c7"), [7.0] * len(M.C), "still 7")
+    i = list(range(len(M.V)))
+    r.pics.append(plot("voronoi_varea z, filled twice, by vertex number", i, [("w3_new", [v[2] for v in var], M.node["w3_new"])]))
+
+
+def at13(r, M, text, work):
+    # sum of the normals of the cells at a vertex, times the angle there
+    # or the area, made a unit vector
+    A, S = [[0.0] * 3 for _ in M.V], [[0.0] * 3 for _ in M.V]
+    for _, ids in M.C:
+        p = [M.V[i] for i in ids]
+        n = cross([b - a for a, b in zip(p[0], p[1])], [b - a for a, b in zip(p[0], p[2])])
+        size = math.sqrt(sum(c * c for c in n))
+        for j in range(3):
+            u, v = [[b - a for a, b in zip(p[j], p[(j + k) % 3])] for k in (1, 2)]
+            ang = math.atan2(size, sum(a * b for a, b in zip(u, v)))
+            for k in range(3):
+                A[ids[j]][k] += ang * n[k] / size
+                S[ids[j]][k] += n[k]
+    unit = lambda v: [c / math.sqrt(sum(d * d for d in v)) for c in v]
+    A, S = [unit(v) for v in A], [unit(v) for v in S]
+    for k in range(3):
+        c = "xyz"[k]
+        r.same("ga%d" % (k + 1), M.node.get("ga%d" % (k + 1)), [v[k] for v in A], "synth_normal_angle, " + c)
+        r.same("%s_n_norm" % c, M.node.get("%s_n_norm" % c), [v[k] for v in S], "synth_normal_area, " + c)
+    z = [[M.V[i][2] for i in ids] for _, ids in M.C]
+    for a, f, w in (("b_avg", lambda v: sum(v) / 3.0, "avgnodes"), ("b_sum", sum, "sumnodes"),
+                    ("b_min", min, "minnodes"), ("b_max", max, "maxnodes")):
+        r.same(a, M.cell.get(a), [f(v) for v in z], w + " of z")
+    B = Mesh(os.path.join(work, "at13_b.inp"))
+    r.same("x_n_norm", B.node.get("x_n_norm"), [7] * len(B.V), "integer attribute, still 7")
+    r.once(text, "but attribute x_n_norm is VINT / scalar / nnodes")
+    i = list(range(len(M.V)))
+    r.pics.append(plot("synth_normal_angle, by vertex number", i,
+                       [("x", [v[0] for v in A], M.node["ga1"]), ("z", [v[2] for v in A], M.node["ga3"])]))
+    r.pics.append(plot("synth_normal_area, by vertex number", i,
+                       [("x", [v[0] for v in S], M.node["x_n_norm"]), ("z", [v[2] for v in S], M.node["z_n_norm"])]))
+
+
+CHECK = {n: globals()[n] for n in ["at%02d" % i for i in range(1, 14)]}
 
 
 def doc(deck):
@@ -391,7 +538,7 @@ def main(work, logdir):
 p,li{font-size:14px;line-height:1.45}table{border-collapse:collapse;font-size:12px;margin:8px 0}td,th{border-bottom:1px solid #d0d7de;
 padding:3px 8px;text-align:left}.PASS{color:#1a7f37;font-weight:bold}.FAIL{color:#cf222e;font-weight:bold}.row{display:flex;flex-wrap:wrap;gap:10px}
 svg{border:1px solid #d0d7de;border-radius:6px}</style></head><body><h1>test_attributes</h1>
-<p><b>What it does:</b> small meshes on which <code>math</code>, <code>cmo / addatt / sumnode avgnode minnode maxnode</code>,
+<p><b>What it does:</b> small meshes on which <code>math</code>, the keywords of <code>cmo / addatt</code>,
 <code>sort</code> and <code>interpolate</code> fill attributes. Python computes every value again from the coordinates and
 the source attributes, and compares. In the pictures the line is Python's value and the dots are LaGriT's: the dots must
 lie on the line.</p><table><tr><th>deck</th><th>result</th><th>attributes and messages</th><th>what failed</th></tr>"""]

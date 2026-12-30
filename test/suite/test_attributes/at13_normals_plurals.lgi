@@ -1,0 +1,37 @@
+#####################################################################
+# at13_normals_plurals.lgi
+#
+# Keywords that made an attribute or said so, and did not fill it before
+# Dec 2026: synth_normal_angle and synth_normal_area, the unit normal at
+# each vertex of a surface, weighted by the angle or the area of its
+# triangles; and avgnodes, sumnodes, minnodes, maxnodes, the same as
+# avgnode, sumnode, minnode, maxnode. Here the surface is curved. The
+# last command is refused: x_n_norm is an integer attribute (7).
+#####################################################################
+cmo / create / q / / / quad
+quadxy / 7 6 / 0. 0. 0. / 3. 0. 0. / 3. 2. 0. / 0. 2. 0.
+createpts / brick / xyz / 7 6 1 / 1,0,0 / connect
+cmo / setatt / q / imt / 1
+cmo / setatt / q / itetclr / 1
+hextotet / 2 / m / q
+cmo / delete / q
+cmo / select / m
+math / sin / m / zic / 1,0,0 / m / xic
+math / multiply / m / zic / 1,0,0 / m / zic / m / yic
+cmo / addatt / m / zs / VDOUBLE / scalar / nnodes
+cmo / copyatt / m m / zs zic
+cmo / addatt / m / synth_normal_angle
+cmo / copyatt / m m / ga1 x_n_norm
+cmo / copyatt / m m / ga2 y_n_norm
+cmo / copyatt / m m / ga3 z_n_norm
+cmo / addatt / m / synth_normal_area
+cmo / addatt / m / avgnodes / b_avg / zs
+cmo / addatt / m / sumnodes / b_sum / zs
+cmo / addatt / m / minnodes / b_min / zs
+cmo / addatt / m / maxnodes / b_max / zs
+dump / avs / at13.inp / m
+cmo / delatt / m / x_n_norm
+cmo / addatt / m / x_n_norm / VINT / scalar / nnodes / linear / permanent / agl / 7
+cmo / addatt / m / synth_normal_angle
+dump / avs / at13_b.inp / m
+finish
