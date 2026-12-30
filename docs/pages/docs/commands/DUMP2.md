@@ -304,10 +304,12 @@ Write a gocad TSURF file of triangle elements.
 ### **`LaGriT`** <a name="lagrit"></a>
 
 <pre>
-<b>dump / lagrit /</b> file_name / [cmo_name]/ [binary OR ascii] 
+<b>dump / lagrit /</b> file_name / [cmo_name or <u><b>-all-</b></u>] / [<u><b>binary</b></u> or <b>ascii</b>] 
 </pre>
 
-Write a LaGriT restart file that contains geometry and mesh object information. The geometry belongs to the `cmo_name` with which it was created.  The  `cmo_name` can be **-all-** in which case all mesh objects are written to the file or it can specify a list of mesh objects to be written. A subsequent read/lagrit command will restart the code at the state at which the **`dump`** command was issued. The default file type is binary. 
+Writes a LaGriT restart file: one mesh object, or all with **-all-**, the default, with their attributes, psets and eltsets, the geometry (surfaces, regions, mregions) and the global values. [**`read / lagrit`**](../read_lagrit.md) brings them back.
+
+A binary file holds every number exactly. An ascii file has 13 digits: the vertices can move a little in a dump and read.
 
 <br>
 

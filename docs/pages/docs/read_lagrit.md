@@ -1,34 +1,29 @@
 
 # read/lagrit #
 
-Read a LaGriT restart file, the mesh object name and definitions are included in this file.
+Reads a LaGriT restart file, written by [**`dump / lagrit`**](commands/DUMP2.md#lagrit): all mesh objects in it with their attributes, psets and eltsets, and the geometry.
 
 ## SYNTAX ##
 
 <pre>
-<b>read</b>/ filename.<b>lg</b> or filename.<b>lagrit</b> [cmo_name (ignored)] [<b>ascii</b> or <b>binary</b>]
+<b>read / lagrit</b> / file_name
 
-<b>read / lagrit</b>/ filename.<b>lg</b> or filename.<b>lagrit</b> / [cmo_name (ignored)] / [<b>ascii</b> or <b>binary</b>]
+<b>read</b> / filename.<b>lg</b> or filename.<b>lagrit</b>
 </pre>
 
+LaGriT finds out if the file is ascii or binary. A mesh object name and the words **`ascii`** or **`binary`** may follow, as in older input files; they are not used.
 
-filename.**`lg`** or filename.**`lagrit`** - these extensions are recognized and indicate a LaGriT restart file.
-
-*`cmo_name`*  - This argument is ignored as all mesh objects in the restart file are named and defined.
-
-**`ascii`** or  **`binary`**  - The default is **`ascii`**, but the code will determine file type if this option is missing.
-
+- All mesh objects in the file are read, with their own names. A mesh object with the same name is replaced. The last one read is the current mesh object.
+- The geometry (surfaces, regions, mregions) and the global values, such as `epsilonl`, of the file replace those of the run.
+- A binary file can be read only on computers with the same byte order as the one that wrote it.
+- If the file is not a LaGriT restart file, is not complete or does not exist, an ERROR is written. Mesh objects before the damaged part are kept.
 
 
 ## EXAMPLES ##
 
 ```
 read / lagrit / file1.lg
+read / file1.lg
 ```
 
-file1.lg will be read as an ascii restart file.  If the read fails to find the ascii check string, the file will be closed and reopened for a binary read.
-
-```
-read / lagrit / hex1_mohex.bin.lg / binary
-```
-hex1_mohex.bin.lg will be read as a binary restart file. This example has the mesh object named mohex defined.
+Both read all mesh objects in file1.lg.

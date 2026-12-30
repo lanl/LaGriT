@@ -76,6 +76,14 @@ C.... Get attribute parameters
 C
       call cmo_get_attparam(att_name,cmo_name,index,ctype,crank,
      *    clength,cinter,cpers,cio,ierror_return)
+c     no such attribute: length and rank 1, as before, but do not look
+c     for its length and rank by names that are not set
+      if (ierror_return.ne.0) then
+         length=1
+         irank=1
+         ierror_return=0
+         return
+      endif
 
       call cmo_get_info(clength,cmo_name,length,il,it,icscode)
       call cmo_get_info(crank,cmo_name,irank,il,it,icscode)

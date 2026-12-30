@@ -107,7 +107,7 @@ cv_dual summary
   sum of control volume   1.000000000000E+00                                    
   relative difference  0.00E+00                                                 
   negative volumes                0                                             
-  zero-area edges                 6  (zero_tol 1.0E-12)                         
+  zero-area edges                 6  (zero_tol 1.0E-12, local 5.0E-10)          
   zero_area remove: left out of the output files                                
   negative A(ij)                  0                                             
   minimum A(ij)/d(ij)  2.500000000000E-01                                       
@@ -204,7 +204,7 @@ cv_dual summary
   sum of control volume   1.000000000000E+00                                    
   relative difference  0.00E+00                                                 
   negative volumes                0                                             
-  zero-area edges                 6  (zero_tol 1.0E-12)                         
+  zero-area edges                 6  (zero_tol 1.0E-12, local 5.0E-10)          
   zero_area remove: left out of the output files                                
   negative A(ij)                  0                                             
   minimum A(ij)/d(ij)  2.500000000000E-01                                       
@@ -475,6 +475,7 @@ cmo/addatt/cmo/idnode/VINT/scalar/nnodes/linear/permanent/agltn
 finish                                                                          
 cmo/addatt/cmo/idelem/VINT/scalar/nelements/linear/permanent/agltn              
 finish                                                                          
+read / lagrit:     1 mesh objects, ascii file                                   
 cmo delete cmo                                                                  
      Released Mesh Object: cmo                                                  
 read lagrit output_hex8_ascii.lagrit cmo                                        
@@ -482,24 +483,25 @@ cmo/addatt/cmo/idnode/VINT/scalar/nnodes/linear/permanent/agltn
 finish                                                                          
 cmo/addatt/cmo/idelem/VINT/scalar/nelements/linear/permanent/agltn              
 finish                                                                          
+read / lagrit:     1 mesh objects, ascii file                                   
 **********************                                                          
 * read lagrit binary twice                                                      
 cmo delete cmo                                                                  
      Released Mesh Object: cmo                                                  
 read lagrit output_hex8_binary.lagrit cmo                                       
-ascii read failed - will try binary                                             
 cmo/addatt/cmo/idnode/VINT/scalar/nnodes/linear/permanent/agltn                 
 finish                                                                          
 cmo/addatt/cmo/idelem/VINT/scalar/nelements/linear/permanent/agltn              
 finish                                                                          
+read / lagrit:     1 mesh objects, binary file                                  
 cmo delete cmo                                                                  
      Released Mesh Object: cmo                                                  
 read lagrit output_hex8_binary.lagrit cmo                                       
-ascii read failed - will try binary                                             
 cmo/addatt/cmo/idnode/VINT/scalar/nnodes/linear/permanent/agltn                 
 finish                                                                          
 cmo/addatt/cmo/idelem/VINT/scalar/nelements/linear/permanent/agltn              
 finish                                                                          
+read / lagrit:     1 mesh objects, binary file                                  
 **********************                                                          
 * read avs ascii twice                                                          
 cmo delete cmo                                                                  

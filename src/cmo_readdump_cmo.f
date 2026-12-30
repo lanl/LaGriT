@@ -96,9 +96,9 @@ c
 c   loop through attributes one at a time
 c
       if(iomode(1:5).eq.'ascii') then
-         read(iunit,'(i5)') iend
+         read(iunit,'(i5)',err=9998,end=9998) iend
       else
-         read(iunit) iend
+         read(iunit,err=9998,end=9998) iend
       endif
       do ii=1,iend
 C
@@ -107,10 +107,10 @@ c  interpolation, persistence, ioflag and default
 c  set values of these fields in the mesh object
 c
       if(iomode(1:5).eq.'ascii') then
-        read(iunit,10,end=9999) cname,ctype,crank,clen,cinterp,
+        read(iunit,10,err=9998,end=9998) cname,ctype,crank,clen,cinterp,
      *   cpersis,cioflag,attlen,irank
       else
-        read(iunit,end=9999) cname,ctype,crank,clen,cinterp,
+        read(iunit,err=9998,end=9998) cname,ctype,crank,clen,cinterp,
      *   cpersis,cioflag,attlen,irank
       endif
   10    format(a32/3a32/3a32/2i10)
@@ -167,9 +167,9 @@ c
             call cmo_mm_error('cmo_readdump_cmo')
          else
             if(iomode(1:5).eq.'ascii') then
-               read(iunit,20) (ifield(j),j=1,mmlength)
+               read(iunit,20,err=9998,end=9998) (ifield(j),j=1,mmlength)
             else
-               read(iunit) (ifield(j),j=1,mmlength)
+               read(iunit,err=9998,end=9998) (ifield(j),j=1,mmlength)
             endif
          endif
 C
@@ -190,9 +190,9 @@ C
             call cmo_mm_error('cmo_addatt_cmo')
          else
             if(iomode(1:5).eq.'ascii') then
-               read(iunit,25) (xfield(j),j=1,mmlength)
+               read(iunit,25,err=9998,end=9998) (xfield(j),j=1,mmlength)
             else
-               read(iunit) (xfield(j),j=1,mmlength)
+               read(iunit,err=9998,end=9998) (xfield(j),j=1,mmlength)
             endif
          endif
       elseif(ctype(1:lentype).eq.'VCHAR') then
@@ -212,17 +212,17 @@ C
             call cmo_mm_error('cmo_readdump_cmo')
          else
             if(iomode(1:5).eq.'ascii') then
-               read(iunit,22) (cfield(j),j=1,mmlength)
+               read(iunit,22,err=9998,end=9998) (cfield(j),j=1,mmlength)
   22           format(4a32)
             else
-               read(iunit) (cfield(j),j=1,mmlength)
+               read(iunit,err=9998,end=9998) (cfield(j),j=1,mmlength)
             endif
          endif
       endif
       if(iomode(1:5).eq.'ascii') then
-            read(iunit,30) iout,rout,cout,lout,itype
+            read(iunit,30,err=9998,end=9998) iout,rout,cout,lout,itype
       else
-            read(iunit ) iout,rout,cout,lout,itype
+            read(iunit,err=9998,end=9998) iout,rout,cout,lout,itype
       endif
       call cmo_set_attinfo(cname,cmo_name,iout,rout,
      *                        cout,itype,ier2)
@@ -235,6 +235,10 @@ C
 c
  
 c
+      ierror=0
+      go to 9999
+c     the file ends too early or has other data
+ 9998 ierror=1
  9999 continue
       call mmrelprt(isubname,icscode)
 c

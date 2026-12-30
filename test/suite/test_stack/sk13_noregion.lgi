@@ -1,0 +1,26 @@
+######################################################################
+#  sk13_noregion.lgi
+#
+#  A binary lagrit file with a surface but no region: a, b must come back.
+######################################################################
+read / avs / s2.inp / a
+cmo / addatt / a / v / VDOUBLE / scalar / nnodes
+math / sin / a / v / 1 0 0 / a / zic
+cmo / addatt / a / w / VINT / scalar / nelements
+cmo / setatt / a / w / 1 0 0 / 7
+pset / p1 / seq / 1 5 1
+eltset / e1 / itetclr / eq / 1
+cmo / create / b / / / hex
+createpts / brick / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / b / itetclr / 1 0 0 / 4
+cmo / select / a
+surface / sb / reflect / box / -1. -1. 0. / 2.5 2.5 30.
+dump / avs / sk13_0a.inp / a
+dump / avs / sk13_0b.inp / b
+dump / lagrit / n.lg
+cmo / delete / a
+cmo / delete / b
+read / lagrit / n.lg
+dump / avs / sk13_1a.inp / a
+dump / avs / sk13_1b.inp / b
+finish

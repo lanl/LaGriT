@@ -113,18 +113,18 @@ stack/layers/avs/out_surf_quad_bot.inp 1 out_surf_quad_low.inp 2 3 out_surf_quad
 _high.inp 3 1 out_surf_quad_top.inp 3 2                                         
  
 Layers to create:         10                                                    
-Max material number:          3                                                 
  
 Reading     4 surface files...                                                  
-cmo/addatt/mo_stack/layertyp/VINT/scalar/nnodes//permanent/agfx                 
+cmo/copy/-stk_new-/mo_stack/                                                    
 finish                                                                          
-Read first surface: out_surf_quad_bot.inp                                       
-read/avs/out_surf_quad_bot.inp/def1                                             
+cmo/addatt/-stk_new-/layertyp/VINT/scalar/nnodes//permanent/agfx                
+finish                                                                          
+read/avs/out_surf_quad_bot.inp/-stk_low-                                        
 geniee                                                                          
 finish                                                                          
 cmo/status/brief                                                                
  
-The current-mesh-object(CMO) is: def1                                           
+The current-mesh-object(CMO) is: -stk_low-                                      
  
   1 Mesh Object name: mosurf                                                    
     number of nodes =           100        number of elements =           76    
@@ -144,7 +144,13 @@ The current-mesh-object(CMO) is: def1
     dimensions topology =         3        4 nodes      4 faces      6 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  4 Mesh Object name: def1                                                      
+  4 Mesh Object name: -stk_new-                                                 
+    number of nodes =             0        number of elements =            0    
+    dimensions geometry =         3        element type =                tet    
+    dimensions topology =         3        4 nodes      4 faces      6 edges    
+    boundary flag =        16000000        status =                 inactive    
+ 
+  5 Mesh Object name: -stk_low-                                                 
     number of nodes =           100        number of elements =           76    
     dimensions geometry =         3        element type =                qua    
     dimensions topology =         2        4 nodes      4 faces      4 edges    
@@ -153,13 +159,12 @@ The current-mesh-object(CMO) is: def1
  
 finish                                                                          
 finish                                                                          
-Read surface: out_surf_quad_low.inp                                             
-read/avs/out_surf_quad_low.inp/def2                                             
+read/avs/out_surf_quad_low.inp/-stk_top-                                        
 geniee                                                                          
 finish                                                                          
 cmo/status/brief                                                                
  
-The current-mesh-object(CMO) is: def2                                           
+The current-mesh-object(CMO) is: -stk_top-                                      
  
   1 Mesh Object name: mosurf                                                    
     number of nodes =           100        number of elements =           76    
@@ -175,23 +180,29 @@ The current-mesh-object(CMO) is: def2
  
   3 Mesh Object name: mo_stack                                                  
     number of nodes =             0        number of elements =            0    
+    dimensions geometry =         3        element type =                tet    
+    dimensions topology =         3        4 nodes      4 faces      6 edges    
+    boundary flag =        16000000        status =                 inactive    
+ 
+  4 Mesh Object name: -stk_new-                                                 
+    number of nodes =             0        number of elements =            0    
     dimensions geometry =         3        element type =                qua    
     dimensions topology =         2        4 nodes      4 faces      4 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  4 Mesh Object name: def1                                                      
+  5 Mesh Object name: -stk_low-                                                 
     number of nodes =           100        number of elements =           76    
     dimensions geometry =         3        element type =                qua    
     dimensions topology =         2        4 nodes      4 faces      4 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  5 Mesh Object name: cmoprev                                                   
+  6 Mesh Object name: -stk_prev-                                                
     number of nodes =           100        number of elements =           76    
     dimensions geometry =         3        element type =                qua    
     dimensions topology =         2        4 nodes      4 faces      4 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  6 Mesh Object name: def2                                                      
+  7 Mesh Object name: -stk_top-                                                 
     number of nodes =           100        number of elements =           76    
     dimensions geometry =         3        element type =                qua    
     dimensions topology =         2        4 nodes      4 faces      4 edges    
@@ -200,122 +211,89 @@ The current-mesh-object(CMO) is: def2
  
 finish                                                                          
 finish                                                                          
-trilayer/derive/proportional/cmonxt/def1/def2/2.500000E-01/                     
-cmo/copy/cmonxt/def2/                                                           
+trilayer/derive/proportional/-stk_next-/-stk_low-/-stk_top-/2.5000000000000000E-
+01/                                                                             
+cmo/copy/-stk_next-/-stk_top-/                                                  
 finish                                                                          
 Created new trilayer with average distance of   4.9817820E-01                   
 New height: min/max     2.5070696E-01    7.5000000E-01                          
  
 Old height: min/max     1.0028278E+00    3.0000000E+00                          
 finish                                                                          
-cmo/copyatt/cmonxt/def1/itetclr/itetclr/                                        
-        76 copied from def1 itetclr to -> cmonxt itetclr                        
- 
-finish                                                                          
-Layers compared: out_surf_quad_bot.inp and refine                               
-cmo/delete/cmoprev/                                                             
-     Released Mesh Object: cmoprev                                              
-finish                                                                          
-cmo/copy/cmoprev/cmonxt/                                                        
-finish                                                                          
-addmesh/merge/mo_stack/def1/cmonxt/                                             
-searching for mo_stack attributes in cmonxt                                     
+     Released Mesh Object: -stk_prev-                                           
+addmesh/merge/-stk_new-/-stk_low-/-stk_next-/                                   
+searching for -stk_new- attributes in -stk_next-                                
  attribute not found:          66  layertyp                                     
-ADDMESH:     1 attributes not copied from cmonxt to mo_stack                    
+ADDMESH:     1 attributes not copied from -stk_next- to -stk_new-               
  
 finish                                                                          
-trilayer/derive/proportional/cmonxt/def1/def2/5.000000E-01/                     
-cmo/copy/cmonxt/def2/                                                           
-     Released Mesh Object: cmonxt                                               
+trilayer/derive/proportional/-stk_next-/-stk_low-/-stk_top-/5.0000000000000000E-
+01/                                                                             
+cmo/copy/-stk_next-/-stk_top-/                                                  
+     Released Mesh Object: -stk_next-                                           
 finish                                                                          
 Created new trilayer with average distance of   9.9635640E-01                   
 New height: min/max     5.0141392E-01    1.5000000E+00                          
  
 Old height: min/max     1.0028278E+00    3.0000000E+00                          
 finish                                                                          
-cmo/copyatt/cmonxt/def1/itetclr/itetclr/                                        
-        76 copied from def1 itetclr to -> cmonxt itetclr                        
- 
+     Released Mesh Object: -stk_prev-                                           
+addmesh/merge/-stk_new-/-stk_new-/-stk_next-/                                   
+cmo/move/-tmp_source_internal-/-stk_new-                                        
 finish                                                                          
-Layers compared: refine and refine                                              
-cmo/delete/cmoprev/                                                             
-     Released Mesh Object: cmoprev                                              
-finish                                                                          
-cmo/copy/cmoprev/cmonxt/                                                        
-finish                                                                          
-addmesh/merge/mo_stack/mo_stack/cmonxt/                                         
-cmo/move/-tmp_source_internal-/mo_stack                                         
-finish                                                                          
-searching for mo_stack attributes in cmonxt                                     
+searching for -stk_new- attributes in -stk_next-                                
  attribute not found:          66  layertyp                                     
-ADDMESH:     1 attributes not copied from cmonxt to mo_stack                    
+ADDMESH:     1 attributes not copied from -stk_next- to -stk_new-               
  
-cmo/delete/-tmp_source_internal-/                                               
+cmo/delete/-tmp_source_internal-                                                
      Released Mesh Object: -tmp_source_internal-                                
 finish                                                                          
 finish                                                                          
-trilayer/derive/proportional/cmonxt/def1/def2/7.500000E-01/                     
-cmo/copy/cmonxt/def2/                                                           
-     Released Mesh Object: cmonxt                                               
+trilayer/derive/proportional/-stk_next-/-stk_low-/-stk_top-/7.5000000000000000E-
+01/                                                                             
+cmo/copy/-stk_next-/-stk_top-/                                                  
+     Released Mesh Object: -stk_next-                                           
 finish                                                                          
 Created new trilayer with average distance of   1.4945346E+00                   
 New height: min/max     7.5212088E-01    2.2500000E+00                          
  
 Old height: min/max     1.0028278E+00    3.0000000E+00                          
 finish                                                                          
-cmo/copyatt/cmonxt/def1/itetclr/itetclr/                                        
-        76 copied from def1 itetclr to -> cmonxt itetclr                        
- 
+     Released Mesh Object: -stk_prev-                                           
+addmesh/merge/-stk_new-/-stk_new-/-stk_next-/                                   
+cmo/move/-tmp_source_internal-/-stk_new-                                        
 finish                                                                          
-Layers compared: refine and refine                                              
-cmo/delete/cmoprev/                                                             
-     Released Mesh Object: cmoprev                                              
-finish                                                                          
-cmo/copy/cmoprev/cmonxt/                                                        
-finish                                                                          
-addmesh/merge/mo_stack/mo_stack/cmonxt/                                         
-cmo/move/-tmp_source_internal-/mo_stack                                         
-finish                                                                          
-searching for mo_stack attributes in cmonxt                                     
+searching for -stk_new- attributes in -stk_next-                                
  attribute not found:          66  layertyp                                     
-ADDMESH:     1 attributes not copied from cmonxt to mo_stack                    
+ADDMESH:     1 attributes not copied from -stk_next- to -stk_new-               
  
-cmo/delete/-tmp_source_internal-/                                               
+cmo/delete/-tmp_source_internal-                                                
      Released Mesh Object: -tmp_source_internal-                                
 finish                                                                          
 finish                                                                          
-     Released Mesh Object: cmonxt                                               
-cmo/delete/def2/                                                                
-     Released Mesh Object: def2                                                 
+cmo/copy/-stk_next-/-stk_top-/                                                  
+     Released Mesh Object: -stk_next-                                           
 finish                                                                          
-Layers compared: refine and out_surf_quad_low.inp                               
-cmo/delete/cmoprev/                                                             
-     Released Mesh Object: cmoprev                                              
+     Released Mesh Object: -stk_prev-                                           
+addmesh/merge/-stk_new-/-stk_new-/-stk_next-/                                   
+cmo/move/-tmp_source_internal-/-stk_new-                                        
 finish                                                                          
-cmo/copy/cmoprev/cmonxt/                                                        
-finish                                                                          
-addmesh/merge/mo_stack/mo_stack/cmonxt/                                         
-cmo/move/-tmp_source_internal-/mo_stack                                         
-finish                                                                          
-searching for mo_stack attributes in cmonxt                                     
+searching for -stk_new- attributes in -stk_next-                                
  attribute not found:          66  layertyp                                     
-ADDMESH:     1 attributes not copied from cmonxt to mo_stack                    
+ADDMESH:     1 attributes not copied from -stk_next- to -stk_new-               
  
-cmo/delete/-tmp_source_internal-/                                               
+cmo/delete/-tmp_source_internal-                                                
      Released Mesh Object: -tmp_source_internal-                                
 finish                                                                          
 finish                                                                          
-     Released Mesh Object: def1                                                 
-cmo/delete/cmonxt/                                                              
-     Released Mesh Object: cmonxt                                               
-finish                                                                          
-Read surface: out_surf_quad_high.inp                                            
-read/avs/out_surf_quad_high.inp/def2                                            
+     Released Mesh Object: -stk_low-                                            
+     Released Mesh Object: -stk_top-                                            
+read/avs/out_surf_quad_high.inp/-stk_top-                                       
 geniee                                                                          
 finish                                                                          
 cmo/status/brief                                                                
  
-The current-mesh-object(CMO) is: def2                                           
+The current-mesh-object(CMO) is: -stk_top-                                      
  
   1 Mesh Object name: mosurf                                                    
     number of nodes =           100        number of elements =           76    
@@ -329,25 +307,37 @@ The current-mesh-object(CMO) is: def2
     dimensions topology =         2        4 nodes      4 faces      4 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  3 Mesh Object name: cmoprev                                                   
+  3 Mesh Object name: mo_stack                                                  
+    number of nodes =             0        number of elements =            0    
+    dimensions geometry =         3        element type =                tet    
+    dimensions topology =         3        4 nodes      4 faces      6 edges    
+    boundary flag =        16000000        status =                 inactive    
+ 
+  4 Mesh Object name: -stk_next-                                                
     number of nodes =           100        number of elements =           76    
     dimensions geometry =         3        element type =                qua    
     dimensions topology =         2        4 nodes      4 faces      4 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  4 Mesh Object name: mo_stack                                                  
+  5 Mesh Object name: -stk_prev-                                                
+    number of nodes =           100        number of elements =           76    
+    dimensions geometry =         3        element type =                qua    
+    dimensions topology =         2        4 nodes      4 faces      4 edges    
+    boundary flag =        16000000        status =                 inactive    
+ 
+  6 Mesh Object name: -stk_new-                                                 
     number of nodes =           500        number of elements =          380    
     dimensions geometry =         3        element type =                qua    
     dimensions topology =         2        4 nodes      4 faces      4 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  5 Mesh Object name: def1                                                      
+  7 Mesh Object name: -stk_low-                                                 
     number of nodes =           100        number of elements =           76    
     dimensions geometry =         3        element type =                qua    
     dimensions topology =         2        4 nodes      4 faces      4 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  6 Mesh Object name: def2                                                      
+  8 Mesh Object name: -stk_top-                                                 
     number of nodes =           100        number of elements =           76    
     dimensions geometry =         3        element type =                qua    
     dimensions topology =         2        4 nodes      4 faces      4 edges    
@@ -356,67 +346,51 @@ The current-mesh-object(CMO) is: def2
  
 finish                                                                          
 finish                                                                          
-trilayer/derive/proportional/cmonxt/def1/def2/5.000000E-01/                     
-cmo/copy/cmonxt/def2/                                                           
+trilayer/derive/proportional/-stk_next-/-stk_low-/-stk_top-/5.0000000000000000E-
+01/                                                                             
+cmo/copy/-stk_next-/-stk_top-/                                                  
+     Released Mesh Object: -stk_next-                                           
 finish                                                                          
 Created new trilayer with average distance of   4.0000000E-01                   
 New height: min/max     4.0000000E-01    4.0000000E-01                          
  
 Old height: min/max     8.0000000E-01    8.0000000E-01                          
 finish                                                                          
-cmo/copyatt/cmonxt/def1/itetclr/itetclr/                                        
-        76 copied from def1 itetclr to -> cmonxt itetclr                        
- 
+     Released Mesh Object: -stk_prev-                                           
+addmesh/merge/-stk_new-/-stk_new-/-stk_next-/                                   
+cmo/move/-tmp_source_internal-/-stk_new-                                        
 finish                                                                          
-Layers compared: out_surf_quad_low.inp and refine                               
-cmo/delete/cmoprev/                                                             
-     Released Mesh Object: cmoprev                                              
-finish                                                                          
-cmo/copy/cmoprev/cmonxt/                                                        
-finish                                                                          
-addmesh/merge/mo_stack/mo_stack/cmonxt/                                         
-cmo/move/-tmp_source_internal-/mo_stack                                         
-finish                                                                          
-searching for mo_stack attributes in cmonxt                                     
+searching for -stk_new- attributes in -stk_next-                                
  attribute not found:          66  layertyp                                     
-ADDMESH:     1 attributes not copied from cmonxt to mo_stack                    
+ADDMESH:     1 attributes not copied from -stk_next- to -stk_new-               
  
-cmo/delete/-tmp_source_internal-/                                               
+cmo/delete/-tmp_source_internal-                                                
      Released Mesh Object: -tmp_source_internal-                                
 finish                                                                          
 finish                                                                          
-     Released Mesh Object: cmonxt                                               
-cmo/delete/def2/                                                                
-     Released Mesh Object: def2                                                 
+cmo/copy/-stk_next-/-stk_top-/                                                  
+     Released Mesh Object: -stk_next-                                           
 finish                                                                          
-Layers compared: refine and out_surf_quad_high.inp                              
-cmo/delete/cmoprev/                                                             
-     Released Mesh Object: cmoprev                                              
+     Released Mesh Object: -stk_prev-                                           
+addmesh/merge/-stk_new-/-stk_new-/-stk_next-/                                   
+cmo/move/-tmp_source_internal-/-stk_new-                                        
 finish                                                                          
-cmo/copy/cmoprev/cmonxt/                                                        
-finish                                                                          
-addmesh/merge/mo_stack/mo_stack/cmonxt/                                         
-cmo/move/-tmp_source_internal-/mo_stack                                         
-finish                                                                          
-searching for mo_stack attributes in cmonxt                                     
+searching for -stk_new- attributes in -stk_next-                                
  attribute not found:          66  layertyp                                     
-ADDMESH:     1 attributes not copied from cmonxt to mo_stack                    
+ADDMESH:     1 attributes not copied from -stk_next- to -stk_new-               
  
-cmo/delete/-tmp_source_internal-/                                               
+cmo/delete/-tmp_source_internal-                                                
      Released Mesh Object: -tmp_source_internal-                                
 finish                                                                          
 finish                                                                          
-     Released Mesh Object: def1                                                 
-cmo/delete/cmonxt/                                                              
-     Released Mesh Object: cmonxt                                               
-finish                                                                          
-Read surface: out_surf_quad_top.inp                                             
-read/avs/out_surf_quad_top.inp/def2                                             
+     Released Mesh Object: -stk_low-                                            
+     Released Mesh Object: -stk_top-                                            
+read/avs/out_surf_quad_top.inp/-stk_top-                                        
 geniee                                                                          
 finish                                                                          
 cmo/status/brief                                                                
  
-The current-mesh-object(CMO) is: def2                                           
+The current-mesh-object(CMO) is: -stk_top-                                      
  
   1 Mesh Object name: mosurf                                                    
     number of nodes =           100        number of elements =           76    
@@ -430,25 +404,37 @@ The current-mesh-object(CMO) is: def2
     dimensions topology =         2        4 nodes      4 faces      4 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  3 Mesh Object name: cmoprev                                                   
+  3 Mesh Object name: mo_stack                                                  
+    number of nodes =             0        number of elements =            0    
+    dimensions geometry =         3        element type =                tet    
+    dimensions topology =         3        4 nodes      4 faces      6 edges    
+    boundary flag =        16000000        status =                 inactive    
+ 
+  4 Mesh Object name: -stk_next-                                                
     number of nodes =           100        number of elements =           76    
     dimensions geometry =         3        element type =                qua    
     dimensions topology =         2        4 nodes      4 faces      4 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  4 Mesh Object name: mo_stack                                                  
+  5 Mesh Object name: -stk_prev-                                                
+    number of nodes =           100        number of elements =           76    
+    dimensions geometry =         3        element type =                qua    
+    dimensions topology =         2        4 nodes      4 faces      4 edges    
+    boundary flag =        16000000        status =                 inactive    
+ 
+  6 Mesh Object name: -stk_new-                                                 
     number of nodes =           700        number of elements =          532    
     dimensions geometry =         3        element type =                qua    
     dimensions topology =         2        4 nodes      4 faces      4 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  5 Mesh Object name: def1                                                      
+  7 Mesh Object name: -stk_low-                                                 
     number of nodes =           100        number of elements =           76    
     dimensions geometry =         3        element type =                qua    
     dimensions topology =         2        4 nodes      4 faces      4 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  6 Mesh Object name: def2                                                      
+  8 Mesh Object name: -stk_top-                                                 
     number of nodes =           100        number of elements =           76    
     dimensions geometry =         3        element type =                qua    
     dimensions topology =         2        4 nodes      4 faces      4 edges    
@@ -457,99 +443,84 @@ The current-mesh-object(CMO) is: def2
  
 finish                                                                          
 finish                                                                          
-trilayer/derive/proportional/cmonxt/def1/def2/3.333333E-01/                     
-cmo/copy/cmonxt/def2/                                                           
+trilayer/derive/proportional/-stk_next-/-stk_low-/-stk_top-/3.3333333333333331E-
+01/                                                                             
+cmo/copy/-stk_next-/-stk_top-/                                                  
+     Released Mesh Object: -stk_next-                                           
 finish                                                                          
-Created new trilayer with average distance of   4.9999995E-01                   
-New height: min/max     4.9999995E-01    4.9999995E-01                          
+Created new trilayer with average distance of   5.0000000E-01                   
+New height: min/max     5.0000000E-01    5.0000000E-01                          
  
 Old height: min/max     1.5000000E+00    1.5000000E+00                          
 finish                                                                          
-cmo/copyatt/cmonxt/def1/itetclr/itetclr/                                        
-        76 copied from def1 itetclr to -> cmonxt itetclr                        
- 
+     Released Mesh Object: -stk_prev-                                           
+addmesh/merge/-stk_new-/-stk_new-/-stk_next-/                                   
+cmo/move/-tmp_source_internal-/-stk_new-                                        
 finish                                                                          
-Layers compared: out_surf_quad_high.inp and refine                              
-cmo/delete/cmoprev/                                                             
-     Released Mesh Object: cmoprev                                              
-finish                                                                          
-cmo/copy/cmoprev/cmonxt/                                                        
-finish                                                                          
-addmesh/merge/mo_stack/mo_stack/cmonxt/                                         
-cmo/move/-tmp_source_internal-/mo_stack                                         
-finish                                                                          
-searching for mo_stack attributes in cmonxt                                     
+searching for -stk_new- attributes in -stk_next-                                
  attribute not found:          66  layertyp                                     
-ADDMESH:     1 attributes not copied from cmonxt to mo_stack                    
+ADDMESH:     1 attributes not copied from -stk_next- to -stk_new-               
  
-cmo/delete/-tmp_source_internal-/                                               
+cmo/delete/-tmp_source_internal-                                                
      Released Mesh Object: -tmp_source_internal-                                
 finish                                                                          
 finish                                                                          
-trilayer/derive/proportional/cmonxt/def1/def2/6.666667E-01/                     
-cmo/copy/cmonxt/def2/                                                           
-     Released Mesh Object: cmonxt                                               
+trilayer/derive/proportional/-stk_next-/-stk_low-/-stk_top-/6.6666666666666663E-
+01/                                                                             
+cmo/copy/-stk_next-/-stk_top-/                                                  
+     Released Mesh Object: -stk_next-                                           
 finish                                                                          
 Created new trilayer with average distance of   1.0000000E+00                   
-New height: min/max     1.0000000E+00    1.0000001E+00                          
+New height: min/max     1.0000000E+00    1.0000000E+00                          
  
 Old height: min/max     1.5000000E+00    1.5000000E+00                          
 finish                                                                          
-cmo/copyatt/cmonxt/def1/itetclr/itetclr/                                        
-        76 copied from def1 itetclr to -> cmonxt itetclr                        
- 
+     Released Mesh Object: -stk_prev-                                           
+addmesh/merge/-stk_new-/-stk_new-/-stk_next-/                                   
+cmo/move/-tmp_source_internal-/-stk_new-                                        
 finish                                                                          
-Layers compared: refine and refine                                              
-cmo/delete/cmoprev/                                                             
-     Released Mesh Object: cmoprev                                              
-finish                                                                          
-cmo/copy/cmoprev/cmonxt/                                                        
-finish                                                                          
-addmesh/merge/mo_stack/mo_stack/cmonxt/                                         
-cmo/move/-tmp_source_internal-/mo_stack                                         
-finish                                                                          
-searching for mo_stack attributes in cmonxt                                     
+searching for -stk_new- attributes in -stk_next-                                
  attribute not found:          66  layertyp                                     
-ADDMESH:     1 attributes not copied from cmonxt to mo_stack                    
+ADDMESH:     1 attributes not copied from -stk_next- to -stk_new-               
  
-cmo/delete/-tmp_source_internal-/                                               
+cmo/delete/-tmp_source_internal-                                                
      Released Mesh Object: -tmp_source_internal-                                
 finish                                                                          
 finish                                                                          
-     Released Mesh Object: cmonxt                                               
-cmo/delete/def2/                                                                
-     Released Mesh Object: def2                                                 
+cmo/copy/-stk_next-/-stk_top-/                                                  
+     Released Mesh Object: -stk_next-                                           
 finish                                                                          
-Layers compared: refine and out_surf_quad_top.inp                               
-cmo/delete/cmoprev/                                                             
-     Released Mesh Object: cmoprev                                              
+     Released Mesh Object: -stk_prev-                                           
+addmesh/merge/-stk_new-/-stk_new-/-stk_next-/                                   
+cmo/move/-tmp_source_internal-/-stk_new-                                        
 finish                                                                          
-cmo/copy/cmoprev/cmonxt/                                                        
-finish                                                                          
-addmesh/merge/mo_stack/mo_stack/cmonxt/                                         
-cmo/move/-tmp_source_internal-/mo_stack                                         
-finish                                                                          
-searching for mo_stack attributes in cmonxt                                     
+searching for -stk_new- attributes in -stk_next-                                
  attribute not found:          66  layertyp                                     
-ADDMESH:     1 attributes not copied from cmonxt to mo_stack                    
+ADDMESH:     1 attributes not copied from -stk_next- to -stk_new-               
  
-cmo/delete/-tmp_source_internal-/                                               
+cmo/delete/-tmp_source_internal-                                                
      Released Mesh Object: -tmp_source_internal-                                
 finish                                                                          
+finish                                                                          
+cmo/addatt/-stk_new-/nlayers/INT/scalar/scalar/constant////                     
+finish                                                                          
+cmo/addatt/-stk_new-/nnperlayer/INT/scalar/scalar/constant////                  
+finish                                                                          
+cmo/addatt/-stk_new-/neperlayer/INT/scalar/scalar/constant////                  
 finish                                                                          
  
 ................................................................                
  
          surface name  layer color type llcorner  zic                           
 out_surf_quad_bot.inp     1    1   -1         1)   0.000000E+00                 
-               refine     2    1    2       101)   7.500000E-01                 
-               refine     3    1    2       201)   1.500000E+00                 
-               refine     4    1    2       301)   2.250000E+00                 
+refine                    2    1    2       101)   7.500000E-01                 
+refine                    3    1    2       201)   1.500000E+00                 
+refine                    4    1    2       301)   2.250000E+00                 
 out_surf_quad_low.inp     5    2    0       401)   3.000000E+00                 
-               refine     6    2    2       501)   3.400000E+00                 
+refine                    6    2    2       501)   3.400000E+00                 
 out_surf_quad_high.in     7    3    0       601)   3.800000E+00                 
-               refine     8    3    2       701)   4.300000E+00                 
-               refine     9    3    2       801)   4.800000E+00                 
+refine                    8    3    2       701)   4.300000E+00                 
+refine                    9    3    2       801)   4.800000E+00                 
 out_surf_quad_top.inp    10    3   -2       901)   5.300000E+00                 
  
 Elements per layer:         76  stacked total:            760                   
@@ -557,30 +528,19 @@ Nodes    per layer:        100  stacked total:           1000
 No Truncating layer specified.                                                  
  
 files read:         4  from total:         4                                    
+layers created:         6  from total:        10                                
  
 ................................................................                
  
-cmo/addatt/mo_stack/nlayers/INT/scalar/scalar/constant//                        
+cmo/delete/mo_stack/                                                            
+     Released Mesh Object: mo_stack                                             
 finish                                                                          
-cmo/addatt/mo_stack/nnperlayer/INT/scalar/scalar/constant//                     
+cmo/move/mo_stack/-stk_new-/                                                    
 finish                                                                          
-cmo/addatt/mo_stack/neperlayer/INT/scalar/scalar/constant//                     
-finish                                                                          
-cmo/setatt/mo_stack/nlayers 10                                                  
-         1 values reset for attribute nlayers                                   
- 
-finish                                                                          
-cmo/setatt/mo_stack/nnperlayer 100                                              
-         1 values reset for attribute nnperlayer                                
- 
-finish                                                                          
-cmo/setatt/mo_stack/neperlayer 76                                               
-         1 values reset for attribute neperlayer                                
- 
-finish                                                                          
-     Released Mesh Object: def1                                                 
-     Released Mesh Object: cmonxt                                               
-     Released Mesh Object: cmoprev                                              
+     Released Mesh Object: -stk_low-                                            
+     Released Mesh Object: -stk_top-                                            
+     Released Mesh Object: -stk_next-                                           
+     Released Mesh Object: -stk_prev-                                           
 stack done.                                                                     
  
 * fill stacked quad surfaces with hex elements                                  
@@ -696,18 +656,18 @@ stack/layers/avs/out_surf_tri_bot.inp 1 out_surf_tri_low.inp 2 3 out_surf_tri_hi
 gh.inp 3 1 out_surf_tri_top.inp 3 2                                             
  
 Layers to create:         10                                                    
-Max material number:          3                                                 
  
 Reading     4 surface files...                                                  
-cmo/addatt/mo_stack/layertyp/VINT/scalar/nnodes//permanent/agfx                 
+cmo/copy/-stk_new-/mo_stack/                                                    
 finish                                                                          
-Read first surface: out_surf_tri_bot.inp                                        
-read/avs/out_surf_tri_bot.inp/def1                                              
+cmo/addatt/-stk_new-/layertyp/VINT/scalar/nnodes//permanent/agfx                
+finish                                                                          
+read/avs/out_surf_tri_bot.inp/-stk_low-                                         
 geniee                                                                          
 finish                                                                          
 cmo/status/brief                                                                
  
-The current-mesh-object(CMO) is: def1                                           
+The current-mesh-object(CMO) is: -stk_low-                                      
  
   1 Mesh Object name: mohex                                                     
     number of nodes =          1000        number of elements =          684    
@@ -727,7 +687,13 @@ The current-mesh-object(CMO) is: def1
     dimensions topology =         3        4 nodes      4 faces      6 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  4 Mesh Object name: def1                                                      
+  4 Mesh Object name: -stk_new-                                                 
+    number of nodes =             0        number of elements =            0    
+    dimensions geometry =         3        element type =                tet    
+    dimensions topology =         3        4 nodes      4 faces      6 edges    
+    boundary flag =        16000000        status =                 inactive    
+ 
+  5 Mesh Object name: -stk_low-                                                 
     number of nodes =           100        number of elements =          152    
     dimensions geometry =         3        element type =                tri    
     dimensions topology =         2        3 nodes      3 faces      3 edges    
@@ -736,13 +702,12 @@ The current-mesh-object(CMO) is: def1
  
 finish                                                                          
 finish                                                                          
-Read surface: out_surf_tri_low.inp                                              
-read/avs/out_surf_tri_low.inp/def2                                              
+read/avs/out_surf_tri_low.inp/-stk_top-                                         
 geniee                                                                          
 finish                                                                          
 cmo/status/brief                                                                
  
-The current-mesh-object(CMO) is: def2                                           
+The current-mesh-object(CMO) is: -stk_top-                                      
  
   1 Mesh Object name: mohex                                                     
     number of nodes =          1000        number of elements =          684    
@@ -758,23 +723,29 @@ The current-mesh-object(CMO) is: def2
  
   3 Mesh Object name: mo_stack                                                  
     number of nodes =             0        number of elements =            0    
+    dimensions geometry =         3        element type =                tet    
+    dimensions topology =         3        4 nodes      4 faces      6 edges    
+    boundary flag =        16000000        status =                 inactive    
+ 
+  4 Mesh Object name: -stk_new-                                                 
+    number of nodes =             0        number of elements =            0    
     dimensions geometry =         3        element type =                tri    
     dimensions topology =         2        3 nodes      3 faces      3 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  4 Mesh Object name: def1                                                      
+  5 Mesh Object name: -stk_low-                                                 
     number of nodes =           100        number of elements =          152    
     dimensions geometry =         3        element type =                tri    
     dimensions topology =         2        3 nodes      3 faces      3 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  5 Mesh Object name: cmoprev                                                   
+  6 Mesh Object name: -stk_prev-                                                
     number of nodes =           100        number of elements =          152    
     dimensions geometry =         3        element type =                tri    
     dimensions topology =         2        3 nodes      3 faces      3 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  6 Mesh Object name: def2                                                      
+  7 Mesh Object name: -stk_top-                                                 
     number of nodes =           100        number of elements =          152    
     dimensions geometry =         3        element type =                tri    
     dimensions topology =         2        3 nodes      3 faces      3 edges    
@@ -783,122 +754,89 @@ The current-mesh-object(CMO) is: def2
  
 finish                                                                          
 finish                                                                          
-trilayer/derive/proportional/cmonxt/def1/def2/2.500000E-01/                     
-cmo/copy/cmonxt/def2/                                                           
+trilayer/derive/proportional/-stk_next-/-stk_low-/-stk_top-/2.5000000000000000E-
+01/                                                                             
+cmo/copy/-stk_next-/-stk_top-/                                                  
 finish                                                                          
 Created new trilayer with average distance of   4.9817820E-01                   
 New height: min/max     2.5070696E-01    7.5000000E-01                          
  
 Old height: min/max     1.0028278E+00    3.0000000E+00                          
 finish                                                                          
-cmo/copyatt/cmonxt/def1/itetclr/itetclr/                                        
-       152 copied from def1 itetclr to -> cmonxt itetclr                        
- 
-finish                                                                          
-Layers compared: out_surf_tri_bot.inp and refine                                
-cmo/delete/cmoprev/                                                             
-     Released Mesh Object: cmoprev                                              
-finish                                                                          
-cmo/copy/cmoprev/cmonxt/                                                        
-finish                                                                          
-addmesh/merge/mo_stack/def1/cmonxt/                                             
-searching for mo_stack attributes in cmonxt                                     
+     Released Mesh Object: -stk_prev-                                           
+addmesh/merge/-stk_new-/-stk_low-/-stk_next-/                                   
+searching for -stk_new- attributes in -stk_next-                                
  attribute not found:          66  layertyp                                     
-ADDMESH:     1 attributes not copied from cmonxt to mo_stack                    
+ADDMESH:     1 attributes not copied from -stk_next- to -stk_new-               
  
 finish                                                                          
-trilayer/derive/proportional/cmonxt/def1/def2/5.000000E-01/                     
-cmo/copy/cmonxt/def2/                                                           
-     Released Mesh Object: cmonxt                                               
+trilayer/derive/proportional/-stk_next-/-stk_low-/-stk_top-/5.0000000000000000E-
+01/                                                                             
+cmo/copy/-stk_next-/-stk_top-/                                                  
+     Released Mesh Object: -stk_next-                                           
 finish                                                                          
 Created new trilayer with average distance of   9.9635640E-01                   
 New height: min/max     5.0141392E-01    1.5000000E+00                          
  
 Old height: min/max     1.0028278E+00    3.0000000E+00                          
 finish                                                                          
-cmo/copyatt/cmonxt/def1/itetclr/itetclr/                                        
-       152 copied from def1 itetclr to -> cmonxt itetclr                        
- 
+     Released Mesh Object: -stk_prev-                                           
+addmesh/merge/-stk_new-/-stk_new-/-stk_next-/                                   
+cmo/move/-tmp_source_internal-/-stk_new-                                        
 finish                                                                          
-Layers compared: refine and refine                                              
-cmo/delete/cmoprev/                                                             
-     Released Mesh Object: cmoprev                                              
-finish                                                                          
-cmo/copy/cmoprev/cmonxt/                                                        
-finish                                                                          
-addmesh/merge/mo_stack/mo_stack/cmonxt/                                         
-cmo/move/-tmp_source_internal-/mo_stack                                         
-finish                                                                          
-searching for mo_stack attributes in cmonxt                                     
+searching for -stk_new- attributes in -stk_next-                                
  attribute not found:          66  layertyp                                     
-ADDMESH:     1 attributes not copied from cmonxt to mo_stack                    
+ADDMESH:     1 attributes not copied from -stk_next- to -stk_new-               
  
-cmo/delete/-tmp_source_internal-/                                               
+cmo/delete/-tmp_source_internal-                                                
      Released Mesh Object: -tmp_source_internal-                                
 finish                                                                          
 finish                                                                          
-trilayer/derive/proportional/cmonxt/def1/def2/7.500000E-01/                     
-cmo/copy/cmonxt/def2/                                                           
-     Released Mesh Object: cmonxt                                               
+trilayer/derive/proportional/-stk_next-/-stk_low-/-stk_top-/7.5000000000000000E-
+01/                                                                             
+cmo/copy/-stk_next-/-stk_top-/                                                  
+     Released Mesh Object: -stk_next-                                           
 finish                                                                          
 Created new trilayer with average distance of   1.4945346E+00                   
 New height: min/max     7.5212088E-01    2.2500000E+00                          
  
 Old height: min/max     1.0028278E+00    3.0000000E+00                          
 finish                                                                          
-cmo/copyatt/cmonxt/def1/itetclr/itetclr/                                        
-       152 copied from def1 itetclr to -> cmonxt itetclr                        
- 
+     Released Mesh Object: -stk_prev-                                           
+addmesh/merge/-stk_new-/-stk_new-/-stk_next-/                                   
+cmo/move/-tmp_source_internal-/-stk_new-                                        
 finish                                                                          
-Layers compared: refine and refine                                              
-cmo/delete/cmoprev/                                                             
-     Released Mesh Object: cmoprev                                              
-finish                                                                          
-cmo/copy/cmoprev/cmonxt/                                                        
-finish                                                                          
-addmesh/merge/mo_stack/mo_stack/cmonxt/                                         
-cmo/move/-tmp_source_internal-/mo_stack                                         
-finish                                                                          
-searching for mo_stack attributes in cmonxt                                     
+searching for -stk_new- attributes in -stk_next-                                
  attribute not found:          66  layertyp                                     
-ADDMESH:     1 attributes not copied from cmonxt to mo_stack                    
+ADDMESH:     1 attributes not copied from -stk_next- to -stk_new-               
  
-cmo/delete/-tmp_source_internal-/                                               
+cmo/delete/-tmp_source_internal-                                                
      Released Mesh Object: -tmp_source_internal-                                
 finish                                                                          
 finish                                                                          
-     Released Mesh Object: cmonxt                                               
-cmo/delete/def2/                                                                
-     Released Mesh Object: def2                                                 
+cmo/copy/-stk_next-/-stk_top-/                                                  
+     Released Mesh Object: -stk_next-                                           
 finish                                                                          
-Layers compared: refine and out_surf_tri_low.inp                                
-cmo/delete/cmoprev/                                                             
-     Released Mesh Object: cmoprev                                              
+     Released Mesh Object: -stk_prev-                                           
+addmesh/merge/-stk_new-/-stk_new-/-stk_next-/                                   
+cmo/move/-tmp_source_internal-/-stk_new-                                        
 finish                                                                          
-cmo/copy/cmoprev/cmonxt/                                                        
-finish                                                                          
-addmesh/merge/mo_stack/mo_stack/cmonxt/                                         
-cmo/move/-tmp_source_internal-/mo_stack                                         
-finish                                                                          
-searching for mo_stack attributes in cmonxt                                     
+searching for -stk_new- attributes in -stk_next-                                
  attribute not found:          66  layertyp                                     
-ADDMESH:     1 attributes not copied from cmonxt to mo_stack                    
+ADDMESH:     1 attributes not copied from -stk_next- to -stk_new-               
  
-cmo/delete/-tmp_source_internal-/                                               
+cmo/delete/-tmp_source_internal-                                                
      Released Mesh Object: -tmp_source_internal-                                
 finish                                                                          
 finish                                                                          
-     Released Mesh Object: def1                                                 
-cmo/delete/cmonxt/                                                              
-     Released Mesh Object: cmonxt                                               
-finish                                                                          
-Read surface: out_surf_tri_high.inp                                             
-read/avs/out_surf_tri_high.inp/def2                                             
+     Released Mesh Object: -stk_low-                                            
+     Released Mesh Object: -stk_top-                                            
+read/avs/out_surf_tri_high.inp/-stk_top-                                        
 geniee                                                                          
 finish                                                                          
 cmo/status/brief                                                                
  
-The current-mesh-object(CMO) is: def2                                           
+The current-mesh-object(CMO) is: -stk_top-                                      
  
   1 Mesh Object name: mohex                                                     
     number of nodes =          1000        number of elements =          684    
@@ -912,25 +850,37 @@ The current-mesh-object(CMO) is: def2
     dimensions topology =         2        3 nodes      3 faces      3 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  3 Mesh Object name: cmoprev                                                   
+  3 Mesh Object name: mo_stack                                                  
+    number of nodes =             0        number of elements =            0    
+    dimensions geometry =         3        element type =                tet    
+    dimensions topology =         3        4 nodes      4 faces      6 edges    
+    boundary flag =        16000000        status =                 inactive    
+ 
+  4 Mesh Object name: -stk_next-                                                
     number of nodes =           100        number of elements =          152    
     dimensions geometry =         3        element type =                tri    
     dimensions topology =         2        3 nodes      3 faces      3 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  4 Mesh Object name: mo_stack                                                  
+  5 Mesh Object name: -stk_prev-                                                
+    number of nodes =           100        number of elements =          152    
+    dimensions geometry =         3        element type =                tri    
+    dimensions topology =         2        3 nodes      3 faces      3 edges    
+    boundary flag =        16000000        status =                 inactive    
+ 
+  6 Mesh Object name: -stk_new-                                                 
     number of nodes =           500        number of elements =          760    
     dimensions geometry =         3        element type =                tri    
     dimensions topology =         2        3 nodes      3 faces      3 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  5 Mesh Object name: def1                                                      
+  7 Mesh Object name: -stk_low-                                                 
     number of nodes =           100        number of elements =          152    
     dimensions geometry =         3        element type =                tri    
     dimensions topology =         2        3 nodes      3 faces      3 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  6 Mesh Object name: def2                                                      
+  8 Mesh Object name: -stk_top-                                                 
     number of nodes =           100        number of elements =          152    
     dimensions geometry =         3        element type =                tri    
     dimensions topology =         2        3 nodes      3 faces      3 edges    
@@ -939,67 +889,51 @@ The current-mesh-object(CMO) is: def2
  
 finish                                                                          
 finish                                                                          
-trilayer/derive/proportional/cmonxt/def1/def2/5.000000E-01/                     
-cmo/copy/cmonxt/def2/                                                           
+trilayer/derive/proportional/-stk_next-/-stk_low-/-stk_top-/5.0000000000000000E-
+01/                                                                             
+cmo/copy/-stk_next-/-stk_top-/                                                  
+     Released Mesh Object: -stk_next-                                           
 finish                                                                          
 Created new trilayer with average distance of   4.0000000E-01                   
 New height: min/max     4.0000000E-01    4.0000000E-01                          
  
 Old height: min/max     8.0000000E-01    8.0000000E-01                          
 finish                                                                          
-cmo/copyatt/cmonxt/def1/itetclr/itetclr/                                        
-       152 copied from def1 itetclr to -> cmonxt itetclr                        
- 
+     Released Mesh Object: -stk_prev-                                           
+addmesh/merge/-stk_new-/-stk_new-/-stk_next-/                                   
+cmo/move/-tmp_source_internal-/-stk_new-                                        
 finish                                                                          
-Layers compared: out_surf_tri_low.inp and refine                                
-cmo/delete/cmoprev/                                                             
-     Released Mesh Object: cmoprev                                              
-finish                                                                          
-cmo/copy/cmoprev/cmonxt/                                                        
-finish                                                                          
-addmesh/merge/mo_stack/mo_stack/cmonxt/                                         
-cmo/move/-tmp_source_internal-/mo_stack                                         
-finish                                                                          
-searching for mo_stack attributes in cmonxt                                     
+searching for -stk_new- attributes in -stk_next-                                
  attribute not found:          66  layertyp                                     
-ADDMESH:     1 attributes not copied from cmonxt to mo_stack                    
+ADDMESH:     1 attributes not copied from -stk_next- to -stk_new-               
  
-cmo/delete/-tmp_source_internal-/                                               
+cmo/delete/-tmp_source_internal-                                                
      Released Mesh Object: -tmp_source_internal-                                
 finish                                                                          
 finish                                                                          
-     Released Mesh Object: cmonxt                                               
-cmo/delete/def2/                                                                
-     Released Mesh Object: def2                                                 
+cmo/copy/-stk_next-/-stk_top-/                                                  
+     Released Mesh Object: -stk_next-                                           
 finish                                                                          
-Layers compared: refine and out_surf_tri_high.inp                               
-cmo/delete/cmoprev/                                                             
-     Released Mesh Object: cmoprev                                              
+     Released Mesh Object: -stk_prev-                                           
+addmesh/merge/-stk_new-/-stk_new-/-stk_next-/                                   
+cmo/move/-tmp_source_internal-/-stk_new-                                        
 finish                                                                          
-cmo/copy/cmoprev/cmonxt/                                                        
-finish                                                                          
-addmesh/merge/mo_stack/mo_stack/cmonxt/                                         
-cmo/move/-tmp_source_internal-/mo_stack                                         
-finish                                                                          
-searching for mo_stack attributes in cmonxt                                     
+searching for -stk_new- attributes in -stk_next-                                
  attribute not found:          66  layertyp                                     
-ADDMESH:     1 attributes not copied from cmonxt to mo_stack                    
+ADDMESH:     1 attributes not copied from -stk_next- to -stk_new-               
  
-cmo/delete/-tmp_source_internal-/                                               
+cmo/delete/-tmp_source_internal-                                                
      Released Mesh Object: -tmp_source_internal-                                
 finish                                                                          
 finish                                                                          
-     Released Mesh Object: def1                                                 
-cmo/delete/cmonxt/                                                              
-     Released Mesh Object: cmonxt                                               
-finish                                                                          
-Read surface: out_surf_tri_top.inp                                              
-read/avs/out_surf_tri_top.inp/def2                                              
+     Released Mesh Object: -stk_low-                                            
+     Released Mesh Object: -stk_top-                                            
+read/avs/out_surf_tri_top.inp/-stk_top-                                         
 geniee                                                                          
 finish                                                                          
 cmo/status/brief                                                                
  
-The current-mesh-object(CMO) is: def2                                           
+The current-mesh-object(CMO) is: -stk_top-                                      
  
   1 Mesh Object name: mohex                                                     
     number of nodes =          1000        number of elements =          684    
@@ -1013,25 +947,37 @@ The current-mesh-object(CMO) is: def2
     dimensions topology =         2        3 nodes      3 faces      3 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  3 Mesh Object name: cmoprev                                                   
+  3 Mesh Object name: mo_stack                                                  
+    number of nodes =             0        number of elements =            0    
+    dimensions geometry =         3        element type =                tet    
+    dimensions topology =         3        4 nodes      4 faces      6 edges    
+    boundary flag =        16000000        status =                 inactive    
+ 
+  4 Mesh Object name: -stk_next-                                                
     number of nodes =           100        number of elements =          152    
     dimensions geometry =         3        element type =                tri    
     dimensions topology =         2        3 nodes      3 faces      3 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  4 Mesh Object name: mo_stack                                                  
+  5 Mesh Object name: -stk_prev-                                                
+    number of nodes =           100        number of elements =          152    
+    dimensions geometry =         3        element type =                tri    
+    dimensions topology =         2        3 nodes      3 faces      3 edges    
+    boundary flag =        16000000        status =                 inactive    
+ 
+  6 Mesh Object name: -stk_new-                                                 
     number of nodes =           700        number of elements =         1064    
     dimensions geometry =         3        element type =                tri    
     dimensions topology =         2        3 nodes      3 faces      3 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  5 Mesh Object name: def1                                                      
+  7 Mesh Object name: -stk_low-                                                 
     number of nodes =           100        number of elements =          152    
     dimensions geometry =         3        element type =                tri    
     dimensions topology =         2        3 nodes      3 faces      3 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  6 Mesh Object name: def2                                                      
+  8 Mesh Object name: -stk_top-                                                 
     number of nodes =           100        number of elements =          152    
     dimensions geometry =         3        element type =                tri    
     dimensions topology =         2        3 nodes      3 faces      3 edges    
@@ -1040,130 +986,104 @@ The current-mesh-object(CMO) is: def2
  
 finish                                                                          
 finish                                                                          
-trilayer/derive/proportional/cmonxt/def1/def2/3.333333E-01/                     
-cmo/copy/cmonxt/def2/                                                           
+trilayer/derive/proportional/-stk_next-/-stk_low-/-stk_top-/3.3333333333333331E-
+01/                                                                             
+cmo/copy/-stk_next-/-stk_top-/                                                  
+     Released Mesh Object: -stk_next-                                           
 finish                                                                          
-Created new trilayer with average distance of   4.9999995E-01                   
-New height: min/max     4.9999995E-01    4.9999995E-01                          
+Created new trilayer with average distance of   5.0000000E-01                   
+New height: min/max     5.0000000E-01    5.0000000E-01                          
  
 Old height: min/max     1.5000000E+00    1.5000000E+00                          
 finish                                                                          
-cmo/copyatt/cmonxt/def1/itetclr/itetclr/                                        
-       152 copied from def1 itetclr to -> cmonxt itetclr                        
- 
+     Released Mesh Object: -stk_prev-                                           
+addmesh/merge/-stk_new-/-stk_new-/-stk_next-/                                   
+cmo/move/-tmp_source_internal-/-stk_new-                                        
 finish                                                                          
-Layers compared: out_surf_tri_high.inp and refine                               
-cmo/delete/cmoprev/                                                             
-     Released Mesh Object: cmoprev                                              
-finish                                                                          
-cmo/copy/cmoprev/cmonxt/                                                        
-finish                                                                          
-addmesh/merge/mo_stack/mo_stack/cmonxt/                                         
-cmo/move/-tmp_source_internal-/mo_stack                                         
-finish                                                                          
-searching for mo_stack attributes in cmonxt                                     
+searching for -stk_new- attributes in -stk_next-                                
  attribute not found:          66  layertyp                                     
-ADDMESH:     1 attributes not copied from cmonxt to mo_stack                    
+ADDMESH:     1 attributes not copied from -stk_next- to -stk_new-               
  
-cmo/delete/-tmp_source_internal-/                                               
+cmo/delete/-tmp_source_internal-                                                
      Released Mesh Object: -tmp_source_internal-                                
 finish                                                                          
 finish                                                                          
-trilayer/derive/proportional/cmonxt/def1/def2/6.666667E-01/                     
-cmo/copy/cmonxt/def2/                                                           
-     Released Mesh Object: cmonxt                                               
+trilayer/derive/proportional/-stk_next-/-stk_low-/-stk_top-/6.6666666666666663E-
+01/                                                                             
+cmo/copy/-stk_next-/-stk_top-/                                                  
+     Released Mesh Object: -stk_next-                                           
 finish                                                                          
 Created new trilayer with average distance of   1.0000000E+00                   
-New height: min/max     1.0000000E+00    1.0000001E+00                          
+New height: min/max     1.0000000E+00    1.0000000E+00                          
  
 Old height: min/max     1.5000000E+00    1.5000000E+00                          
 finish                                                                          
-cmo/copyatt/cmonxt/def1/itetclr/itetclr/                                        
-       152 copied from def1 itetclr to -> cmonxt itetclr                        
- 
+     Released Mesh Object: -stk_prev-                                           
+addmesh/merge/-stk_new-/-stk_new-/-stk_next-/                                   
+cmo/move/-tmp_source_internal-/-stk_new-                                        
 finish                                                                          
-Layers compared: refine and refine                                              
-cmo/delete/cmoprev/                                                             
-     Released Mesh Object: cmoprev                                              
-finish                                                                          
-cmo/copy/cmoprev/cmonxt/                                                        
-finish                                                                          
-addmesh/merge/mo_stack/mo_stack/cmonxt/                                         
-cmo/move/-tmp_source_internal-/mo_stack                                         
-finish                                                                          
-searching for mo_stack attributes in cmonxt                                     
+searching for -stk_new- attributes in -stk_next-                                
  attribute not found:          66  layertyp                                     
-ADDMESH:     1 attributes not copied from cmonxt to mo_stack                    
+ADDMESH:     1 attributes not copied from -stk_next- to -stk_new-               
  
-cmo/delete/-tmp_source_internal-/                                               
+cmo/delete/-tmp_source_internal-                                                
      Released Mesh Object: -tmp_source_internal-                                
 finish                                                                          
 finish                                                                          
-     Released Mesh Object: cmonxt                                               
-cmo/delete/def2/                                                                
-     Released Mesh Object: def2                                                 
+cmo/copy/-stk_next-/-stk_top-/                                                  
+     Released Mesh Object: -stk_next-                                           
 finish                                                                          
-Layers compared: refine and out_surf_tri_top.inp                                
-cmo/delete/cmoprev/                                                             
-     Released Mesh Object: cmoprev                                              
+     Released Mesh Object: -stk_prev-                                           
+addmesh/merge/-stk_new-/-stk_new-/-stk_next-/                                   
+cmo/move/-tmp_source_internal-/-stk_new-                                        
 finish                                                                          
-cmo/copy/cmoprev/cmonxt/                                                        
-finish                                                                          
-addmesh/merge/mo_stack/mo_stack/cmonxt/                                         
-cmo/move/-tmp_source_internal-/mo_stack                                         
-finish                                                                          
-searching for mo_stack attributes in cmonxt                                     
+searching for -stk_new- attributes in -stk_next-                                
  attribute not found:          66  layertyp                                     
-ADDMESH:     1 attributes not copied from cmonxt to mo_stack                    
+ADDMESH:     1 attributes not copied from -stk_next- to -stk_new-               
  
-cmo/delete/-tmp_source_internal-/                                               
+cmo/delete/-tmp_source_internal-                                                
      Released Mesh Object: -tmp_source_internal-                                
 finish                                                                          
+finish                                                                          
+cmo/addatt/-stk_new-/nlayers/INT/scalar/scalar/constant////                     
+finish                                                                          
+cmo/addatt/-stk_new-/nnperlayer/INT/scalar/scalar/constant////                  
+finish                                                                          
+cmo/addatt/-stk_new-/neperlayer/INT/scalar/scalar/constant////                  
 finish                                                                          
  
 ................................................................                
  
          surface name  layer color type llcorner  zic                           
- out_surf_tri_bot.inp     1    1   -1         1)   0.000000E+00                 
-               refine     2    1    2       101)   7.500000E-01                 
-               refine     3    1    2       201)   1.500000E+00                 
-               refine     4    1    2       301)   2.250000E+00                 
- out_surf_tri_low.inp     5    2    0       401)   3.000000E+00                 
-               refine     6    2    2       501)   3.400000E+00                 
+out_surf_tri_bot.inp      1    1   -1         1)   0.000000E+00                 
+refine                    2    1    2       101)   7.500000E-01                 
+refine                    3    1    2       201)   1.500000E+00                 
+refine                    4    1    2       301)   2.250000E+00                 
+out_surf_tri_low.inp      5    2    0       401)   3.000000E+00                 
+refine                    6    2    2       501)   3.400000E+00                 
 out_surf_tri_high.inp     7    3    0       601)   3.800000E+00                 
-               refine     8    3    2       701)   4.300000E+00                 
-               refine     9    3    2       801)   4.800000E+00                 
- out_surf_tri_top.inp    10    3   -2       901)   5.300000E+00                 
+refine                    8    3    2       701)   4.300000E+00                 
+refine                    9    3    2       801)   4.800000E+00                 
+out_surf_tri_top.inp     10    3   -2       901)   5.300000E+00                 
  
 Elements per layer:        152  stacked total:           1520                   
 Nodes    per layer:        100  stacked total:           1000                   
 No Truncating layer specified.                                                  
  
 files read:         4  from total:         4                                    
+layers created:         6  from total:        10                                
  
 ................................................................                
  
-cmo/addatt/mo_stack/nlayers/INT/scalar/scalar/constant//                        
+cmo/delete/mo_stack/                                                            
+     Released Mesh Object: mo_stack                                             
 finish                                                                          
-cmo/addatt/mo_stack/nnperlayer/INT/scalar/scalar/constant//                     
+cmo/move/mo_stack/-stk_new-/                                                    
 finish                                                                          
-cmo/addatt/mo_stack/neperlayer/INT/scalar/scalar/constant//                     
-finish                                                                          
-cmo/setatt/mo_stack/nlayers 10                                                  
-         1 values reset for attribute nlayers                                   
- 
-finish                                                                          
-cmo/setatt/mo_stack/nnperlayer 100                                              
-         1 values reset for attribute nnperlayer                                
- 
-finish                                                                          
-cmo/setatt/mo_stack/neperlayer 152                                              
-         1 values reset for attribute neperlayer                                
- 
-finish                                                                          
-     Released Mesh Object: def1                                                 
-     Released Mesh Object: cmonxt                                               
-     Released Mesh Object: cmoprev                                              
+     Released Mesh Object: -stk_low-                                            
+     Released Mesh Object: -stk_top-                                            
+     Released Mesh Object: -stk_next-                                           
+     Released Mesh Object: -stk_prev-                                           
 stack done.                                                                     
  
 * fill stacked quad surfaces with hex elements                                  

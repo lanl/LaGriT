@@ -1,0 +1,34 @@
+######################################################################
+#  sk07_flip.lgi
+#
+#  The direction of the cells. a: triangles that point down, turned by flip.
+#  b: the same with quads. c: one file points down. d: cells that begin at
+#  other vertices and go both ways around. e: all down, no flip: a WARNING.
+#  In a to d all prisms and hexes must be right side out, not twisted.
+######################################################################
+cmo / create / st_a
+stack / layers / avs / down1.inp 1 down2.inp 2 down3.inp 3 / flip
+dump / avs / sk07_a.inp / st_a
+stack / fill / f_a / st_a
+dump / avs / sk07_af.inp / f_a
+cmo / create / st_b
+stack / layers / avs / qdown1.inp 1 qdown2.inp 2 qdown3.inp 3 / flip
+dump / avs / sk07_b.inp / st_b
+stack / fill / f_b / st_b
+dump / avs / sk07_bf.inp / f_b
+cmo / create / st_c
+stack / layers / avs / s1.inp 1 down2.inp 2 s3.inp 3
+dump / avs / sk07_c.inp / st_c
+stack / fill / f_c / st_c
+dump / avs / sk07_cf.inp / f_c
+cmo / create / st_d
+stack / layers / avs / s1.inp 1 s2.inp 2 rot3.inp 3 s4.inp 3
+dump / avs / sk07_d.inp / st_d
+stack / fill / f_d / st_d
+dump / avs / sk07_df.inp / f_d
+cmo / create / st_e
+stack / layers / avs / down1.inp 1 down2.inp 2 down3.inp 3
+dump / avs / sk07_e.inp / st_e
+stack / fill / f_e / st_e
+dump / avs / sk07_ef.inp / f_e
+finish

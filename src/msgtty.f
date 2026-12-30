@@ -2293,10 +2293,11 @@ C           stack layers : READ/MERGE LIST OF SURFACE FILES INTO CMO
      *                          nwds,ierr2)
 
             else
-              write(logmess,'(a)')'STACK options are layer or fill'
+              write(logmess,'(a)')
+     *          'ERROR: stack: the options are layers and fill'
               call writloga('default',1,logmess,0,ierrw)
+              ierr2 = 1
             endif
-            ierr2 = 0
  
          elseif(idsb(1:lenidsb).eq.'math') then
 C

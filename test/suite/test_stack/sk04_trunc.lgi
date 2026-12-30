@@ -1,0 +1,38 @@
+######################################################################
+#  sk04_trunc.lgi
+#
+#  trunc: a surface truncates all below it. a: the last (hill). b: the third
+#  of five, with buffers. c: the second. d: with refinement and buffers. e:
+#  with pinch.
+######################################################################
+cmo / create / st_a
+stack / layers / avs / s1.inp 1 s2.inp 2 s3.inp 3 hill.inp 3 / trunc
+dump / avs / sk04_a.inp / st_a
+stack / fill / f_a / st_a
+dump / avs / sk04_af.inp / f_a
+cmo / create / st_b
+stack / layers / &
+  avs / s1.inp 1 s2.inp 2 hill.inp 3 s4.inp 4 top.inp 5 / truncate 3 / &
+  buffer 1.
+dump / avs / sk04_b.inp / st_b
+stack / fill / f_b / st_b
+dump / avs / sk04_bf.inp / f_b
+cmo / create / st_c
+stack / layers / avs / q1.inp 1 qhill.inp 2 q3.inp 3 q4.inp 3 / trunc 2
+dump / avs / sk04_c.inp / st_c
+stack / fill / f_c / st_c
+dump / avs / sk04_cf.inp / f_c
+cmo / create / st_d
+stack / layers / &
+  avs / s1.inp 1 s2.inp 2 1 s3.inp 3 2 hill.inp 4 1 s4.inp 4 / trunc 4 / &
+  buffer 2.
+dump / avs / sk04_d.inp / st_d
+stack / fill / f_d / st_d
+dump / avs / sk04_df.inp / f_d
+cmo / create / st_e
+stack / layers / &
+  avs / s1.inp 1 s2.inp 2 s3.inp 3 hill.inp 3 / trunc 4 / pinch 5.
+dump / avs / sk04_e.inp / st_e
+stack / fill / f_e / st_e
+dump / avs / sk04_ef.inp / f_e
+finish

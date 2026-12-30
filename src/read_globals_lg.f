@@ -51,7 +51,6 @@ C     LOCAL VARIABLE DEFINITION
 C
       integer i, len,  icscode, numint,numreal,numchar,j
       character*32 partname
-      character*132 logmess
 C
  
 C
@@ -72,18 +71,21 @@ C
 c
 c... read number of globals, names, types and indices
 c
- 5    if(iomode.eq.'ascii') then
-         read(iunit,10,err=9998) number_of_globals
+      if(iomode.eq.'ascii') then
+         read(iunit,10,err=9998,end=9998) number_of_globals
       else
-         read(iunit) number_of_globals
+         read(iunit,err=9998,end=9998) number_of_globals
       endif
       if(iomode.eq.'ascii') then
-         read(iunit,40,err=9998) (global_name(i),i=1,number_of_globals)
-         read(iunit,20,err=9998) (global_type(i),i=1,number_of_globals)
-         read(iunit,20,err=9998) (global_index(i),i=1,number_of_globals)
+         read(iunit,40,err=9998,end=9998)
+     *   (global_name(i),i=1,number_of_globals)
+         read(iunit,20,err=9998,end=9998)
+     *   (global_type(i),i=1,number_of_globals)
+         read(iunit,20,err=9998,end=9998)
+     *   (global_index(i),i=1,number_of_globals)
  
       else
-         read(iunit) (global_name(i),global_type(i),
+         read(iunit,err=9998,end=9998) (global_name(i),global_type(i),
      *     global_index(i),i=1,number_of_globals)
  
       endif
@@ -96,45 +98,42 @@ c... first count up number of each
 c
  
       if(iomode.eq.'ascii') then
-         read(iunit,20,err=9998) numint,numreal,numchar
+         read(iunit,20,err=9998,end=9998) numint,numreal,numchar
       else
-         read(iunit)  numint,numreal,numchar
+         read(iunit,err=9998,end=9998)  numint,numreal,numchar
       endif
       if(numint.ne.0) then
          if(iomode.eq.'ascii') then
-            read(iunit,20,err=9998) (global_integer(1,j),
+            read(iunit,20,err=9998,end=9998) (global_integer(1,j),
      *          global_integer(2,j),j=1,numint)
          else
-            read(iunit)   (global_integer(1,j),
+            read(iunit,err=9998,end=9998)   (global_integer(1,j),
      *          global_integer(2,j),j=1,numint)
          endif
       endif
       if(numreal.ne.0) then
          if(iomode.eq.'ascii') then
-            read(iunit,30,err=9998) (global_real(1,j),
+            read(iunit,30,err=9998,end=9998) (global_real(1,j),
      *          global_real(2,j),j=1,numreal)
          else
-            read(iunit)   (global_real(1,j),
+            read(iunit,err=9998,end=9998)   (global_real(1,j),
      *          global_real(2,j),j=1,numreal)
          endif
       endif
       if(numchar.ne.0) then
          if(iomode.eq.'ascii') then
-            read(iunit,40,err=9998) (global_character(1,j),
+            read(iunit,40,err=9998,end=9998) (global_character(1,j),
      *          global_character(2,j),j=1,numchar)
          else
-            read(iunit)   (global_character(1,j),
+            read(iunit,err=9998,end=9998)   (global_character(1,j),
      *          global_character(2,j),j=1,numchar)
          endif
       endif
       ierror=0
       go to 9999
- 9998 write(logmess,"('ascii read failed - will try binary')")
-      call writloga('default',0,logmess,0,icscode)
-      close (iunit)
-      open (iunit,file=ifile,form='unformatted')
-      iomode='binary'
-      go to 5
+c     the file ends too early or has other data
+ 9998 ierror=1
+      go to 9999
  30   format(5f22.14)
  40   format(4a32)
  9999 return

@@ -1,0 +1,43 @@
+######################################################################
+#  sk09_names.lgi
+#
+#  a: files with the names of options, and a long one. b: a stack where there
+#  was one; its attribute my_att stays. c: the mesh objects def1, def2,
+#  cmonxt and cmoprev, once used by the code itself, must be as before. d: x,
+#  y differ by 0.000001: accepted. e: stack / fill into the stack itself.
+######################################################################
+read / avs / s1.inp / def1
+read / avs / s2.inp / def2
+read / avs / s3.inp / cmonxt
+read / avs / s4.inp / cmoprev
+cmo / create / st_a
+stack / layers / &
+  avs / s1.inp 1 trunc_map.inp 2 buffer.2.inp 3 refined.inp 4 / &
+  a_long_file_name_for_the_surface_at_the_top_of_the_model.inp 4
+dump / avs / sk09_a.inp / st_a
+stack / fill / f_a / st_a
+dump / avs / sk09_af.inp / f_a
+cmo / create / two
+cmo / addatt / two / my_att / VINT / scalar / nnodes
+stack / layers / avs / s1.inp 1 s2.inp 2 s3.inp 3 s4.inp 3
+stack / layers / avs / s1.inp 1 s2.inp 2 s4.inp 3
+cmo / setatt / two / my_att / 1 0 0 / 4
+dump / avs / sk09_b.inp / two
+stack / fill / f_b / two
+dump / avs / sk09_bf.inp / f_b
+dump / avs / sk09_def1.inp / def1
+dump / avs / sk09_def2.inp / def2
+dump / avs / sk09_cmonxt.inp / cmonxt
+dump / avs / sk09_cmoprev.inp / cmoprev
+cmo / create / st_d
+stack / layers / avs / s1.inp 1 eps.inp 2 s4.inp 3
+dump / avs / sk09_d.inp / st_d
+stack / fill / f_d / st_d
+dump / avs / sk09_df.inp / f_d
+cmo / create / st_e
+stack / layers / avs / s1.inp 1 s2.inp 2 s4.inp 3
+dump / avs / sk09_e.inp / st_e
+stack / fill / st_e / st_e
+dump / avs / sk09_ef.inp / st_e
+cmo / list
+finish

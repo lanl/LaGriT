@@ -8,111 +8,90 @@ tags: stack layers
 
 -------
 
+**`stack / layers`** reads surfaces from files and puts them on top of each other in one mesh object of triangles or quads. **`stack / fill`** fills the space between them with prisms or hexes.
 
-The **stack/layers** command is used to read surfaces and merge into a
- single stacked layers cmo. The surfaces must have the same number of
- nodes, and the x,y coordinates of each layer must be the same. (i.e.
- x_n,y_n of surface M must equal x_n,y_n of surface N), and the
- surfaces must be single valued functions of z. 
+<a href="figures/stack_options.svg"><img width="980" src="figures/stack_options.svg" alt="Cuts through stacks made with the options of stack / layers"></a>
 
-The first file listed is bottom, last file is the top surface.
-
-The lower elevation of each layer truncates the upper. The second from
- last surface can be made to truncate all lower surfaces, commonly done
- with a topographic surface.
-
- 
-
-Three scalar attributes are added and used later by the **`stack/fill`** command.
-- **nlayers** are the total number of layers in the stacked cmo, this includes layers added
- for refinement. nnperlayer are the number of nodes in each of the
- layers. 
-- **neperlayer** are the number of elements in each of the layers.
-- **layertyp** is created to indicate what type of layer each node is in.
-  Value -1 is bottom,  -2 is top, 0 is the surfaces read at input, 1 is a derived interface buffer, 2 is a derived refinement layer.
+Cuts through stacks. Each material has its own color; the surfaces that were read are black, buffer layers red, refinement layers blue.
 
 
 ## SYNTAX
 
 <pre>
 cmo/create/ cmo_stack
-<b>stack/layers</b> / [<b>avs</b> or <b>gmv</b>] [minx,miny, maxx,maxy] / & 
+<b>stack/layers</b> / [<b>avs</b> or <b>gmv</b>] / [minx, miny, maxx, maxy] / & 
   file_bot(1) [matnum] &
   file_lay(i) [matnum, refnum] &
   file_top(n) [matnum, refnum] &
-  [ <b>flip</b> ] [ <b>buffer</b> [xdistance] ] [ <b>pinch</b> xthick ] <b>trunc</b> [ifile_no] [ <b>dpinch</b> xvalue / <b>dmin</b> xvalue ] 
+  / [ <b>flip</b> ] [ <b>trunc</b> [ifile_no] ] [ <b>pinch</b> xthick ] [ <b>buffer</b> xdistance ] &
+    [ <b>dpinch</b> dvalue ] [ <b>dmin</b> mvalue ] [ <b>move</b> <b>1</b> or <b>2</b> or <b>3</b> ]
 
 <b>stack/fill</b> / cmo_3D / cmo_stack
 </pre>
 
-### Required Options
 
-The stacked layers are read into the current mesh object. Create and name the stacked mesh object with **cmo/create**/cmo_stack before command **`stack/layers`**.
+## stack / layers
 
+The stack is made in the current mesh object: use **cmo / create** before. What was in it is replaced; its attributes stay.
 
-**`stack/fill`** command creates a new mesh object `cmo_3D` from the stacked mesh `cmo_stack`.
-The stacked 2D layers are filled to create 3D elements. For triangulated surfaces, the elements will be prisms, and for quad sheets the filler elements will be hex. 
+**The surfaces** are single-valued functions z(x,y), of triangles only or of quads only. The first file is the bottom, the last file the top. They must fit to each other:
 
+- the same number of vertices and cells;
+- the same x and y for each vertex, to 1/10000 of the size of the surface;
+- the same vertices in each cell. The cells can begin at another vertex, or go the other way around: the stack has the cells of the first file.
 
-**avs** or **gmv** are the allowable file types that can be read. These must be surfaces with element type **quad** or **tri**.
+If they do not fit, or a word is wrong, an ERROR says why. No stack is made then, and the current mesh object does not change.
 
+**avs** or **gmv** is the type of the files, default avs.
 
-`minx, miny, maxx, maxy` is optional argument that allows a subset of the surfaces to be used. 
+`minx, miny, maxx, maxy`: only the cells inside this box are used.
 
-`file(1) ... file(n)`  is the list of files to read from bottom surface to top.
-Each surface can be followed by an integer value to indicate a material
-number, and an integer value to indicate the number of layers to add as
-refinement between input surfaces. 
+`matnum`, an integer after the file name, is the material number (itetclr) of the unit above the surface, whatever itetclr the file has. 
 
+- If some files have no number, they get their place in the list: 1, 2, 3 ...
+- If no file has a number, the cells keep the itetclr of the files. With **`buffer`** they are numbered 1, 2, 3 ... also then.
 
-`mat_num` and `ref_num` material number and refinement count are optional arguments for each file so the file list can look like one of the following 3 syntax lines:
-<pre>
-    file_bottom, file2, ... file_top 
-    file_bottom mat_num, file2 mat_num, ... file_top mat_num 
-    file_bottom mat_num, file2 mat_num [ref_num], ... file_top mat_num [ref_num]
-</pre>
+`refnum`, a second integer, is the number of refinement layers between this surface and the one below. They divide the unit in equal parts. The first file has none.
 
+The lower of two surfaces that cross truncates the upper one.
 
-`mat_num` is the material number for the unit defined by upper and lower surface. These values will detirmine the element colors when the
- layers are filled with element volumes.
+### Options
 
-`ref_num` is the number of refinement layers to add between two surfaces. Refinement is done proportionallly, creating new layers
- between the choosen surfaces. The first filename can not have a refinement number, units start at second file name. See examples
- below.
+The options come after the files.
 
+**`flip`** turns the cells so that their normals point up. Without it a WARNING tells if they point down; the prisms or hexes are then inside out.
 
-### Additional Options
+**`trunc`** `ifile_no`: surface number `ifile_no` truncates all surfaces below it. This is commonly done with the topography. Without a number the last (top) surface truncates.
 
-
-**`flip`**  will flip elements so the normals point positive Z direction, no change if normals are already up direction.
-
-
-**`buffer`** creates buffer layers around interfaces at a distance equal to `xvalue`. It derives layers above and
-below each surface that is read in to the stack routine. Buffers are not created around refinement layers or on the top and bottom surfaces.
-
-
-**`trunc`**  causes all layers below the choosen surface to be truncated. The truncating surface is indicated by
-the integer `ifile_no`. For instance, 5 will truncate all layers below the 5th surface by the 5th surface. Without `ifile_no`, the last (top) surface truncates.
-
-
-**`pinch`** `xthick` controls how layers are made coincident  where they cross and will also help to control the minimum thickness between layers.
-The real value `xthick` is mininum thickness allowed between layers. This allows upper surface elevations to be equal to lower surface
- elevation if the upper surface dips below lower surface. (default 0)
+**`pinch`** `xthick`: where a layer is less than `xthick` above the layer below it, it is put on it. The default is 0: this happens only where they cross.
 
 Where a layer is pinched it still goes from a finite thickness to zero, within one element, and the surfaces meet at an angle there. To end thin layers in a wall instead, use [`condition / thin_units`](CONDITION.md#pinch_out) on the tet mesh.
 
+**`buffer`** `xdistance` adds two layers to each surface, `xdistance` below and above it, but not to the bottom and the top surface. Where a unit is not thicker than `xdistance`, the buffer is in the middle of the unit. `pinch` must not be larger than `xdistance`.
 
-**`dpinch`** `dvalue` **dmin** `mvalue` These options are used along with buffers to help elements to follow the interface boundarys. These
- options differ from the simple **pinch** option and uses the beads_ona_ring algrithm to move points vertically after all the layers are stacked.
-<br>
-The algorithm follows these rules:
+**`dpinch`** `dvalue`, **`dmin`** `mvalue` work on the finished stack, buffers and refinement layers included, one column of vertices after the other:
 ```
- If layer thickness <= dvalue then thickness is set to zero.
-
- If layer thickness is < dvalue < mvalue, set thickness to mvalue.
-
- (default dvalue = mvalue = 0.0, no post processing)
+ a distance between two layers <= dvalue becomes 0
+ another distance < mvalue becomes mvalue
 ```
+The bottom and the top stay. `dvalue` must not be larger than `mvalue`; the default of both is 0. `mvalue` times the number of layers less one must not be more than the height of any column. These options are often used with `buffer`, to help elements to follow the interfaces.
+
+**`move`** tells where the length comes from, or goes to: **1** half from above and half from below, **2** from above, **3** from below (default).
+
+### Attributes of the stack
+
+- **nlayers** is the number of layers, buffers and refinement layers included.
+- **nnperlayer** and **neperlayer** are the numbers of vertices and cells in each layer.
+- **layertyp**, for each vertex: -1 bottom, -2 top, 0 the other surfaces that were read, 1 buffer, 2 refinement layer.
+
+**`stack / fill`** needs the first two. Do not remove vertices or cells between **`stack / layers`** and **`stack / fill`**.
+
+
+## stack / fill
+
+makes the mesh object `cmo_3D`, prisms from triangles and hexes from quads. It can have the name of the stack. A cell has the itetclr of the surface below it; a vertex has the imt of the cells above it, at the top of those below it. Where layers are pinched, cells have no volume.
+
+[**`hextotet`**]() makes tets from the result.
 
 <hr>
 
@@ -124,11 +103,11 @@ stack/layers/avs/ fsrf5.inp 1/ fsrf09.inp 2/ fsrf44.inp 2 /flip/pinch 1.0
 stack/fill/ mo_prism / cmo_stack
 ```
 This command will read 3 triangulated surface files, flip the normal from down to up, and pinch layers less than 1.0 meter apart. When
- converted to a 3D grid, this mesh  will be two prism elements thick in the z direction.
+ filled, this mesh will be two prism elements thick in the z direction.
 <br>
- A surface is assigned the material value that occurs with it on the command line. When the surfaces are filled with volumes, the nodes on
- the bottom surface will detirmine the material of volume elements on and above that surface. So nodes on fsrf5.inp and above will all
- have imt values of 1. Nodes on fsrf09.inp and above will have imt equal to 2.
+ A surface is assigned the material number that follows it in the command. When the surfaces are filled, a cell gets the itetclr of the
+ surface below it, and a vertex the imt of the cells above it. So vertices on fsrf5.inp have the imt 1, vertices on fsrf09.inp and
+ above it the imt 2.
 <br>
 The prism mesh will have a bottom layer of material 1 and a top layer of material 2.
 
@@ -140,7 +119,7 @@ stack/layers/avs / fsrf5.inp 1/ fsrf09.inp 2/fsrf44.inp 2/ &
 ```
 
 Three surfaces are read and buffer layers are added at 3 meters below and 3 meters above the unit interface fsrf09.inp. The units are
- pinched at anything less than 1 meter and the mininum distance to next layer is 3 meters.
+ pinched where they are not more than 1 meter thick, and the minimum distance to the next layer is 3 meters.
 
  
 ```
@@ -155,7 +134,7 @@ stack/layers/avs/ &
 
 stack/fill/mohex/cmo_stack
 
-hextotet//motet/cmohex
+hextotet//motet/mohex
 ```
 This command reads a list of quad surfaces and assigns material values 1 through 4. The first thickness (between surf-12.inp and surf-5.inp) is
 refined by 3, so that 3 layers are added between these file surfaces. All materials will be 1 in this refined unit. 
@@ -170,6 +149,8 @@ The next two units, material 2 and 3, will have no refinement layers added. The 
 
 
 ### LINKS
+
+ [test/suite/test_stack](https://github.com/lanl/LaGriT/tree/master/test/suite/test_stack) has input files for all options.
 
  [Simple Examples for stack](../stack_demo.md)
 

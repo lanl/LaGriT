@@ -70,18 +70,20 @@ c
       if(ierror.ne.0) call mmgetblk('geom_info',partname,
      *  ipgeom_names,8*number_of_geometries,1,ierror)
       if(iomode(1:5).eq.'ascii') then
-         read(iunit,10) number_of_geometries,nsurf,nregs,
+         read(iunit,10,err=9998,end=9998)
+     *   number_of_geometries,nsurf,nregs,
      *   nmregs,maxdef,maxmdef,lastregdef,lastmregdef,
      *   lastsparam
-         read(iunit,12)(geom_names(i),i=1,number_of_geometries)
+         read(iunit,12,err=9998,end=9998)
+     *   (geom_names(i),i=1,number_of_geometries)
          do i=1,number_of_geometries
-           read(iunit,10) (geom_info(j,i),j=1,8)
+           read(iunit,10,err=9998,end=9998) (geom_info(j,i),j=1,8)
          enddo
  10      format(9i10)
  12      format(4a32)
  
       else
-         read(iunit) number_of_geometries,nsurf,nregs,
+         read(iunit,err=9998,end=9998) number_of_geometries,nsurf,nregs,
      *   nmregs,maxdef,maxmdef,lastregdef,lastmregdef,
      *   lastsparam,(geom_names(i),i=1,number_of_geometries),
      *   ((geom_info(j,i),j=1,8),
@@ -138,21 +140,22 @@ c
 c
       if(iomode(1:5).eq.'ascii') then
          if(ns.ne.0) then
-            read(iunit,12) (csall(j),j=1,ns)
-            read(iunit,12) (istype(j),j=1,ns)
-            read(iunit,12) (ibtype(j),j=1,ns)
-            read(iunit,12) (sheetnm(j),j=1,ns)
-            read(iunit,20) (surfparam(j),j=1,ls)
+            read(iunit,12,err=9998,end=9998) (csall(j),j=1,ns)
+            read(iunit,12,err=9998,end=9998) (istype(j),j=1,ns)
+            read(iunit,12,err=9998,end=9998) (ibtype(j),j=1,ns)
+            read(iunit,12,err=9998,end=9998) (sheetnm(j),j=1,ns)
+            read(iunit,20,err=9998,end=9998) (surfparam(j),j=1,ls)
  20         format(6e20.13)
-            read(iunit,10) (offsparam(j),j=1,ns)
+            read(iunit,10,err=9998,end=9998) (offsparam(j),j=1,ns)
         endif
       else
          if(ns.ne.0) then
-            read(iunit)(csall(j),j=1,ns),(istype(j),j=1,ns),
+            read(iunit,err=9998,end=9998)
+     *   (csall(j),j=1,ns),(istype(j),j=1,ns),
      *     (ibtype(j),j=1,ns), (sheetnm(j),j=1,ns),
      *     (surfparam(j),j=1,ls),(offsparam(j),j=1,ns)
          else
-            read(iunit)
+            read(iunit,err=9998,end=9998)
          endif
       endif
  
@@ -175,14 +178,16 @@ c
      *  ipregdef,lrlen,3,ierror)
       if(iomode(1:5).eq.'ascii') then
          if(nr.ne.0) then
-            read(iunit,12) (cregs(j),j=1,nr)
-            read(iunit,10) (offregdef(j),j=1,nr)
-            read(iunit,10) (ndefregs(j),j=1,nr)
-            read(iunit,12) (regdef(j),j=1,lr)
+            read(iunit,12,err=9998,end=9998) (cregs(j),j=1,nr)
+            read(iunit,10,err=9998,end=9998) (offregdef(j),j=1,nr)
+            read(iunit,10,err=9998,end=9998) (ndefregs(j),j=1,nr)
+            read(iunit,12,err=9998,end=9998) (regdef(j),j=1,lr)
          endif
       else
-         if(nr.ne.0)
-     *     read(iunit)(cregs(j),j=1,nr),(offregdef(j),j=1,nr),
+c        dump / lagrit writes this record when there are surfaces
+         if(ns.gt.0)
+     *     read(iunit,err=9998,end=9998)
+     *   (cregs(j),j=1,nr),(offregdef(j),j=1,nr),
      *     (ndefregs(j),j=1,nr), (regdef(j),j=1,lr)
       endif
  
@@ -205,21 +210,26 @@ C  write mregion storage blocks
      *  ipmatregs,nmlen,1,ierror)
       if(iomode(1:5).eq.'ascii') then
          if(nm.ne.0) then
-            read(iunit,12) (cmregs(j),j=1,nm)
-            read(iunit,10) (offmregdef(j),j=1,nm)
-            read(iunit,10) (ndefmregs(j),j=1,nm)
-            read(iunit,12) (mregdef(j),j=1,lm)
-            read(iunit,10) (matregs(j),j=1,nm)
+            read(iunit,12,err=9998,end=9998) (cmregs(j),j=1,nm)
+            read(iunit,10,err=9998,end=9998) (offmregdef(j),j=1,nm)
+            read(iunit,10,err=9998,end=9998) (ndefmregs(j),j=1,nm)
+            read(iunit,12,err=9998,end=9998) (mregdef(j),j=1,lm)
+            read(iunit,10,err=9998,end=9998) (matregs(j),j=1,nm)
          endif
       else
          if(nm.ne.0)
-     *     read(iunit)(cmregs(j),j=1,nm),(offmregdef(j),j=1,nm),
+     *     read(iunit,err=9998,end=9998)
+     *   (cmregs(j),j=1,nm),(offmregdef(j),j=1,nm),
      *    (ndefmregs(j),j=1,nm), (mregdef(j),j=1,lm),
      *    (matregs(j),j=1,nm)
       endif
       enddo
  
 C
+      ierror=0
+      go to 9999
+c     the file ends too early or has other data
+ 9998 ierror=1
  9999 call mmrelprt(isubname,icscode)
       return
       end

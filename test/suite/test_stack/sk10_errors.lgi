@@ -1,0 +1,43 @@
+######################################################################
+#  sk10_errors.lgi
+#
+#  Input that must be refused with an ERROR that says why. The current mesh
+#  object (keep, a stack made before) must not change, no internal mesh
+#  object may be left, and no filled mesh is made.
+######################################################################
+cmo / create / keep
+stack / layers / avs / s1.inp 1 s2.inp 2 s3.inp 3
+dump / avs / sk10_k1.inp / keep
+stack / layers / avs / s1.inp 1
+stack / layers / avs / s1.inp 1 nofile.inp 2
+stack / layers / avs / s1.inp 1 big.inp 2 s4.inp 3
+stack / layers / avs / s1.inp 1 q2.inp 2 s4.inp 3
+stack / layers / avs / s1.inp 1 off.inp 2 s4.inp 3
+stack / layers / avs / s1.inp 1 diag.inp 2 s4.inp 3
+stack / layers / avs / s1.inp 1 mix.inp 2 s4.inp 3
+stack / layers / avs / s1.inp 1 s2.inp 2 s4.inp 3 / trunc 7
+stack / layers / avs / s1.inp 1 s2.inp 2 -2 s4.inp 3
+stack / layers / avs / s1.inp 1 s2.inp 2. s4.inp 3
+stack / layers / avs / s1.inp 1 s2.inp 2 3 4 s4.inp 3
+stack / layers / avs / s1.inp 1 s2.inp 2 s4.inp 3 / buffer
+stack / layers / avs / s1.inp 1 s2.inp 2 s4.inp 3 / buffer 0.
+stack / layers / avs / s1.inp 1 s2.inp 2 s4.inp 3 / pinch 2. / buffer 1.
+stack / layers / avs / s1.inp 1 s2.inp 2 s4.inp 3 / dpinch 3.
+stack / layers / avs / s1.inp 1 s2.inp 2 s4.inp 3 / dmin 40.
+stack / layers / avs / s1.inp 1 s2.inp 2 s4.inp 3 / dmin 2. / move 4
+stack / layers / avs / s1.inp 1 s2.inp 2 s4.inp 3 / refine 2
+stack / layers / avs / s1.inp 1 s2.inp 2 s4.inp 3 / layerclr
+stack / layers / avs / s1.inp 1 s2.inp 2 s4.inp 3 / foo
+stack / layers / avs / 0. 0. 4. / s1.inp 1 s2.inp 2
+stack / layers / avs / 4. 0. 0. 2. / s1.inp 1 s2.inp 2
+stack / layers / avs / 90. 90. 95. 95. / s1.inp 1 s2.inp 2
+dump / avs / sk10_k2.inp / keep
+read / avs / s1.inp / plain
+stack / fill / no1 / plain
+stack / fill / no2 / nothere
+stack / fill / no3
+stack / fill / no4 / keep / tet
+stack / fill / no5 / keep / stratclr
+stack / foo / a / b
+cmo / list
+finish

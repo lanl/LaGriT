@@ -1,0 +1,74 @@
+######################################################################
+#  sk11_lagrit.lgi
+#
+#  dump / lagrit writes two mesh objects with attributes, sets and a
+#  geometry, in all forms: 1 default, 2 binary, 3 ascii, 4 and 5 one mesh
+#  object. Each file is read by read / lagrit / file after the mesh objects
+#  were deleted. Binary files give the same mesh, ascii files the same to 13
+#  digits.
+######################################################################
+read / avs / s2.inp / a
+cmo / addatt / a / v / VDOUBLE / scalar / nnodes
+math / sin / a / v / 1 0 0 / a / zic
+cmo / addatt / a / w / VINT / scalar / nelements
+cmo / setatt / a / w / 1 0 0 / 7
+pset / p1 / seq / 1 5 1
+eltset / e1 / itetclr / eq / 1
+cmo / create / b / / / hex
+createpts / brick / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / b / itetclr / 1 0 0 / 4
+cmo / select / a
+surface / sb / reflect / box / -1. -1. 0. / 2.5 2.5 30.
+region / r1 / le sb
+mregion / m1 / le sb
+dump / avs / sk11_0a.inp / a
+dump / avs / sk11_0b.inp / b
+dump / lagrit / l1.lg
+dump / lagrit / l2.lg / -all- / binary
+dump / lagrit / l3.lg / -all- / ascii
+dump / lagrit / l4.lg / a / binary
+dump / lagrit / l5.lg / a / ascii
+cmo / delete / a
+cmo / delete / b
+read / lagrit / l1.lg
+dump / avs / sk11_1a.inp / a
+dump / avs / sk11_1b.inp / b
+cmo / select / a
+pset / p1 / list
+eltset / e1 / list
+pset / in / region / r1
+cmo / delete / a
+cmo / delete / b
+read / lagrit / l2.lg
+dump / avs / sk11_2a.inp / a
+dump / avs / sk11_2b.inp / b
+cmo / select / a
+pset / p1 / list
+eltset / e1 / list
+pset / in / region / r1
+cmo / delete / a
+cmo / delete / b
+read / lagrit / l3.lg
+dump / avs / sk11_3a.inp / a
+dump / avs / sk11_3b.inp / b
+cmo / select / a
+pset / p1 / list
+eltset / e1 / list
+pset / in / region / r1
+cmo / delete / a
+cmo / delete / b
+read / lagrit / l4.lg
+dump / avs / sk11_4a.inp / a
+cmo / select / a
+pset / p1 / list
+eltset / e1 / list
+pset / in / region / r1
+cmo / delete / a
+cmo / delete / b
+read / lagrit / l5.lg
+dump / avs / sk11_5a.inp / a
+cmo / select / a
+pset / p1 / list
+eltset / e1 / list
+pset / in / region / r1
+finish

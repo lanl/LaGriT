@@ -54,109 +54,137 @@ CPVCS    Initial revision.
 C
 C#######################################################################
 C
+C
+C    12/2026 all mesh objects of the file are read, whatever the name in
+C            the command; the type of the file is found from the file;
+C            ERROR for a file that is not a lagrit file or not complete
+C
+C#######################################################################
+C
+C     PURPOSE -
+C        Reads a file written by dump / lagrit: the global values, the
+C        geometry and all mesh objects.
+C
+C     INPUT ARGUMENTS -
+C        ifile    name of the file
+C        cmoread  not used
+C
+C     OUTPUT ARGUMENTS -
+C        iomode   'ascii' or 'binary', as the file is
+C        ierror_return  0, or 1 after an ERROR
+C
+C#######################################################################
+C
       implicit none
-      include 'cmo_lg.h'
- 
+      include 'global_lg.h'
+
       character ifile*(*)
       character*(*) cmoread
-      character*32 partname,cmoin,cmo_name_sb
-      character*32 isubname
       character*(*) iomode
-      integer i,iunit,ierror,ierror_return,icscode,len,nmo
-c
-C#######################################################################
-C begin
+      integer ierror_return
 
-      ierror_return=0
+      character*32 partname,cmo_name,isubname,name1
+      character*132 logmess
+      integer i,j,n,iunit,ierror,icscode,len,nmo,idum(4),ios,nread
+C
+C#######################################################################
+C
+      ierror_return=1
       isubname = "read_lagrit"
+      nread = 0
+
+C     the name of the first global value is in the head of each file
+      partname='global_lg'
+      call mmfindbk('global_name',partname,ipglobal_name,len,icscode)
+      name1 = global_name(1)
+
+C     find out if the file is ascii or binary, or no lagrit file at all
       iunit=-1
-      cmoin=cmoread
-      if(iomode(1:5).eq.'ascii') then
-         call hassign(iunit,ifile,ierror)
-         if (iunit.lt.0 .or. ierror.lt.0) then
-          call x3d_error(isubname,'hassign bad file unit')
-          ierror_return = -1
-          goto 9999
-         endif
-      else
-         call hassign(iunit,ifile,ierror)
-         if (iunit.lt.0 .or. ierror.lt.0) then
-          call x3d_error(isubname,'hassign bad file unit')
-          goto 9999
-         else
-          close (iunit)
-          open (iunit,file=ifile,form='unformatted')
-         endif
+      call fexist(ifile,i)
+      if (i.eq.0) then
+         write(logmess,'(a,a)') 'ERROR: read / lagrit: no file ',
+     *     ifile
+         call writloga('default',1,logmess,1,icscode)
+         goto 9999
       endif
-c
-c read and store global variables
-c
-      call read_globals_lg(iunit,ifile,iomode,ierror_return)
-c
-c  read geometries
+      call hassign(iunit,ifile,ierror)
+      if (iunit.lt.0 .or. ierror.lt.0) then
+         write(logmess,'(a,a)') 'ERROR: read / lagrit: can not open ',
+     *     ifile
+         call writloga('default',1,logmess,1,icscode)
+         goto 9999
+      endif
+      iomode = ' '
+      do i = 1, 2
+         close (iunit)
+         cmo_name = ' '
+         n = 0
+         if (i.eq.1) then
+            open (iunit,file=ifile,form='formatted',status='old',
+     *            iostat=ios)
+            if (ios.eq.0) read(iunit,'(i10)',iostat=ios) n
+            if (ios.eq.0) read(iunit,'(a32)',iostat=ios) cmo_name
+         else
+            open (iunit,file=ifile,form='unformatted',status='old',
+     *            iostat=ios)
+            if (ios.eq.0) read(iunit,iostat=ios) n
+            if (ios.eq.0) read(iunit,iostat=ios) cmo_name
+         endif
+         if (ios.eq.0 .and. n.gt.0 .and. cmo_name.eq.name1) then
+            if (i.eq.1) iomode = 'ascii'
+            if (i.eq.2) iomode = 'binary'
+            exit
+         endif
+      enddo
+      if (iomode.eq.' ') then
+         write(logmess,'(a,a)') 'ERROR: read / lagrit: this is not a '//
+     *     'file of dump / lagrit: ',ifile(1:min(20,len_trim(ifile)))
+         call writloga('default',1,logmess,1,icscode)
+         goto 9999
+      endif
+      rewind (iunit)
+
+C     global values and geometry
+      call read_globals_lg(iunit,ifile,iomode,ierror)
+      if (ierror.ne.0) goto 9998
       call read_geometries_lg(iunit,iomode,ierror)
-c
-c  read in mesh objects
-c  first write out geometry info - then write mesh object by attribute
-c
-      partname='define_cmo_lg'
-      call mmfindbk('cmo_names',partname,ipcmo_names,len,icscode)
- 5    if(cmoin(1:5).eq.'-all-') then
-         if (iomode(1:5).eq.'ascii') then
-            read(iunit,10) nmo,
-     *   number_of_params_per_att,
-     *   current_cmo_index,number_of_default_attributes,
-     *   number_of_default_attparam_name
- 10         format (10i10)
-         else
-            read(iunit)nmo,
-     *   number_of_params_per_att,
-     *   current_cmo_index,number_of_default_attributes,
-     *   number_of_default_attparam_name
-         endif
-c
-c  -default- mesh object is not written out so increment
-c   index when reading mesh objects
-c
-C
-         do i=2,nmo
- 
-C....       NAME Field.
-C
-            cmo_name_sb=cmo_names(i)
-            if(cmo_name_sb(1:9).ne.'-default-') then
-C
-               if(iomode(1:5).eq.'ascii') then
-                  read(iunit,9000) cmo_name_sb
-               else
-                  read(iunit) cmo_name_sb
-               endif
- 9000          format(a32)
-               call cmo_readdump_cmo(cmo_name_sb,iunit,iomode,ierror)
-               if(ierror.ne.0) go to 9999
-            endif
-         enddo
+      if (ierror.ne.0) goto 9998
+
+C     mesh objects: nmo is 1 for a file with one, else one more than
+C     the number of mesh objects, for -default-. The other values
+C     belong to the run that wrote the file.
+      if (iomode(1:5).eq.'ascii') then
+         read(iunit,'(10i10)',err=9998,end=9998) nmo,(idum(j),j=1,4)
       else
-         if(iomode(1:5).eq.'ascii') then
-         i=1
-            read(iunit,10) i,
-     *   number_of_params_per_att,
-     *   i,number_of_default_attributes,
-     *   number_of_default_attparam_name
-            read(iunit,9000) cmoin
-         else
-            read(iunit)i,
-     *   number_of_params_per_att,
-     *   i,number_of_default_attributes,
-     *   number_of_default_attparam_name
-            read(iunit) cmoin
-         endif
-         call cmo_readdump_cmo(cmoin,iunit,iomode,ierror)
+         read(iunit,err=9998,end=9998) nmo,(idum(j),j=1,4)
       endif
+      do i=1,max(1,nmo-1)
+         if(iomode(1:5).eq.'ascii') then
+            read(iunit,'(a32)',err=9998,end=9997) cmo_name
+         else
+            read(iunit,err=9998,end=9997) cmo_name
+         endif
+C        a mesh object with this name is replaced
+         call cmo_exist(cmo_name,ierror)
+         if (ierror.eq.0) call cmo_release(cmo_name,ierror)
+         call cmo_readdump_cmo(cmo_name,iunit,iomode,ierror)
+         if(ierror.ne.0) then
+C           do not leave a part of a mesh object
+            call cmo_release(cmo_name,icscode)
+            go to 9998
+         endif
+         nread = nread+1
+      enddo
+
+ 9997 ierror_return=0
+      write(logmess,'(a,i5,a)') 'read / lagrit: ',nread,
+     *   ' mesh objects, '//iomode(1:len_trim(iomode))//' file'
+      call writloga('default',0,logmess,0,icscode)
       go to 9999
- 
- 
-c
+
+ 9998 write(logmess,'(a,a)') 'ERROR: read / lagrit: the file is not '//
+     *   'complete or damaged: ',ifile(1:min(24,len_trim(ifile)))
+      call writloga('default',1,logmess,1,icscode)
  9999 continue
       if (iunit.gt.0) close(iunit)
       return

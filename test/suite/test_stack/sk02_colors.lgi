@@ -1,0 +1,29 @@
+######################################################################
+#  sk02_colors.lgi
+#
+#  The material (itetclr) of each layer. a: no numbers: the colors of the
+#  files (1, 7, 2, 1). b: the numbers of the command, also when the files
+#  have other colors. c: the same with buffers. d: buffers, no numbers: the
+#  layers are numbered 1, 2, 3.
+######################################################################
+cmo / create / st_a
+stack / layers / avs / s1.inp col2.inp col3.inp s4.inp
+dump / avs / sk02_a.inp / st_a
+stack / fill / f_a / st_a
+dump / avs / sk02_af.inp / f_a
+cmo / create / st_b
+stack / layers / avs / s1.inp 1 col2.inp 2 col3.inp 3 s4.inp 3
+dump / avs / sk02_b.inp / st_b
+stack / fill / f_b / st_b
+dump / avs / sk02_bf.inp / f_b
+cmo / create / st_c
+stack / layers / avs / s1.inp 5 col2.inp 6 col3.inp 9 s4.inp 9 / buffer 1.
+dump / avs / sk02_c.inp / st_c
+stack / fill / f_c / st_c
+dump / avs / sk02_cf.inp / f_c
+cmo / create / st_d
+stack / layers / avs / s1.inp col2.inp col3.inp s4.inp / buffer 1.
+dump / avs / sk02_d.inp / st_d
+stack / fill / f_d / st_d
+dump / avs / sk02_df.inp / f_d
+finish
