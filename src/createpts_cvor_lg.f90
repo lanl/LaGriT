@@ -4,6 +4,7 @@
 !
 !   createpts / conforming_voronoi / mo_seeds / mo_plc /
 !             hfield, NAME | h_ceiling, size
+!             [/ cells_across, n / t_min, T]
 !             [/ imt_id_ghost, N] [/ seed, N] [/ sharp_angle, degrees]
 !
 ! In 2D the same, one dimension down: see mo_plc.
@@ -23,6 +24,10 @@
 ! h_ceiling, hfield  the largest size of a cell: one number, or a field made by
 !            hfield. Near surfaces that are close to each other the cells
 !            are smaller
+! cells_across   (with h_ceiling and t_min) the size follows how thick
+!            the materials are: the largest ball that fits, over n
+!            (ball_size_lg.f90), but not under T / n. T: no part of the
+!            model that matters is thinner, as in condition / thin_units
 ! imt_id_ghost   default: the largest material + 1
 ! seed       of the random numbers, default 1: another number gives other
 !            seeds, the same number the same ones
@@ -1191,6 +1196,7 @@ subroutine createpts_cvor(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    use plc_surface_lg, only: surface_t, surface_read, surface_edges, &
                              surface_features
    use dump_control_volume_lg, only: to_writloga
+   use ball_size_lg, only: ball_sizes, ball_spread, no_ball
    implicit none
    integer :: nwds, ierror
    integer :: imsgin(nwds), msgtype(nwds)
@@ -1201,6 +1207,12 @@ subroutine createpts_cvor(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    ! plus grow x the distance from it (with an hfield: its h_growth); a
    ! filled seed keeps gap x its spacing from a seed at a surface
    real*8, parameter :: grow = 0.4d0, gap = 0.7d0
+   ! cells_across: how fast the size grows away from the surfaces; how
+   ! fast the ball grows along a surface where a vertex has none of its
+   ! own; the names of the hfield and the surface made for it
+   real*8, parameter :: across_grow = 0.3d0, ball_grow = 1.0d0/3.0d0
+   character(len=12), parameter :: across_hf = 'cvor_hf_tmp', &
+                                   across_mo = 'cvor_srf_tmp'
 
    type(surface_t) :: s
    type(outline_t) :: o
@@ -1208,6 +1220,8 @@ subroutine createpts_cvor(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    character(len=32) :: mo_seeds, mo_plc, field
    character(len=132) :: ln, why
    real*8 :: h, angle, hlow, hgrow
+   ! cells_across and t_min, 0: not given
+   real*8 :: across, tmin
    real*8 :: hmean
    integer :: ghost, seed, nfill, top, i
    ! e: what a routine of LaGriT returns; bad: not 0 after an ERROR
@@ -1253,8 +1267,13 @@ subroutine createpts_cvor(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
       '  the section faces -z (right-hand rule): read from that side')
    if (turned .and. .not. flat) call to_writloga( &
       '  the triangles face from itetclr0 to itetclr1: turned')
+   if (across > 0.0d0) then
+      call make_across(bad)
+      if (bad /= 0) return
+   end if
    if (field /= ' ') then
       call make_octree(bad)
+      if (across > 0.0d0) call drop_across()
       if (bad /= 0) return
    end if
 
@@ -1288,7 +1307,8 @@ contains
    subroutine usage()
       call to_writloga('  createpts / conforming_voronoi / mo_seeds / '// &
                        'mo_plc /')
-      call to_writloga('            hfield, name  or  h_ceiling, size')
+      call to_writloga('            hfield, name  or  h_ceiling, size '// &
+                       '[/ cells_across, n / t_min, distance]')
       call to_writloga('            [/ imt_id_ghost, n] [/ seed, n] '// &
                        '[/ sharp_angle, degrees]')
    end subroutine usage
@@ -1308,6 +1328,8 @@ contains
       seed = 1
       angle = 25.0d0
       hgrow = grow
+      across = 0.0d0
+      tmin = 0.0d0
       e = 0
       if (nwds >= 4) then
          if (msgtype(3) == 3 .and. msgtype(4) == 3) e = 1
@@ -1349,6 +1371,18 @@ contains
                call fail('hfield needs a name')
                return
             end if
+         case ('cells_across')
+            across = v
+            if (across < 1.0d0) then
+               call fail('cells_across needs a number, 1 or more')
+               return
+            end if
+         case ('t_min')
+            tmin = v
+            if (tmin <= 0.0d0) then
+               call fail('t_min needs a distance, over 0')
+               return
+            end if
          case ('imt_id_ghost')
             if (.not. whole .or. v < 1.0d0) then
                call fail('imt_id_ghost needs a whole number, over 0')
@@ -1379,6 +1413,19 @@ contains
       if ((h > 0.0d0) .eqv. (field /= ' ')) then
          call fail('give hfield, name or h_ceiling, size (one of them):')
          call usage()
+         return
+      end if
+      if (across > 0.0d0 .and. (h <= 0.0d0 .or. tmin <= 0.0d0)) then
+         call fail('cells_across needs h_ceiling and t_min:')
+         call usage()
+         return
+      end if
+      if (tmin > 0.0d0 .and. across <= 0.0d0) then
+         call fail('t_min is only for cells_across')
+         return
+      end if
+      if (across > 0.0d0 .and. tmin > across*h) then
+         call fail('t_min / cells_across is over h_ceiling')
          return
       end if
       call cmo_exist(mo_plc, e)
@@ -1668,6 +1715,99 @@ contains
       end do
    end subroutine box
 
+   ! cells_across: an hfield from the balls that fit between the surfaces.
+   ! At a vertex the size is the smaller of the balls on its two sides,
+   ! over across; from there it grows by across_grow.
+   subroutine make_across(ier)
+      integer, intent(out) :: ier
+      real*8, allocatable :: t0(:), t1(:), ball(:), x(:, :)
+      integer, allocatable :: ev(:, :)
+      character(len=32) :: current
+      character(len=200) :: task
+      pointer (ipb, b)
+      real*8 :: b(*)
+      integer :: i, ilen
+      if (flat) then
+         call ball_sizes(mo_plc, o%c0, o%c1, t0, t1, ier)
+         ev = o%sg
+         allocate (x(3, o%nn))
+         x(1, :) = o%x
+         x(2, :) = o%y
+         x(3, :) = o%z
+      else
+         call ball_sizes(mo_plc, s%c0, s%c1, t0, t1, ier)
+         ev = s%ev
+         allocate (x(3, s%nn))
+         x(1, :) = s%x
+         x(2, :) = s%y
+         x(3, :) = s%z
+      end if
+      if (ier /= 0) then
+         call fail('cells_across: compute / medial_axis failed on '// &
+                   trim(mo_plc))
+         return
+      end if
+      ball = min(t0, t1)
+      if (any(ball < no_ball)) then
+         write (ln, '(a,f0.2,a,es10.3,a,es10.3)') '  cells_across ', &
+            across, ': the largest balls that fit: from', &
+            minval(ball), ' to', maxval(ball, mask=ball < no_ball)
+         call to_writloga(ln)
+      else
+         call to_writloga('WARNING createpts / conforming_voronoi: '// &
+                          'cells_across: no ball at any')
+         call to_writloga('  vertex of '//trim(mo_plc)//': the size '// &
+                          'is h_ceiling. Balls are measured at the')
+         call to_writloga('  vertices inside its faces: are there any? '// &
+                          '(refine, or refine2d)')
+      end if
+      call ball_spread(ev, x, ball_grow, ball)
+      ball = min(ball, across*h)
+      call cmo_get_name(current, i)
+      call hf_quiet(1_8)
+      call hf_quiet(4_8)
+      call dotask('cmo/copy/'//trim(across_mo)//'/'//trim(mo_plc)// &
+                  ' ; finish', i)
+      call dotask('cmo/addatt/'//trim(across_mo)//'/ball_size/VDOUBLE/'// &
+                  'scalar/nnodes/linear/permanent//0.0 ; finish', i)
+      call mmfindbk('ball_size', across_mo, ipb, ilen, ier)
+      if (ier == 0) b(1:size(ball)) = ball
+      write (task, '(3a,es22.15,a,es22.15,a,f6.3,a)') 'hfield/create/', &
+         trim(across_hf), '/h_floor,', min(tmin/across, h), &
+         '/h_ceiling,', h, '/h_growth,', across_grow, ' ; finish'
+      call dotask(trim(task), i)
+      if (ier == 0) ier = i
+      write (task, '(5a,es22.15,a)') 'hfield/add/', trim(across_hf), &
+         '/near,', trim(across_mo), '/h_attribute,ball_size/h_factor,', &
+         1.0d0/across, ' ; finish'
+      call dotask(trim(task), i)
+      if (ier == 0) ier = i
+      call dotask('cmo/select/'//trim(current)//' ; finish', i)
+      call hf_quiet(5_8)
+      call hf_quiet(0_8)
+      if (ier == 0) then
+         field = across_hf
+         call read_field(ier)
+      else
+         call fail('cells_across: the hfield could not be made')
+      end if
+      if (ier /= 0) call drop_across()
+   end subroutine make_across
+
+   ! what make_across made is not needed after the octree is there
+   subroutine drop_across()
+      character(len=32) :: current
+      integer :: i
+      call cmo_get_name(current, i)
+      call hf_quiet(1_8)
+      call hf_quiet(4_8)
+      call dotask('hfield/delete/'//trim(across_hf)//' ; finish', i)
+      call dotask('cmo/delete/'//trim(across_mo)//' ; finish', i)
+      call dotask('cmo/select/'//trim(current)//' ; finish', i)
+      call hf_quiet(5_8)
+      call hf_quiet(0_8)
+   end subroutine drop_across
+
    ! the hfield on an octree
    subroutine make_octree(ier)
       integer, intent(out) :: ier
@@ -1682,7 +1822,8 @@ contains
          name(k) = field(k:k)
       end do
       call poi_use_hfield(0.0d0)
-      call tell_step('putting '//trim(field)//' on an octree', 'points')
+      call tell_step('putting the size of the cells on an octree', &
+                     'points')
       hushed = .true.
       call hf_quiet(1_8)
       ier = int(cvor_octree_build(b, hlow, name, h1, h2, leaves, msg))
@@ -1698,8 +1839,10 @@ contains
          call to_writloga('  '//trim(why))
          return
       end if
-      write (ln, '(a,es10.3,a,es10.3,a,i0,a)') '  hfield '// &
-         trim(field)//': h from', h1, ' to', h2, ', on an octree of ', &
+      why = '  hfield '//trim(field)//': h'
+      if (across > 0.0d0) why = '  size of the cells:'
+      write (ln, '(a,es10.3,a,es10.3,a,i0,a)') trim(why)// &
+         ' from', h1, ' to', h2, ', on an octree of ', &
          leaves, ' leaves'
       call to_writloga(ln)
    end subroutine make_octree

@@ -436,6 +436,24 @@ def pc14(ck, work, R):
     return out[:1]
 
 
+def pc15(ck, work, R):
+    # material: least, 5%, median, 95%, largest
+    got = [{int(m[1]): [float(x) for x in m[2].split()] for m in re.finditer(
+        r'^ +(\d+)((?:  ?\d\.\d+E[+-]\d+){5})$', r['text'], re.M)} for r in R]
+    ck('layers: thickness', got[0], sorted(got[0]) == [1, 2, 3] and all(
+        abs(x - w) < 2e-3 for u, w in ((1, 1.0), (2, 0.1), (3, 0.9))
+        for x in got[0][u]))
+    # the facets lie inside the ball and the tube, up to 2 and 0.3%
+    ck('ball: thickness, 2 or a little less', got[1][1],
+       all(1.95 < x < 2.001 for x in got[1][1]))
+    ck('tube: the same', got[2][1],
+       all(1.98 < x < 2.001 for x in got[2][1][1:4]))
+    ck('corners only', 'no ball', got[3] == {} and
+       'no ball: too few vertices' in R[3]['text'])
+    return [('pc15_' + n, compare(ck, n + ': ', r, work, 'pc15_' + n))
+            for n, r in zip(('layers', 'ball', 'tube', 'corners'), R)]
+
+
 def hand12(ck, R):
     # all 9 vertices: the rims bend sharply everywhere, and v
     ck('by hand: the ridge has a corner at v', '3 patches, 9 corners',
@@ -461,7 +479,7 @@ CHECKS = {
     'pc09': many(('pc09_cube', D), ('pc09_turned', D), ('pc09_open', D)),
     'pc10': pc10, 'pc11': pc11,
     'pc12': many(('pc12_ridge', D), ('pc12_twice', D), by_hand=hand12),
-    'pc13': pc13, 'pc14': pc14}
+    'pc13': pc13, 'pc14': pc14, 'pc15': pc15}
 
 
 # ---- the pictures
@@ -541,7 +559,8 @@ TITLES = {
     'pc11': 'pc11: the surface of the commands that fail',
     'pc12': 'pc12: two rare surfaces',
     'pc13': 'pc13: t_min: a layer, a wedge, a tube, a pillow',
-    'pc14': 'pc14: t_min: the fault and the block'}
+    'pc14': 'pc14: t_min: the fault and the block',
+    'pc15': 'pc15: how thick each material is'}
 
 
 def main(work, logs):

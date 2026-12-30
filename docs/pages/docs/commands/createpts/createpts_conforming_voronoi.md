@@ -81,19 +81,40 @@ The idea is that of [VoroCrust](https://arxiv.org/abs/1902.08767).
 
 <pre>
 <b>createpts / conforming_voronoi</b> / mo_seeds / mo_plc /
-          { <b>h_ceiling</b>, size | <b>hfield</b>, name }
+          { <b>h_ceiling</b>, size [/ <b>cells_across</b>, n / <b>t_min</b>, distance] | <b>hfield</b>, name }
           [/ <b>imt_id_ghost</b>, n] [/ <b>seed</b>, n] [/ <b>sharp_angle</b>, degrees]
 </pre>
 
 - `mo_seeds`: the new mesh object, vertices only. It is replaced if it is there already, and it is the current mesh object afterward. `imt1` is the material of each vertex.
 - `mo_plc`: the model. In 3D a surface of triangles, in 2D line cells that all have the same z. It must have the material on each side in `itetclr0` and `itetclr1` (0: outside) and close around every material. [`extract / surfmesh`](../dump/EXTRACT_SURFMESH.md) makes both kinds, from tets and from triangles. A section in 2D may face +z or -z by the right-hand rule (the vertices of its triangles go counterclockwise or clockwise, seen from above). `mo_plc` is not changed.
 - `h_ceiling`, size: the largest size of a cell, the same everywhere. Or
+- `cells_across`, n with `t_min`, distance: the size follows the thickness of the materials, so that about n cells fit across each of them, thin or thick. `h_ceiling` stays the largest size, and the smallest is `t_min` / n: give the `t_min` that the model was [conditioned](../CONDITION.md) with. See [how many cells across](#cells_across). Or
 - `hfield`, name: the size from an [hfield](../HFIELD.md), small near some objects and larger away from them. One of the two must be given, not both.
 - `imt_id_ghost`, n: what `imt1` is at the vertices outside the model (the [ghosts](#ghosts)). It must not be one of the materials. Default: the largest material + 1. The command prints the number; `exclude` in the commands after it needs the same one.
 - `seed`, n: a whole number to start the random numbers with, default 1. The same number gives the same vertices; another one gives another mesh of the same quality.
 - `sharp_angle`, degrees: where a surface turns by more than this there is a feature line, and in 2D where a line turns by more than this there is a corner. From over 0 to 50, default 25. Feature lines and corners stay sharp. See [the logic of sharp_angle](#sharp_angle_logic).
 
 The options can come in any order.
+
+<a name="cells_across" style="scroll-margin-top: 90px;"></a>
+
+### How many cells across a unit
+
+With `h_ceiling` alone a thin unit gets the 2 or 3 cells that its two surfaces need, and a thick one gets as many as fit. Flow and transport usually need more, and in every unit about as many:
+
+```
+createpts / conforming_voronoi / mo_vor / mo_plc / &
+  h_ceiling, 800. / cells_across, 4 / t_min, 100. / imt_id_ghost, 99
+```
+
+At each vertex of `mo_plc` LaGriT finds the largest ball that fits into the material on each side ([`compute / medial_axis`](../COMPUTE.md#medial_axis)). The size there is the diameter of the smaller ball, over n. Away from the surfaces the size grows by 0.3 per unit of length. Nothing is assumed about layers or directions. It is as if one had given an [hfield](../HFIELD.md) with these sizes.
+
+- **n is what half of the places have.** Along vertical lines through layers about 10 by 10 km, conditioned with `t_min` 100, `cells_across, 4` gave 4 cells across in the median. One line in ten had 3, one in ten 5 or 6.
+- **The number of cells** goes up 3 to 4 times when n is doubled. A thin unit costs most: n cells across a unit of thickness T, over an area A, take about n<sup>3</sup> A / T<sup>2</sup> cells.
+- **The vertices of `mo_plc` are where the thickness is measured.** They must be close enough together to show how it changes; a box with vertices at its corners only gives a WARNING, and the size is `h_ceiling`.
+- Where a small piece of a unit has few vertices of its own, or three units meet, the size comes from the vertices around, and there can be fewer cells.
+- [`compute / plc_check`](../COMPUTE.md#plc_check) prints a table of the thickness of each material. Look at it first to choose n and `h_ceiling`.
+
 
 <a name="sharp_angle_logic" style="scroll-margin-top: 90px;"></a>
 

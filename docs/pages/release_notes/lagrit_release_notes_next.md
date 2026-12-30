@@ -847,6 +847,8 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
 | Date | PR | Description |
 | --- | --- | --- |
+| 2026-12-30 | | createpts / conforming_voronoi / cells_across, n / t_min, distance: the size of the cells follows the thickness of the materials, about n cells across each one, thin or thick |
+| 2026-12-30 | | compute / plc_check: a table of the thickness of each material |
 | 2026-12-30 | | createpts / conforming_voronoi: a long run shows how far it is; the fill of the inside is faster, the vertices are the same |
 | 2026-12-30 | | stack: material numbers always set itetclr, surfaces that do not fit are refused, memory errors fixed; read / lagrit reads all mesh objects of any lagrit file, ascii lagrit files have 17 digits; new suites test_stack, test_lagrit_file |
 | 2026-12-29 | | Documentation: the pictures of the demo page work again; new demos for add, append, delete, intersect, match and merge of addmesh, with input files that need no other files |

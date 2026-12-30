@@ -461,6 +461,74 @@ def cv23(j):
     j.mesh('slab', 'inside3', ghost=3, head=across(1.0, 1.5 / 8, 2))
 
 
+def cells_across(j, X, m, ghost, lines, height, step):
+    """For each material, along vertical lines: how thick it is, and how
+    many cells the line crosses in it. A cell is where its vertex is the
+    nearest one. lines: their x (2D) or (x, y); returns {material: (cells
+    of each line, smallest first)}."""
+    out, w = {}, 0.05 * height
+    for at in lines:
+        # the vertices near the line are enough: cells are not wider
+        far = 0.35 * height
+        near = [(p[-1] if len(at) > 1 else p[1], sum(
+            (a - b) ** 2 for a, b in zip(p, at)), i) for i, p in enumerate(X)
+            if all(abs(a - b) < far for a, b in zip(p, at))]
+        run, z = [], step / 2
+        while z < height:
+            i = min((q[1] + (q[0] - z) ** 2, q[2]) for q in near)[1]
+            if m[i] != ghost and (not run or run[-1] != i):
+                run.append(i)
+            z += step
+        k = 0
+        while k < len(run):
+            n = k
+            while n < len(run) and m[run[n]] == m[run[k]]:
+                n += 1
+            out.setdefault(m[run[k]], []).append(len(set(run[k:n])))
+            k = n
+    return {u: sorted(c) for u, c in sorted(out.items())}
+
+
+def enough(j, got, units):
+    """4 were asked for: the median is 4 or more, not many more in the
+    thin units, and a tenth of the lines may have fewer than 3"""
+    for u, c in got.items():
+        mid, low = c[len(c) // 2], c[len(c) // 10]
+        j.ck('material %d: cells across' % u, 'median %d, a tenth has %d or '
+             'less, %d lines' % (mid, low, len(c)),
+             mid >= 4 and low >= 3 and (u not in units or mid <= 7))
+
+
+def cv24(j):
+    """cells_across in 2D"""
+    X, m = V.read_seeds(os.path.join(j.work, 'across2_s.inp'))
+    X = [p[:2] for p in X]
+    j.ck('no mesh object is left behind', j.text.count('tmp'),
+         'tmp' not in j.text)
+    enough(j, cells_across(j, X, m, 5, [(4.0 * i + 2,) for i in range(50)],
+                           80.0, 0.25), (2, 3))
+    near = V.neighbors(X, 10.0)
+    j.shown.append(('across2', X, m, 5, {
+        i: V.cell2(X, near, i, 800.) for i in range(len(X)) if m[i] != 5},
+        [(0., 0.), (200., 80.)]))
+
+
+def cv25(j):
+    """cells_across in 3D"""
+    X, m = V.read_seeds(os.path.join(j.work, 'across3_s.inp'))
+    j.ck('no mesh object is left behind', j.text.count('tmp'),
+         'tmp' not in j.text)
+    enough(j, cells_across(j, X, m, 4, [
+        (0.8 * a + 0.4, 0.8 * b + 0.4) for a in range(10) for b in range(5)],
+        3.0, 0.02), (2,))
+    j.ck('cv_check: faces more than 5%, 10% off', j.checks[0],
+         [int(k) for k in j.checks[0]] == [0, 0])
+    j.ck('corners only: a WARNING', j.text.count('no ball at any'),
+         j.text.count('WARNING createpts') == 1 and
+         'no ball at any' in j.text)
+    j.shown.append(('across3', X, m, 4, None, [(0., 0., 0.), (8., 4., 3.)]))
+
+
 def cv18(j):
     """repeat"""
     A, B, D = (V.read_seeds(os.path.join(j.work, 'same_%s.inp' % c))
@@ -493,7 +561,7 @@ def cv19(j):
 CASES = {f.__name__: f for f in (
     cv01, cv02, cv03, cv04, cv05, cv06, cv07, cv08, cv09, cv10, cv11, cv12,
     cv13, cv14, cv15, cv16, cv17, cv18, cv19, cv20, cv21,
-    cv22, cv23)}
+    cv22, cv23, cv24, cv25)}
 
 
 # ---- the pictures

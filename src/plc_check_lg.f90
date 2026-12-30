@@ -27,6 +27,10 @@
 !      separate vertices at the same place, vertices on no triangle.
 !   Triangles that cut through each other are not looked for.
 !
+!   Without a problem: how thick each material is (ball_size_lg.f90), the
+!   largest ball that fits at the places of its surface: the smallest and
+!   the largest, and what 5%, 50% and 95% of the surface have or less.
+!
 ! What is found
 !   feature edge  an edge that is not on exactly two triangles, or
 !                 where the pair of materials changes, or where the
@@ -69,6 +73,7 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
                              number_roots
    use cv_check_lg, only: tree_t, tree_make, tree_near, tree_free
    use plc_thin_lg, only: thin_t, thin_find
+   use ball_size_lg, only: ball_sizes, no_ball
    use dump_control_volume_lg, only: to_writloga
    implicit none
    integer :: nwds, ierror
@@ -131,6 +136,7 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    call check_geometry()
    call check_closed()
    call check_materials()
+   if (s%labels .and. nprob == 0) call report_thickness()
    call find_lines()
    call report_features()
    notfit = .false.
@@ -554,6 +560,108 @@ contains
       end do
       if (n > 0) call problem('materials turned inside out')
    end subroutine check_materials
+
+   ! The thickness of each material. Every vertex with a ball in the
+   ! material counts with a third of the area of the material's triangles
+   ! at it.
+   subroutine report_thickness()
+      real*8, allocatable :: t0(:), t1(:), t(:), w(:), val(:), wt(:)
+      real*8 :: u(3), v(3), a, tot, q(3), part
+      real*8, parameter :: share(3) = [0.05d0, 0.5d0, 0.95d0]
+      integer, allocatable :: at(:)
+      integer :: k, m, n, j, e, mx
+      logical, allocatable :: there(:)
+      call ball_sizes(plc, s%c0, s%c1, t0, t1, e)
+      if (e /= 0) return
+      mx = max(maxval(s%c0), maxval(s%c1))
+      allocate (t(s%nn), w(s%nn), there(0:mx))
+      there = .false.
+      there(s%c0) = .true.
+      there(s%c1) = .true.
+      call to_writloga('  thickness of the materials (the largest ball '// &
+                       'that fits)')
+      call to_writloga('    material      least         5%     median'// &
+                       '        95%    largest')
+      do m = 1, mx
+         if (.not. there(m)) cycle
+         t = no_ball
+         w = 0.0d0
+         do k = 1, s%nf
+            if (s%c0(k) == s%c1(k)) cycle
+            if (s%c0(k) /= m .and. s%c1(k) /= m) cycle
+            u = point(s%tri(2, k)) - point(s%tri(1, k))
+            v = point(s%tri(3, k)) - point(s%tri(1, k))
+            a = norm2([u(2)*v(3) - u(3)*v(2), u(3)*v(1) - u(1)*v(3), &
+                       u(1)*v(2) - u(2)*v(1)])/6.0d0
+            do j = 1, 3
+               n = s%tri(j, k)
+               w(n) = w(n) + a
+               ! t0 is on the side of the smaller material
+               if (min(s%c0(k), s%c1(k)) == m) then
+                  t(n) = t0(n)
+               else
+                  t(n) = t1(n)
+               end if
+            end do
+         end do
+         val = pack(t, t < no_ball .and. w > 0.0d0)
+         wt = pack(w, t < no_ball .and. w > 0.0d0)
+         n = size(val)
+         if (n == 0) then
+            write (ln, '(i12,a)') m, '   no ball: too few vertices'
+            call to_writloga(ln)
+            cycle
+         end if
+         at = [(j, j=1, n)]
+         call by_size(val, at)
+         tot = sum(wt)
+         part = 0.0d0
+         q = val(at(n))
+         k = 1
+         do j = 1, n
+            part = part + wt(at(j))
+            do while (k <= 3)
+               if (part < share(k)*tot) exit
+               q(k) = val(at(j))
+               k = k + 1
+            end do
+         end do
+         write (ln, '(i12,5es11.3)') m, val(at(1)), q, val(at(n))
+         call to_writloga(ln)
+      end do
+   end subroutine report_thickness
+
+   ! The numbers at in the order of v(at), the smallest first. (A merge
+   ! sort.)
+   recursive subroutine by_size(v, at)
+      real*8, intent(in) :: v(:)
+      integer, intent(inout) :: at(:)
+      integer, allocatable :: a(:), b(:)
+      integer :: i, j, k, m
+      m = size(at)/2
+      if (m == 0) return
+      a = at(1:m)
+      b = at(m + 1:)
+      call by_size(v, a)
+      call by_size(v, b)
+      i = 1
+      j = 1
+      do k = 1, size(at)
+         if (i > size(a)) then
+            at(k) = b(j)
+            j = j + 1
+         else if (j > size(b)) then
+            at(k) = a(i)
+            i = i + 1
+         else if (v(b(j)) < v(a(i))) then
+            at(k) = b(j)
+            j = j + 1
+         else
+            at(k) = a(i)
+            i = i + 1
+         end if
+      end do
+   end subroutine by_size
 
    ! Around edge k, from its first vertex to its second: the triangles
    ! sorted by their angle. small: the smallest angle between two
