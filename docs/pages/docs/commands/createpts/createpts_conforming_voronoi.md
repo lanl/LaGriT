@@ -50,7 +50,7 @@ With four times as many cells the first two still have largest errors of 0.9% an
 - the face between two materials is exactly on the contact;
 - the line between the two vertices is square to that face, and both are at the same distance from it. That is what a two-point flux formula assumes, and it makes the harmonic mean of the two conductivities exact.
 
-Where a contact is curved, the faces are flat pieces that follow it, and there is an error that gets smaller with the cells. For a circular lens of radius 10 that is 10 times more conductive than the rock around it, the largest error is 0.56%, 0.27% and 0.09% with `h` 5, 2.5 and 1.25.
+Where a contact is curved, the faces are flat pieces that follow it, and there is an error that gets smaller with the cells. For a circular lens of radius 10 that is 10 times more conductive than the rock around it, the largest error is 0.56%, 0.27% and 0.09% with `h_ceiling` 5, 2.5 and 1.25.
 
 The idea is that of [VoroCrust](https://arxiv.org/abs/1902.08767).
 
@@ -81,15 +81,15 @@ The idea is that of [VoroCrust](https://arxiv.org/abs/1902.08767).
 
 <pre>
 <b>createpts / conforming_voronoi</b> / mo_seeds / mo_plc /
-          { <b>h</b>, size | <b>hfield</b>, name }
+          { <b>h_ceiling</b>, size | <b>hfield</b>, name }
           [/ <b>imt_id_ghost</b>, n] [/ <b>seed</b>, n] [/ <b>sharp_angle</b>, degrees]
 </pre>
 
 - `mo_seeds`: the new mesh object, vertices only. It is replaced if it is there already, and it is the current mesh object afterward. `imt1` is the material of each vertex.
 - `mo_plc`: the model. In 3D a surface of triangles, in 2D line cells that all have the same z. It must have the material on each side in `itetclr0` and `itetclr1` (0: outside) and close around every material. [`extract / surfmesh`](../dump/EXTRACT_SURFMESH.md) makes both kinds, from tets and from triangles. A section in 2D may face +z or -z by the right-hand rule (the vertices of its triangles go counterclockwise or clockwise, seen from above). `mo_plc` is not changed.
-- `h`, size: the largest size of a cell, the same everywhere. Or
+- `h_ceiling`, size: the largest size of a cell, the same everywhere. Or
 - `hfield`, name: the size from an [hfield](../HFIELD.md), small near some objects and larger away from them. One of the two must be given, not both.
-- `imt_id_ghost`, n: what `imt1` is at the vertices outside the model (the [ghosts](#ghosts)). It must not be one of the materials. Default: the largest material + 1.
+- `imt_id_ghost`, n: what `imt1` is at the vertices outside the model (the [ghosts](#ghosts)). It must not be one of the materials. Default: the largest material + 1. The command prints the number; `exclude` in the commands after it needs the same one.
 - `seed`, n: a whole number to start the random numbers with, default 1. The same number gives the same vertices; another one gives another mesh of the same quality.
 - `sharp_angle`, degrees: where a surface turns by more than this there is a feature line, and in 2D where a line turns by more than this there is a corner. From over 0 to 50, default 25. Feature lines and corners stay sharp. See [the logic of sharp_angle](#sharp_angle_logic).
 
@@ -149,10 +149,10 @@ The default, 25, is right for most models. Use a larger angle for a round surfac
 
 <img width="760" src="../figures/conforming_voronoi_disks.svg" alt="Above: disks of the same size along a contact. Each two neighbors cross in two points, one on each side of the contact. Below: the Voronoi cells of these points. The face between the two points of a pair is on the contact.">
 
-1. **Balls on the surfaces** (in 2D: disks on the lines). They cover the corners first, then the feature lines, then the patches between them. A ball is not larger than `h`, and not larger than 0.48 x the distance to the nearest *other* part of the model, so balls on two different surfaces never touch.
+1. **Balls on the surfaces** (in 2D: disks on the lines). They cover the corners first, then the feature lines, then the patches between them. A ball is not larger than `h_ceiling`, and not larger than 0.48 x the distance to the nearest *other* part of the model, so balls on two different surfaces never touch.
 2. **Pairs of vertices.** Three balls that cross (in 2D: two disks) do so in two points, one on each side of the surface at the same distance from it. These are a pair of vertices, and the face between their cells is on the surface.
 3. **Repair.** On curved surfaces a ball can cover a vertex of its neighbors. Then it is made smaller and the gap is filled again, for up to 20 rounds. Flat surfaces do not need this.
-4. **Inside** each material: well-spaced vertices (a Poisson disk sample), as fine as the balls near the surfaces, and coarser away from them, up to `h` or the hfield. None of them is inside a ball.
+4. **Inside** each material: well-spaced vertices (a Poisson disk sample), as fine as the balls near the surfaces, and coarser away from them, up to `h_ceiling` or the hfield. None of them is inside a ball.
 
 No direction, layer or box is assumed.
 
@@ -162,13 +162,13 @@ No direction, layer or box is assumed.
 
 ## CHOOSING THE SIZE
 
-`h` is an upper limit. The cells are smaller wherever the model asks for it: at thin parts, near corners and feature lines, around small holes such as wells. In [Example 2](#example_tunnel) the cells are up to about 7 wide in the rock and about 0.25 in the lining of the tunnel, with only `h, 5.` in the input.
+`h_ceiling` is an upper limit. The cells are smaller wherever the model asks for it: at thin parts, near corners and feature lines, around small holes such as wells. In [Example 2](#example_tunnel) the cells are up to about 7 wide in the rock and about 0.25 in the lining of the tunnel, with only `h_ceiling, 5.` in the input.
 
-Away from the surfaces a cell is about as wide as `h`, or a little wider. At the surfaces it is about half as wide.
+Away from the surfaces a cell is about as wide as `h_ceiling`, or a little wider. At the surfaces it is about half as wide.
 
-An `h` larger than the parts of the model does not save many cells. An `h` smaller than them takes 4 to 8 times as many cells for half the size. The model of [Example 3](#example_pinch) is 8 x 4 x 3, with units 0.4 to 2 thick:
+An `h_ceiling` larger than the parts of the model does not save many cells. An `h_ceiling` smaller than them takes 4 to 8 times as many cells for half the size. The model of [Example 3](#example_pinch) is 8 x 4 x 3, with units 0.4 to 2 thick:
 
-| h | cells | time, one core |
+| h_ceiling | cells | time, one core |
 |---:|---:|---:|
 | 1.0 | 6,511 | 0.7 s |
 | 0.5 | 6,910 | 0.7 s |
@@ -265,7 +265,7 @@ cmo / setatt / mo_tri / zic / 1,0,0 / 0.
 condition / thin_units / mo_cond / mo_tri / t_min, 5.
 * the lines, the vertices, the mesh, the FEHM files
 extract / surfmesh / 1,0,0 / mo_plc / mo_cond
-createpts / conforming_voronoi / mo_vor / mo_plc / h, 8.
+createpts / conforming_voronoi / mo_vor / mo_plc / h_ceiling, 8.
 connect / noadd
 dump / fehm / layers / mo_vor / exclude, 5
 * the cells for ParaView: layers_cells.vtu
@@ -301,7 +301,7 @@ createpts / conforming_voronoi: the lines mo_plc (2D)
 CREATEPTS conforming_voronoi: Done.
 ```
 
-The sheets have a vertex every 2.5, but these vertices do not decide how many cells there are. Only the shape counts, and `h`.
+The sheets have a vertex every 2.5, but these vertices do not decide how many cells there are. Only the shape counts, and `h_ceiling`.
 
 [Return to the top](#top)
 
@@ -355,7 +355,7 @@ rmpoint / compress
 resetpts / itp
 * the lines, the vertices, the mesh, the FEHM files
 extract / surfmesh / 1,0,0 / mo_plc / mo_tri
-createpts / conforming_voronoi / mo_vor / mo_plc / h, 5.
+createpts / conforming_voronoi / mo_vor / mo_plc / h_ceiling, 5.
 connect / noadd
 dump / fehm / tunnel / mo_vor / exclude, 4
 * the cells for ParaView: tunnel_cells.vtu
@@ -415,7 +415,7 @@ condition / thin_units / mo_cond / mo_tet / t_min, 0.25
 extract / surfmesh / 1,0,0 / mo_plc / mo_cond
 compute / plc_check / mo_plc / t_min, 0.25
 * the vertices of the Voronoi cells, and the mesh
-createpts / conforming_voronoi / mo_vor / mo_plc / h, 0.5
+createpts / conforming_voronoi / mo_vor / mo_plc / h_ceiling, 0.5
 connect / exact / noadd
 * do the cells follow the surfaces?
 compute / cv_check / mo_vor / mo_plc / exclude, 4

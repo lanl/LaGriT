@@ -210,33 +210,42 @@ C = 'createpts / conforming_voronoi / '
 ERRORS = (
     (C[:-3], E + 'mo_seeds and mo_plc are needed'),
     (C + 'mo', E + 'mo_seeds and mo_plc are needed'),
-    (C + 'mo / mo_cube', E + 'give hfield, name or h, size'),
-    (C + 'mo / mo_cube / h, 0.3 / hfield, hf', E + 'give hfield, name or h'),
-    (C + 'mo / mo_cube / h, 0.', E + 'h needs a size, over 0'),
-    (C + 'mo / mo_cube / h, small', E + 'h needs a size, over 0'),
+    (C + 'mo / mo_cube', E + 'give hfield, name or h_ceiling, size'),
+    (C + 'mo / mo_cube / h_ceiling, 0.3 / hfield, hf',
+     E + 'give hfield, name or h_ceiling'),
+    (C + 'mo / mo_cube / h, 0.3', E + 'the largest size is h_ceiling'),
+    (C + 'mo / mo_cube / h_ceiling, 0.', E + 'h_ceiling needs a size, over 0'),
+    (C + 'mo / mo_cube / h_ceiling, small',
+     E + 'h_ceiling needs a size, over 0'),
     (C + 'mo / mo_cube / hfield, 0.3', E + 'hfield needs a name'),
     (C + 'mo / mo_cube / hfield, nope', E + 'no hfield nope'),
-    (C + 'mo / mo_cube / h, 0.3 / imt_id_ghost, 0',
+    (C + 'mo / mo_cube / h_ceiling, 0.3 / imt_id_ghost, 0',
      E + 'imt_id_ghost needs a whole number, over 0'),
-    (C + 'mo / mo_cube / h, 0.3 / imt_id_ghost, 1',
+    (C + 'mo / mo_cube / h_ceiling, 0.3 / imt_id_ghost, 1',
      E + 'imt_id_ghost: 1 is a material of mo_cube'),
-    (C + 'mo / mo_cube / h, 0.3 / seed, 1.5', E + 'seed needs a whole'),
-    (C + 'mo / mo_cube / h, 0.3 / sharp_angle, 51',
+    (C + 'mo / mo_cube / h_ceiling, 0.3 / seed, 1.5',
+     E + 'seed needs a whole'),
+    (C + 'mo / mo_cube / h_ceiling, 0.3 / sharp_angle, 51',
      E + 'sharp_angle needs degrees'),
-    (C + 'mo / mo_cube / h, 0.3 / size, 2', E + 'not an option: size'),
+    (C + 'mo / mo_cube / h_ceiling, 0.3 / size, 2', E + 'not an option: size'),
     (C + 'mo / mo_cube / 0.3', E + 'a number where a keyword'),
-    (C + 'mo / mo_none / h, 0.3', E + 'no mesh object mo_none'),
-    (C + 'mo_cube / mo_cube / h, 0.3', E + 'mo_seeds and mo_plc need two'),
-    (C + 'mo / mo_open3 / h, 0.3',
+    (C + 'mo / mo_none / h_ceiling, 0.3', E + 'no mesh object mo_none'),
+    (C + 'mo_cube / mo_cube / h_ceiling, 0.3',
+     E + 'mo_seeds and mo_plc need two'),
+    (C + 'mo / mo_open3 / h_ceiling, 0.3',
      E + 'material 1 is not closed (3 open edges)'),
-    (C + 'mo / mo_open2 / h, 0.3',
+    (C + 'mo / mo_open2 / h_ceiling, 0.3',
      E + 'material 1 is not closed (2 open ends)'),
-    (C + 'mo / mo_tilted / h, 0.3', E + 'lines (2D) must all have the same z'),
-    (C + 'mo / mo_plain / h, 0.3', E + 'mo_plain has no itetclr0'),
-    (C + 'mo / mo_pt / h, 0.3', E + 'mo_pt has no triangles'),
-    (C + 'mo / mo_apart / h, 0.3', E + 'material 2 of mo_apart is inside'),
-    (C + 'mo / mo_crossed2 / h, 0.3', E + 'stopped: parts of mo_crossed2'),
-    (C + 'mo / mo_crossed3 / h, 0.3', E + 'stopped: parts of mo_crossed3'),
+    (C + 'mo / mo_tilted / h_ceiling, 0.3',
+     E + 'lines (2D) must all have the same z'),
+    (C + 'mo / mo_plain / h_ceiling, 0.3', E + 'mo_plain has no itetclr0'),
+    (C + 'mo / mo_pt / h_ceiling, 0.3', E + 'mo_pt has no triangles'),
+    (C + 'mo / mo_apart / h_ceiling, 0.3',
+     E + 'material 2 of mo_apart is inside'),
+    (C + 'mo / mo_crossed2 / h_ceiling, 0.3',
+     E + 'stopped: parts of mo_crossed2'),
+    (C + 'mo / mo_crossed3 / h_ceiling, 0.3',
+     E + 'stopped: parts of mo_crossed3'),
 )
 
 # The examples of the manual page (createpts_conforming_voronoi.md), word for
@@ -287,7 +296,7 @@ cmo / setatt / mo_tri / zic / 1,0,0 / 0.
 condition / thin_units / mo_cond / mo_tri / t_min, 5.
 * the lines, the vertices, the mesh, the FEHM files
 extract / surfmesh / 1,0,0 / mo_plc / mo_cond
-createpts / conforming_voronoi / mo_vor / mo_plc / h, 8.
+createpts / conforming_voronoi / mo_vor / mo_plc / h_ceiling, 8.
 connect / noadd
 dump / fehm / layers / mo_vor / exclude, 5
 * the cells for ParaView: layers_cells.vtu
@@ -338,7 +347,7 @@ rmpoint / compress
 resetpts / itp
 * the lines, the vertices, the mesh, the FEHM files
 extract / surfmesh / 1,0,0 / mo_plc / mo_tri
-createpts / conforming_voronoi / mo_vor / mo_plc / h, 5.
+createpts / conforming_voronoi / mo_vor / mo_plc / h_ceiling, 5.
 connect / noadd
 dump / fehm / tunnel / mo_vor / exclude, 4
 * the cells for ParaView: tunnel_cells.vtu
@@ -385,7 +394,7 @@ condition / thin_units / mo_cond / mo_tet / t_min, 0.25
 extract / surfmesh / 1,0,0 / mo_plc / mo_cond
 compute / plc_check / mo_plc / t_min, 0.25
 * the vertices of the Voronoi cells, and the mesh
-createpts / conforming_voronoi / mo_vor / mo_plc / h, 0.5
+createpts / conforming_voronoi / mo_vor / mo_plc / h_ceiling, 0.5
 connect / exact / noadd
 * do the cells follow the surfaces?
 compute / cv_check / mo_vor / mo_plc / exclude, 4
@@ -397,50 +406,53 @@ dump / avs / pinch_vor.inp / mo_vor
 """
 
 DECKS = {
-    'cv01_one': mesh('one', 'h, 5.', 2),
-    'cv02_layers2': mesh('layers2', 'h, 5.', 3),
-    'cv03_layers3': mesh('layers3', 'h, 5.', 4),
-    'cv04_dip': mesh('dip', 'h, 5.', 3) + connected('grid') +
+    'cv01_one': mesh('one', 'h_ceiling, 5.', 2),
+    'cv02_layers2': mesh('layers2', 'h_ceiling, 5.', 3),
+    'cv03_layers3': mesh('layers3', 'h_ceiling, 5.', 4),
+    'cv04_dip': mesh('dip', 'h_ceiling, 5.', 3) + connected('grid') +
     connected('moved') +
-    mesh('dip_utm', 'h, 5.', 3),
-    'cv05_lens': mesh('lens', 'h, 5.', 3, 'lens_1') +
-    mesh('lens', 'h, 2.5', 3, 'lens_2', again=True) +
-    mesh('lens', 'h, 1.25', 3, 'lens_4', again=True),
-    'cv06_well': mesh('well', 'h, 5.', 2, 'well_1') +
-    mesh('well', 'h, 2.5', 2, 'well_2', again=True) +
-    mesh('well', 'h, 1.25', 2, 'well_4', again=True),
+    mesh('dip_utm', 'h_ceiling, 5.', 3),
+    'cv05_lens': mesh('lens', 'h_ceiling, 5.', 3, 'lens_1') +
+    mesh('lens', 'h_ceiling, 2.5', 3, 'lens_2', again=True) +
+    mesh('lens', 'h_ceiling, 1.25', 3, 'lens_4', again=True),
+    'cv06_well': mesh('well', 'h_ceiling, 5.', 2, 'well_1') +
+    mesh('well', 'h_ceiling, 2.5', 2, 'well_2', again=True) +
+    mesh('well', 'h_ceiling, 1.25', 2, 'well_4', again=True),
     'cv07_hfield': point('30. 20. 0.', '0.3', '6.') +
     mesh('one', 'hfield, hf', 2, 'near2') +
     ['hfield / delete / hf', 'cmo / delete / mo_pt'] +
     point('0.3 0.4 0.5', '0.03', '0.3') +
     mesh('cube', 'hfield, hf', 2, 'near3'),
-    'cv08_circles': mesh('circles', 'h, 5.', 4),
+    'cv08_circles': mesh('circles', 'h_ceiling, 5.', 4),
     'cv09_layers': LAYERS.strip().split('\n'),
     'cv10_tunnel': TUNNEL.strip().split('\n'),
-    'cv11_cube': mesh('cube', 'h, 0.2', 2),
-    'cv12_dip3': mesh('slab', 'h, 0.6', 3) + mesh('slab_utm', 'h, 0.6', 3),
-    'cv13_layers3': mesh('slab3', 'h, 0.6', 4),
-    'cv14_fault': mesh('fault', 'h, 0.4', 9, options=' / imt_id_ghost, 9'),
-    'cv15_sphere': mesh('sphere', 'h, 0.6', 3, 'sphere_1') +
-    mesh('sphere', 'h, 0.4', 3, 'sphere_2', again=True),
-    'cv16_ring': mesh('ring', 'h, 0.6', 2),
-    'cv21_column': mesh('column', 'h, 0.6', 2,
+    'cv11_cube': mesh('cube', 'h_ceiling, 0.2', 2),
+    'cv12_dip3': mesh('slab', 'h_ceiling, 0.6', 3) +
+    mesh('slab_utm', 'h_ceiling, 0.6', 3),
+    'cv13_layers3': mesh('slab3', 'h_ceiling, 0.6', 4),
+    'cv14_fault': mesh('fault', 'h_ceiling, 0.4', 9,
+                       options=' / imt_id_ghost, 9'),
+    'cv15_sphere': mesh('sphere', 'h_ceiling, 0.6', 3, 'sphere_1') +
+    mesh('sphere', 'h_ceiling, 0.4', 3, 'sphere_2', again=True),
+    'cv16_ring': mesh('ring', 'h_ceiling, 0.6', 2),
+    'cv21_column': mesh('column', 'h_ceiling, 0.6', 2,
                         options=' / sharp_angle, 50') +
-    mesh('column', 'h, 0.6', 2, 'edges', again=True),
-    'cv23_turned': mesh('inside2', 'h, 5.', 3) +
-    mesh('inside3', 'h, 0.6', 3, check=False),
-    'cv22_sharp': mesh('sharp2', 'h, 5.', 2) + mesh('sharp3', 'h, 0.6', 2),
+    mesh('column', 'h_ceiling, 0.6', 2, 'edges', again=True),
+    'cv23_turned': mesh('inside2', 'h_ceiling, 5.', 3) +
+    mesh('inside3', 'h_ceiling, 0.6', 3, check=False),
+    'cv22_sharp': mesh('sharp2', 'h_ceiling, 5.', 2) +
+    mesh('sharp3', 'h_ceiling, 0.6', 2),
     'cv17_pinch': EXAMPLE.strip().split('\n') + [
         'extract / surfmesh / 1,0,0 / mo_plc0 / mo_tet',
-        C + 'mo_v0 / mo_plc0 / h, 0.5',
-        C + 'mo_v / mo_plc / h, 0.5',
+        C + 'mo_v0 / mo_plc0 / h_ceiling, 0.5',
+        C + 'mo_v / mo_plc / h_ceiling, 0.5',
         'connect / exact / noadd',
         'compute / cv_check / mo_v / mo_plc / exclude, 4',
         'dump / fehm / wedge / mo_v / exclude, 4'],
     'cv20_pinch_out': PINCH.strip().split('\n'),
     'cv18_repeat': ['read / avs / slab.inp / mo_slab'] + [
         x for n, s in (('a', 1), ('b', 1), ('c', 2)) for x in (
-            C + 'm%s / mo_slab / h, 0.6 / seed, %d' % (n, s),
+            C + 'm%s / mo_slab / h_ceiling, 0.6 / seed, %d' % (n, s),
             'dump / avs / same_%s.inp / m%s' % (n, n))],
     'cv19_errors': [
         'read / avs / %s.inp / mo_%s' % (n, n)
@@ -452,8 +464,8 @@ DECKS = {
         'grid2grid / quadtotri2 / mo_tri / mo_plain',
         'cmo / delete / mo_plain', 'cmo / copy / mo_plain / mo_tri'] +
     point('0. 0. 0.', '0.1', '0.3') + [c for c, _ in ERRORS] +
-    [C + 'mo / mo_wrong / h, 0.3'] +
-    mesh('cube', 'h, 0.3', 2, 'last', again=True),
+    [C + 'mo / mo_wrong / h_ceiling, 0.3'] +
+    mesh('cube', 'h_ceiling, 0.3', 2, 'last', again=True),
 }
 
 

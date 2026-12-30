@@ -378,16 +378,16 @@ def co14(j):
             0.4 * (8 - x), 4: 38.4})
 
 
-# too much to do by hand: what the command gave on Dec 29, 2026 (LaGriT on
+# too much to do by hand: what the command gave on Dec 30, 2026 (LaGriT on
 # Linux). Vertices, tets, each unit's volume
 HILLS = {
-    'out': (3584, 17063,
+    'out': (3625, 17269,
             {1: 94.5, 2: 37.07492345, 3: 66.09742929,
-             5: 9.401796541, 6: 11.54661457, 8: 137.3816283}),
-    'pre': (3625, 17312,
+             5: 9.401796541, 6: 11.54476768, 8: 137.3834752}),
+    'pre': (3680, 17586,
             {1: 100.4220109, 2: 35.40357981, 3: 63.72635822,
-             5: 8.905893817, 6: 6.534130115, 8: 141.0104193}),
-    'thick': (4115, 19846,
+             5: 8.905893817, 6: 6.481525971, 8: 141.0630235}),
+    'thick': (4200, 20295,
               {1: 109.9362558, 2: 25.88933485, 3: 36.8764075,
                8: 183.300394})}
 
@@ -645,6 +645,19 @@ def co21(j):
          all(close(v[u], here[2][u], 1e-7) for u in v))
 
 
+def co23(j):
+    """Nothing thin left where two cuts come close."""
+    j.ck('plc_check', 'Fit to mesh',
+         j.text.count('\n  Fit to mesh') == 1 and
+         'NOT fit' not in j.text)
+    v0 = C.volumes(*MODELS['two']())
+    X, T, U, _ = C.read_avs(os.path.join(j.work, 'co23_out.inp'))
+    v = C.volumes(X, T, U)
+    j.ck('units left', sorted(v), sorted(v) == [1, 2, 3, 4])
+    j.ck('total volume', '%.9g' % sum(v.values()),
+         close(sum(v.values()), sum(v0.values())))
+
+
 def co22(j):
     """The wedge as a section, cells of four triangles: the same wall."""
     x = wall(0.1)
@@ -669,7 +682,8 @@ CASES = {'co01': co01, 'co02': co02, 'co03': co03, 'co04': co04,
          'co09': co09, 'co10': co10, 'co11': co11, 'co12': co12,
          'co13': co13, 'co14': co14, 'co15': co15, 'co16': co16,
          'co17': co17, 'co18': co18, 'co19': co19, 'co20': co20,
-         'co21': co21, 'co22': co22}
+         'co21': co21, 'co22': co22,
+         'co23': co23}
 
 
 # ---- the pictures

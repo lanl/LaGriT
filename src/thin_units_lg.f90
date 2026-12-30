@@ -960,10 +960,13 @@ contains
 
       ! A crossing nearer to vertex v than this share of the edge goes
       ! through v. pass: see cut.
+      ! (Not through a vertex that an earlier cut made, v > nv0: the
+      ! vertices inside would not know, and the wall would be folded
+      ! where several units end close together.)
       real*8 function near_end(v, k, pass)
          integer, intent(in) :: v, k, pass
          near_end = 0.0d0
-         if (inside(v)) then
+         if (inside(v) .or. v > nv0) then
             near_end = snap_in
          else if (pass == 1 .and. f(v, k) >= tmin) then
             near_end = snap

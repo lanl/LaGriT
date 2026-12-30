@@ -261,16 +261,17 @@ with the volumes and coefficients of the whole-mesh run. This is not
 the same as removing the ghosts first (**`rmmat`**, or **`rmpoint`**
 on a pset) and dumping: the volumes of the vertices on the boundary
 would then be cut off by what is left of the mesh, not by the
-conforming faces. A material not in the mesh is ignored; excluding
-every vertex is refused. The ParaView files (**`paraview`**) leave
+conforming faces. A material not in the mesh is ignored, with a WARNING
+if no vertex at all is excluded; excluding every vertex is refused. The ParaView files (**`paraview`**) leave
 the excluded vertices out too (new after V3.4.0): ROOT_cells.vtu has
 the cells of the kept vertices only (whole cells, computed on the
 whole mesh, so the cells next to the ghosts end on the conforming
 faces), ROOT_faces.vtu their faces, ROOT_negative.vtu the negative
 coefficients between two kept vertices (the summary's counts are of
-the whole mesh; two lines after it give the negative coefficients and
-volumes written and not written: on a conforming Voronoi mesh the
-not-written ones are on the hull of the ghosts), and ROOT_mesh.vtu the input
+the whole mesh, ghosts too; the last block of the report,
+COMPUTATIONAL MESH, gives those that are written and those that are
+excluded: on a conforming Voronoi mesh all negative ones are on the hull
+of the ghosts and excluded), and ROOT_mesh.vtu the input
 cells with at least one kept vertex; the vertex numbers in them are
 the mesh's (before the renumbering of the .stor). The vertex
 attributes (**`attribute_cv_volume`**, the **`ccoef_*`** keywords), the

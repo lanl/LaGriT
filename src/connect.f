@@ -667,7 +667,10 @@ C
       enddo
       length=npoints
       call mmgetblk('nimts',blkname,ipnimts,npoints,1,ics)
-      length=npoints*max(imtmax,nmregs)
+C     (the materials of each vertex: up to nmregs of them, or only its
+C     imt if there are no regions. Not one for each imt up to the
+C     largest: that took 9 GB for a million vertices and an imt of 999)
+      length=npoints*max(1,nmregs)
       call mmgetblk('imts1',blkname,ipimts1,length,1,ics)
       nmatfal1=0
       nmatfal2=0
@@ -1195,6 +1198,11 @@ C
  9311    format(' connect:   removed by flips 3-2',i10,', 4-4',i10,
      *          ', left',i10)
          call writloga('default',0,logmess,0,ierr)
+         if (nsl0.gt.0) then
+            write(logmess,'(a)') ' connect:   (normal: flat tets'//
+     *         ' of points on one sphere; Voronoi cells do not change)'
+            call writloga('default',0,logmess,0,ierr)
+         endif
          call cmo_get_info('nelements',cmo,ntets,leni,icmotype,ier)
       elseif (iexdl.eq.0 .and. idlgiven.ne.0) then
          write(logmess,'(a)')

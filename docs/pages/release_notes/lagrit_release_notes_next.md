@@ -13,7 +13,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   cell is in one material, and the faces of the cells lie on the surfaces,
   sharp edges and corners included. For control volume codes such as FEHM.
   In 3D from a surface of triangles, in 2D from lines, both with a material
-  on each side (`extract / surfmesh`). The size is `h` or an `hfield`, and
+  on each side (`extract / surfmesh`). The size is `h_ceiling` or an `hfield`, and
   smaller where the model asks for it. Then `connect / exact / noadd` (2D:
   `connect / noadd`) and `dump / fehm / ... / exclude` with the number of the
   vertices outside. Steady flow across flat contacts between materials is
@@ -830,6 +830,11 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-11-26 | | icharlnf, icharln: no read past the end of a word that fills its length (valgrind) |
 | 2026-11-24 | | exclude: refused when the excluded materials do not surround the model (exclude_force); pieces of the faces shared with them, each closed |
 | 2026-12-29 | #420 | createpts / conforming_voronoi, a new command: vertices whose Voronoi cells follow the surfaces of a model, 3D and 2D; suite test_conforming_voronoi |
+| 2026-12-30 | | dump / fehm, dump / control_volume, compute / cv_check: the report ends with a block COMPUTATIONAL MESH, THIS IS WHAT MATTERS, with a verdict for each check; with `exclude` the numbers of the whole mesh have a header that says so. A WARNING if `exclude` matches no vertex |
+| 2026-12-30 | | screen and log files: a line ends at its last character, no more blanks up to column 80 |
+| 2026-12-30 | | createpts / conforming_voronoi: the largest size is `h_ceiling` (as in hfield / create), no longer `h`: a deck with `define / h / 400.` broke every later `h, ...` |
+| 2026-12-30 | | connect: memory for the materials of the vertices no longer grows with the largest imt. A million vertices with ghosts of imt 999 took 9 GB for it |
+| 2026-12-30 | | condition / thin_units: the wall of a cut was folded where several units end close together. Suite case co23 |
 | 2026-12-29 | | condition / thin_units: thin sheets were left, or the wall of a cut was folded, where a cut goes on through a thin unit whose mesh has vertices in the middle of its walls (hextotet / 24); compute / plc_check reported them. Suite cases co21, co22 |
 | 2026-12-29 | | dump / fehm, file _multi_mat.zone: time and memory grow with the size of the mesh, not with its square; the second numbers are sorted too; room for more than 9,999,999 vertices |
 | 2026-12-29 | #420 | condition / thin_units: models in 2D (triangles); pinch-outs above or below a thick unit that has one flat and one sloping side were missed; suite cases co18 to co20 |

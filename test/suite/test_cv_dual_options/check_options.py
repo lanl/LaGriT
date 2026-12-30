@@ -257,12 +257,26 @@ def check_exclude(ran):
     # the report: the negatives the files carry, apart from the whole
     # mesh's
     o2 = open(os.path.join(ran['excl_2'], 'run.out')).read()
-    ok = ('cv_dual: exclude: negative A(ij) written 0, not written ' in o2
-          and 'cv_dual: exclude: negative volumes written 0, not written '
+    ok = ('cv_dual: exclude: negative A(ij) written 0, excluded ' in o2
+          and 'cv_dual: exclude: negative volumes written 0, excluded '
           in o2)
-    put('excl_2', 'negatives', 'written and not written counted apart',
+    put('excl_2', 'negatives', 'written and excluded counted apart',
         'PASS' if ok else 'FAIL')
+    # the last block: the mesh without the ghosts, with a verdict
+    last = o2[o2.rfind('COMPUTATIONAL MESH'):]
+    ok = ('WHOLE MESH, WITH GHOSTS' in o2 and
+          last.startswith('COMPUTATIONAL MESH, WITHOUT GHOSTS') and
+          '  vertices%28d\n' % len(keep) in last and
+          'RESULT: ' in last)
+    put('excl_2', 'last block', 'the kept vertices and a RESULT' if ok
+        else 'not as it should be', 'PASS' if ok else 'FAIL')
     if 'excl_absent' in ran:
+        # a number that no vertex has: said, and one check that fails
+        o7 = open(os.path.join(ran['excl_absent'], 'run.out')).read()
+        ok = ('WARNING: cv_dual: exclude, 7: no vertex has this imt' in o7
+              and 'WITH GHOSTS' not in o7 and 'LOOK AT THIS' in o7)
+        put('excl_absent', 'warning', 'exclude, 7: no vertex has this imt'
+            if ok else 'no warning', 'PASS' if ok else 'FAIL')
         same = all(open(os.path.join(ran['excl_absent'], f)).read()
                    .split('\n')[2:] ==
                    open(os.path.join(ran['excl_full'], f)).read()

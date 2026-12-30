@@ -88,6 +88,11 @@ C
       write(logmess,'(a,i10,a)') ' connect: added',nadded,
      *   ' tets to reach the convex hull'
       call writloga('default',0,logmess,0,ier)
+      if (nadded.gt.0) then
+         write(logmess,'(a)') ' connect:   (normal: the outside'//
+     *      ' is filled to a convex shape)'
+         call writloga('default',0,logmess,0,ier)
+      endif
       if (nskip.gt.0) then
          write(logmess,'(a,i10,a)') ' connect:',nskip,
      *      ' hull pockets left open (flat, tied or two materials)'

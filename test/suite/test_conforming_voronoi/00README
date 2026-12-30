@@ -9,7 +9,7 @@ QUICK START
 WHAT IT TESTS
 
   createpts / conforming_voronoi / mo_seeds / mo_plc
-            / hfield, name | h, size
+            / hfield, name | h_ceiling, size
             [/ imt_id_ghost, n] [/ seed, n] [/ sharp_angle, degrees]
   places vertices whose Voronoi cells follow the surfaces (3D) or lines
   (2D) of a model, and then connect, compute / cv_check and dump / fehm
