@@ -107,6 +107,7 @@ test_sets:run_sets_tests.sh:1:errors,3d
 test_addmesh:run_addmesh_tests.sh:6:errors,3d
 test_stack:run_stack_tests.sh:6:errors,3d
 test_lagrit_file:run_lagrit_file_tests.sh:4:errors,3d
+test_stl:run_stl_tests.sh:1:errors,2d
 test_extract:run_extract_tests.sh:5:extract,errors,2d,3d
 test_extract_surfmesh:run_extract_surfmesh_tests.sh:1:extract,2d,3d
 test_stor_utm:run_stor_utm_tests.sh:2:io,stor,2d,3d

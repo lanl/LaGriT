@@ -1,0 +1,39 @@
+######################################################################
+#  st02_warnings.lgi
+#
+#  Surfaces that are not the outside of a solid: not closed, a triangle
+#  turned the wrong way, three triangles at an edge, normals that point
+#  inwards. The file is written with a WARNING that says how many.
+######################################################################
+cmo / create / mo_hex /  /  / hex
+createpts / brick / xyz / 5 4 3 / 0. 0. 0. / 2. 1.5 1. / 1 1 1
+cmo / setatt / mo_hex / imt / 1 0 0 / 1
+cmo / setatt / mo_hex / itetclr / 1
+resetpts / itp
+extract / surfmesh / 1 0 0 / mo_quad / mo_hex
+hextotet / 2 / mo_tri / mo_quad
+cmo / select / mo_tri
+pset / top / attribute / zic / 1 0 0 / gt / .99
+rmpoint / pset,get,top / inclusive
+rmpoint / compress
+dump / stl / st02_open.stl / mo_tri
+dump / avs / st02_open.inp / mo_tri
+cmo / delete / mo_hex
+cmo / delete / mo_quad
+cmo / delete / mo_tri
+cmo / create / mo_hex /  /  / hex
+createpts / brick / xyz / 5 4 3 / 0. 0. 0. / 2. 1.5 1. / 1 1 1
+cmo / setatt / mo_hex / imt / 1 0 0 / 1
+cmo / setatt / mo_hex / itetclr / 1
+resetpts / itp
+extract / surfmesh / 1 0 0 / mo_quad / mo_hex
+hextotet / 2 / mo_tri / mo_quad
+cmo / select / mo_tri
+geniee / mo_tri / 2dnormal / -1
+dump / stl / st02_inward.stl / mo_tri
+dump / avs / st02_inward.inp / mo_tri
+read / avs / turned.inp / mo_turned
+dump / stl / st02_turned.stl / mo_turned
+read / avs / three.inp / mo_three
+dump / stl / st02_three.stl / mo_three
+finish

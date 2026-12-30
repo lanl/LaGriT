@@ -1,0 +1,37 @@
+######################################################################
+#  st03_degenerate.lgi
+#
+#  Triangles without area: with three vertices on a line (normal 0 0 0),
+#  or with two vertices at one place (left out). Coordinates of all sizes.
+######################################################################
+cmo / create / mo_hex /  /  / hex
+createpts / brick / xyz / 5 4 3 / 0. 0. 0. / 2. 1.5 1. / 1 1 1
+cmo / setatt / mo_hex / imt / 1 0 0 / 1
+cmo / setatt / mo_hex / itetclr / 1
+resetpts / itp
+extract / surfmesh / 1 0 0 / mo_quad / mo_hex
+hextotet / 2 / mo_tri / mo_quad
+cmo / select / mo_tri
+pset / edge / geom / xyz / 1 0 0 / .4 -.1 -.1 / .6 .1 .1
+cmo / setatt / mo_tri / xic / pset,get,edge / 0.
+dump / stl / st03_same.stl / mo_tri
+dump / avs / st03_same.inp / mo_tri
+cmo / delete / mo_hex
+cmo / delete / mo_quad
+cmo / delete / mo_tri
+read / avs / line.inp / mo_line
+dump / stl / st03_line.stl / mo_line
+cmo / create / mo_hex /  /  / hex
+createpts / brick / xyz / 5 4 3 / 0. 0. 0. / 2. 1.5 1. / 1 1 1
+cmo / setatt / mo_hex / imt / 1 0 0 / 1
+cmo / setatt / mo_hex / itetclr / 1
+resetpts / itp
+extract / surfmesh / 1 0 0 / mo_quad / mo_hex
+hextotet / 2 / mo_tri / mo_quad
+cmo / select / mo_tri
+math / multiply / mo_tri / xic / 1 0 0 / mo_tri / xic / 1.e-20
+math / multiply / mo_tri / yic / 1 0 0 / mo_tri / yic / 1.e+15
+math / multiply / mo_tri / zic / 1 0 0 / mo_tri / zic / 1.e-8
+dump / stl / st03_sizes.stl / mo_tri
+dump / avs / st03_sizes.inp / mo_tri
+finish

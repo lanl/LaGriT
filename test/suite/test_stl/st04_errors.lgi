@@ -1,0 +1,45 @@
+######################################################################
+#  st04_errors.lgi
+#
+#  What STL can not hold: quads, hexes, triangles with quads, a mesh object
+#  that is missing, has no triangles, or is 2D; vertices that are no number
+#  or too large; triangles without any area; words after the mesh object;
+#  no file name. Each gives an ERROR, and no file is made.
+######################################################################
+cmo / create / mo_hex /  /  / hex
+createpts / brick / xyz / 5 4 3 / 0. 0. 0. / 2. 1.5 1. / 1 1 1
+cmo / setatt / mo_hex / imt / 1 0 0 / 1
+cmo / setatt / mo_hex / itetclr / 1
+resetpts / itp
+extract / surfmesh / 1 0 0 / mo_quad / mo_hex
+hextotet / 2 / mo_tri / mo_quad
+read / avs / mixed.inp / mo_mix
+cmo / create / mo_empty /  /  / tri
+cmo / create / mo_pts /  /  / tri
+createpts / xyz / 3 3 1 / 0. 0. 0. / 1. 1. 0. / 1 1 1
+cmo / create / mo_edge /  /  / line
+createpts / line / 5 /  /  / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / copy / mo_plane / mo_tri
+cmo / setatt / mo_plane / ndimensions_geom / 2
+read / avs / nan.inp / mo_nan
+cmo / copy / mo_large / mo_tri
+cmo / setatt / mo_large / xic / 1 3 1 / 1.e+39
+cmo / copy / mo_flat / mo_tri
+cmo / setatt / mo_flat / xic / 1 0 0 / 0.
+cmo / setatt / mo_flat / yic / 1 0 0 / 0.
+dump / stl / st04_quads.stl / mo_quad
+dump / stl / st04_hexes.stl / mo_hex
+dump / stl / st04_mixed.stl / mo_mix
+dump / stl / st04_missing.stl / mo_zzz
+dump / stl / st04_empty.stl / mo_empty
+dump / stl / st04_points.stl / mo_pts
+dump / stl / st04_line.stl / mo_edge
+dump / stl / st04_plane.stl / mo_plane
+dump / stl / st04_nan.stl / mo_nan
+dump / stl / st04_large.stl / mo_large
+dump / stl / st04_flat.stl / mo_flat
+dump / stl / st04_word.stl / mo_tri / binary
+dump / stl / st04_number.stl / mo_tri / 1
+dump / stl /  / mo_tri
+dump / stl / st04_good.stl / mo_tri
+finish
