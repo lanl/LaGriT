@@ -177,6 +177,24 @@ An `h_ceiling` larger than the parts of the model does not save many cells. An `
 
 (The time is for everything up to the connected mesh.)
 
+**A long run shows how far it is.** Every step that takes more than about 3 seconds writes a line at each 10%, and at least every 30 seconds. A short run writes none of this. Part of a run with 484,244 vertices:
+
+<pre>
+  covering the surfaces with balls
+     10% done       17908 balls
+     84% done       79415 balls
+    100% done      105665 balls
+  repair: balls that are too large shrink, up to 20 rounds
+  round  2:      100 balls,      426801 vertices
+  round  4:       38 balls,      427207 vertices
+  ...
+  filling the inside, 3 of 3: vertices
+     10% done       43188 vertices
+     39% done       69554 vertices
+     68% done       75029 vertices
+    100% done       78127 vertices
+</pre>
+
 For small cells in one place only, use an hfield, for example near the points of a well screen, `mo_screen`:
 
 ```

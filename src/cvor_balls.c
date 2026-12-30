@@ -66,6 +66,12 @@
 #include <string.h>
 
 typedef double D;
+
+/* cvor_tell (createpts_cvor_lg.f90): shows how far a long step is. done of
+   all is done; n is what is made so far. It looks at the clock and prints
+   seldom; still, call it only every few hundred turns of a loop. */
+void cvor_tell(long done, long all, long n);
+
 #define DOT(a, b) ((a)[0] * (b)[0] + (a)[1] * (b)[1] + (a)[2] * (b)[2])
 
 /* ================================ Memory ================================ */
@@ -436,6 +442,7 @@ static void ray_up2(int k, D x, D y, D *best, int *f) {
    vertices. */
 void cvor_material(long n, const D *P, int s, D hmean, int *out) {
     for (long i = 0; i < n; i++) {
+        if (i % 4096 == 0) cvor_tell(i, n, i);
         const D *p = P + s * i;
         D best = 1e300;
         int f = -1;
@@ -918,6 +925,18 @@ static void sheet_normal(int f, const D *p, D *sn) {
         for (int c = 0; c < 3; c++) sn[c] /= l;
 }
 
+/* tri_area: the area of the triangle v. */
+static D tri_area(const D *v) {
+    D a[3], b[3];
+    for (int c = 0; c < 3; c++) {
+        a[c] = v[3 + c] - v[c];
+        b[c] = v[6 + c] - v[c];
+    }
+    D x = a[1] * b[2] - a[2] * b[1], y = a[2] * b[0] - a[0] * b[2],
+      z = a[0] * b[1] - a[1] * b[0];
+    return .5 * sqrt(x * x + y * y + z * z);
+}
+
 /* cvor_facets: cover the surfaces with balls. Safe to call again, as
    cvor_lines.
    In:  be    where only small gaps are left, a new center may be inside a
@@ -937,6 +956,9 @@ static void sheet_normal(int f, const D *p, D *sn) {
    or far enough from its center for a new ball. */
 long cvor_facets(D be, D g, long maxb) {
     long n = nf, add = 0;
+    /* progress: the area that is done, of all */
+    D area = 0, whole = 0;
+    for (int i = 0; i < nf; i++) whole += tri_area(T + 9 * i);
     Piece2 *A = grab((n + 1) * sizeof(Piece2)); /* this pass's pieces */
     for (int i = 0; i < nf; i++) {
         memcpy(A[i].v, T + 9 * i, 72);
@@ -954,6 +976,11 @@ long cvor_facets(D be, D g, long maxb) {
         Piece2 *C = grab((4 * n + 4) * sizeof(Piece2)); /* the next pass's */
         for (long i = 0; i < n; i++) {
             Piece2 *x = A + i;
+            if (i % 256 == 0)
+                cvor_tell((long)(1e6 * area / whole), 1000000, nb);
+            /* counted as done; taken back below if it is cut */
+            D piece = tri_area(x->v);
+            area += piece;
             if (nR >= 0) { /* a repair round: away from every shrunk ball? */
                 D lo[3], hi[3];
                 for (int c = 0; c < 3; c++) {
@@ -1000,6 +1027,7 @@ long cvor_facets(D be, D g, long maxb) {
                 if (in_ball(x->v, q, g)) continue;
             } else if (dm < .01 * B[4 * q + 3])
                 continue; /* a sliver along a line ball's edge: leave it */
+            area -= piece;
             /* cut it in 4 at the middles M of its edges */
             D M[9];
             for (int e = 0; e < 3; e++)
@@ -1122,6 +1150,7 @@ long cvor_triples(int shrink, D keep, D htol, D etol, long *out) {
     memset(cnt, 0, sizeof cnt);
     for (int i = 0; i < nb; i++) nr[i] = B[4 * i + 3];
     for (int i = 0; i < nb; i++) {
+        if (i % 256 == 0) cvor_tell(i, nb, nS);
         const D *p = B + 4 * i;
         int n = 0;
         /* the balls that meet ball i, in its own and larger classes only:
@@ -1540,6 +1569,8 @@ long cvor_cand(const D *lo, const D *hi, D fs, D g, D hf_, int nd) {
     for (int i = 0; i < n[0]; i++)
     for (int j = 0; j < n[1]; j++)
     for (int k = 0; k < n[2]; k++) {
+        cvor_tell(((long)i * n[1] + j) * n[2] + k, (long)n[0] * n[1] * n[2],
+                  nC);
         D l[3] = {lo[0] + i * x, lo[1] + j * x, lo[2] + k * x};
         if (flat)
             quadtree(l, x, nd);
@@ -1589,6 +1620,7 @@ long cvor_poisson(long nfix, const D *X, long n, const D *C, D ff, char *keep) {
     D *Q = grab(32L * (nfix + n) + 32);
     long m = 0, kept = 0;
     for (long i = 0; i < nfix + n; i++) {
+        if (i % 1024 == 0) cvor_tell(i, nfix + n, kept);
         int fx = i < nfix; /* a surface seed? */
         D p[4];
         if (fx) {
@@ -1599,9 +1631,11 @@ long cvor_poisson(long nfix, const D *X, long n, const D *C, D ff, char *keep) {
         /* bad: a kept point is too near */
         int bad = 0;
         if (!fx)
-            for (int l = 0; l <= L0 && !bad; l++) {
+            /* large cells first: few to look at, and the kept point that is
+               in the way is most often in one of them */
+            for (int l = L0; l >= 0 && !bad; l--) {
                 D c = ldexp(sm, l), rr = p[3];
-                if (c < .25 * rr) continue;
+                if (c < .25 * rr) break;
                 long lo[3], hi[3];
                 for (int y = 0; y < 3; y++) {
                     lo[y] = floor((p[y] - rr) / c);
