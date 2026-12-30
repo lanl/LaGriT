@@ -179,7 +179,24 @@ def last_digit(seed):
              for p in X], T, U)
 
 
+def two():
+    """Two wedges, one on the other, that thin out in different directions:
+    their cuts come close to each other. Each cell 24 tets."""
+    g = C.lines(0, 8, 16)
+
+    def a(x, y):
+        return 0.07 + 0.063 * x + 0.076 * y
+
+    def b(x, y):
+        return 0.043 + 0.109 * (8 - x) + 0.096 * y
+
+    return C.layers24(
+        g, g, (flat(0), flat(1), lambda x, y: 1 + a(x, y),
+               lambda x, y: 1 + a(x, y) + b(x, y), flat(3.5)), (1, 2, 3, 4))
+
+
 MODELS = {
+    'two': two,
     'sheets': sheets,
     'turned': lambda: sheets(C.turn(35, 50, UTM)),
     'wedge4': wedge4,
@@ -375,6 +392,7 @@ DECKS = {
     again('co21', 'sheets', ' / prefer, 1', 'p1') +
     checked('c', 'p1', T_MIN) + one('co21', 'turned', name='far') +
     checked('d', 'far', T_MIN),
+    'co23_two_cuts': one('co23', 'two') + checked('b', 'out', T_MIN),
     'co22_2d_middle': one('co22', 'wedge4') +
     again('co22', 'wedge4', ' / prefer, 1', 'p1'),
     'co18_waves': [READ % ('waves', 'waves')] +
