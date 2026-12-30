@@ -1,0 +1,25 @@
+test_stl -- dump / stl
+======================
+
+QUICK START
+
+  sh run_stl_tests.sh [path-to-lagrit]     4 decks, 1 s
+  open summary.html
+
+THE DECKS
+
+  st01_closed       a box, a ball, a box with a hole; all forms of the command
+  st02_warnings     not closed, turned triangle, three triangles at an edge,
+                    normals that point inwards
+  st03_degenerate   triangles without area; very small and large coordinates
+  st04_errors       what STL can not hold: an ERROR and no file
+
+check_stl.py reads the files word by word after the rules of the format
+(3D Systems, StereoLithography Interface Specification, 1989) and compares
+the triangles with the AVS file of the same mesh.
+
+FILES
+
+  turned, three, line, mixed, nan .inp   small surfaces
+
+With the LaGriT before (master 64625978) all four decks fail.

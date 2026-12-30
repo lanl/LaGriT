@@ -1,0 +1,51 @@
+######################################################################
+#  st01_closed.lgi
+#
+#  Closed surfaces: a box, a ball of tets, a box with a hole inside. The
+#  file must hold the triangles of the mesh object with the right normals,
+#  and there is no WARNING. All ways to write the command.
+######################################################################
+cmo / create / mo_hex /  /  / hex
+createpts / brick / xyz / 5 4 3 / 0. 0. 0. / 2. 1.5 1. / 1 1 1
+cmo / setatt / mo_hex / imt / 1 0 0 / 1
+cmo / setatt / mo_hex / itetclr / 1
+resetpts / itp
+extract / surfmesh / 1 0 0 / mo_quad / mo_hex
+hextotet / 2 / mo_tri / mo_quad
+dump / stl / st01_box.stl / mo_tri
+dump / st01_short.stl / mo_tri
+dump / st01_upper.STL / mo_tri
+dumpstl / st01_old.stl / mo_tri
+cmo / select / mo_tri
+dump / st01_current.stl
+dump / avs / st01_box.inp / mo_tri
+cmo / delete / mo_hex
+cmo / delete / mo_quad
+cmo / delete / mo_tri
+cmo / create / mo_tet /  /  / tet
+surface / ball / reflect / sphere / 3. 3. 3. / 1.
+region / r1 / le ball
+mregion / m1 / le ball
+createpts / sphere / 1 / 7 / 162 / 1. / 3. 3. 3. / 1 0 0.
+setpts
+connect
+settets
+resetpts / itp
+extract / surfmesh / 1 0 0 / mo_ball / mo_tet / external
+dump / stl / st01_ball.stl / mo_ball
+dump / avs / st01_ball.inp / mo_ball
+cmo / create / mo_hex /  /  / hex
+createpts / brick / xyz / 6 6 6 / 0. 0. 0. / 5. 5. 5. / 1 1 1
+cmo / setatt / mo_hex / imt / 1 0 0 / 1
+cmo / setatt / mo_hex / itetclr / 1
+resetpts / itp
+pset / in / geom / xyz / 1 0 0 / 1.9 1.9 1.9 / 3.1 3.1 3.1
+eltset / ein / exclusive / pset get in
+rmpoint / element / eltset get ein
+rmpoint / compress
+resetpts / itp
+extract / surfmesh / 1 0 0 / mo_quad / mo_hex
+hextotet / 2 / mo_tri / mo_quad
+dump / stl / st01_hole.stl / mo_tri
+dump / avs / st01_hole.inp / mo_tri
+finish

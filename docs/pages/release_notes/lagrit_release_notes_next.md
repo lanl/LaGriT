@@ -366,6 +366,20 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   [read / lagrit](../docs/read_lagrit.md) are rewritten. New suites test_stack
   and test_lagrit_file.
 
+- **dump / stl**. The first line of the file began with a blank; programs that
+  look for `solid` at the start took the file for a binary one. Quads were
+  written as facets with four vertices, which no program reads: they give an
+  ERROR now, and so do other cells, a mesh object without triangles, and
+  coordinates that are no numbers. LaGriT went on after an ERROR as if the file
+  was written. A triangle without area had the normal NaN.
+
+  A WARNING tells if the surface is not the outside of a solid: not closed,
+  more than two triangles at an edge, opposite normals, or normals that point
+  inwards. New: the short form `dump / file.stl`.
+
+  The manual page [DUMP](../docs/commands/DUMP2.md#stl) describes this. New
+  suite test_stl.
+
 - **addmesh**. Input files that use `add`, `match` or `append` can give
   other results than before.
 
@@ -815,6 +829,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-29 | | addmesh / delete: no overlapping cells left; the search for the cell of a point no longer writes past the end of a list; suite test_addmesh, deck am13 |
 | 2026-12-29 | | docs: EXTRACT/SURFMESH, a new drawing: the normal points from itetclr1 to itetclr0 (the old one had it the other way) |
 | 2026-12-29 | | docs: in the example input files, names of mesh objects begin with mo_, not cmo_ (cmo is the current mesh object) |
+| 2026-12-29 | | dump / stl follows the rules of the format; ERRORs for what STL can not hold, WARNINGs for surfaces that are not closed; dump / file.stl; new suite test_stl |
 | 2026-12-02 | | test_connect_timing (BIG=1): 3D connect / exact, with and without desliver, on random points and on a jittered lattice; the cost of exact and desliver, the slivers flipped and left |
 | 2026-12-02 | | connect / exact / desliver [, tol] (default 1e-10; desliver, 0 off): near-tie slivers removed by 3-2 and 4-4 flips, Delaunay within tol; suite test_connect_desliver; test_connect_exact with and without |
 | 2026-12-27 | | GitHub checks: macOS runs after a merge and by hand, not on pull requests (GitHub is short of Macs) |

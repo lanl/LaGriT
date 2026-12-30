@@ -300,8 +300,8 @@ C     to arrays of the new larger size, and update numtypes
 C     similarly. Then, add the new file extensions and read options
 C     that you want to support into the arrays.
       integer numtypes
-      character*8 filetypes(8)
-      character*32 fileoptions(8)
+      character*8 filetypes(9)
+      character*32 fileoptions(9)
       integer typeindex
       character*132 filename
       character*64 cmoname
@@ -327,7 +327,9 @@ C
       fileoptions(7) = 'exo'
       filetypes(8) = 'vtu'
       fileoptions(8) = 'vtu'
-      numtypes = 8
+      filetypes(9) = 'stl'
+      fileoptions(9) = 'stl'
+      numtypes = 9
 
 C
 C
@@ -816,11 +818,22 @@ CCCCCCC  stl output
 CCCCCCC  Don't forget that you commented out the 'rtt' option!!!CCC
       elseif(idsb(1:lenidsb ).eq.'dumpstl' .or.
      *         ioption(1:3).eq.'stl') then
+         ii = 4
+         if(idsb(1:lenidsb).eq.'dumpstl') ii = 3
+         do len=ii+1,nwds
+            if(msgtype(len).ne.3.or.cmsgin(len)(1:5).ne.'-def-') then
+               write(logmess,'(a)') 'ERROR: dump / stl: '//
+     *            'nothing can follow the name of the mesh object'
+               call writloga('default',0,logmess,0,ierrw)
+               ierror_return = -1
+               goto 9999
+            endif
+         enddo
          if(if_cmo_exist.eq.0) then
-            call dumpstl(ifile(1:lenfile),cmo)
-            ierror_return = 0
+            call dumpstl(ifile(1:lenfile),cmo,ierror_return)
          else
-            write(logmess,'(a)') 'DUMPSTL cannot find mesh object'
+            write(logmess,'(a)') 'ERROR: dump / stl: no mesh object '//
+     *         cmo(1:icharlnf(cmo))
             call writloga('default',0,logmess,0,ierrw)
          endif
 C

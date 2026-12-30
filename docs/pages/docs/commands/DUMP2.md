@@ -16,7 +16,7 @@ This command produces an output file from a Mesh Object. Some of the standard gr
 <pre>
 <b>dump</b> / file_type / file_name /[cmo_name]/
 
-<b>dump</b> / file<b>.inp .gmv .lagrit .lg .exo .ts .vtu</b> / [cmo_name]/
+<b>dump</b> / file<b>.inp .gmv .lagrit .lg .exo .stl .ts .vtu</b> / [cmo_name]/
 </pre>
 
 The **`dump`** command is followed by a keyword `file_type` to indicate the type of file to write. `cmo_name` is the mesh object to write; without it the current mesh object is written (**`dump / lagrit`**: all). 
@@ -26,9 +26,9 @@ The second line shows the short form where `file_type` is recognized by the file
 
 ### EXTENSIONS for SHORT SYNTAX
 
-| AVS | Exodus II | GMV | GoCAD | LaGriT | VTU |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| [**.inp**, **.avs**](#avs) | [**.exo**](#exodus) | [**.gmv**](#gmv) | [**.ts**](#gocad) | [**.lg**, **.lagrit**](#lagrit) | [**.vtu**](#vtu) |
+| AVS | Exodus II | GMV | GoCAD | LaGriT | STL | VTU |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| [**.inp**, **.avs**](#avs) | [**.exo**](#exodus) | [**.gmv**](#gmv) | [**.ts**](#gocad) | [**.lg**, **.lagrit**](#lagrit) | [**.stl**](#stl) | [**.vtu**](#vtu) |
 
 
 ### ADDITIONAL FILE TYPES
@@ -37,9 +37,8 @@ The second line shows the short form where `file_type` is recognized by the file
 | :--- | :--- | :--- | :--- |
 | [**chad**](#chad) | [**control_volume**](#control_volume) | [**coord**](#coord) | [**datex**](#datex) |
 | [**elem_adj_elem**](#elem_adj) | [**elem_adj_node**](#elem_adj) | [**fehm**](#fehm) | [**geofest**](#geofest) |
-| [**geom**](#geom) | [**pflotran**](#pflotran) | [**recolor**](#recolor) | [**stl**](#stl) |
-| [**stor**](#stor) | [**tecplot**](#tecplot) | [**zone**](#zone) | [**zone_imt**](#zone) |
-| [**zone_outside**](#zone) |  |  |  |
+| [**geom**](#geom) | [**pflotran**](#pflotran) | [**recolor**](#recolor) | [**stor**](#stor) |
+| [**tecplot**](#tecplot) | [**zone**](#zone) | [**zone_imt**](#zone) | [**zone_outside**](#zone) |
 
 
 <hr>
@@ -367,11 +366,47 @@ This command writes the existing colormap to the specified file.  [See colormap 
 ### **`STL`** <a name="stl"></a>
 
 <pre>
-<b>dump / stl /</b> file_name 
+<b>dump / stl /</b> file_name / [cmo_name]
+
+<b>dump</b> / file_name<b>.stl</b> / [cmo_name]
 </pre>
 
-Output in STL, stereo lithography format. This is only supported for triangle mesh objects.
-See more about the STL format at [dump examples](../demos/description_dump.md)
+Writes a mesh object of triangles in the ascii STL format (stereolithography). STL describes the outside of a solid, for example for 3D printing.
+
+```
+solid mo_tri
+  facet normal   0.000000000000E+00  0.000000000000E+00 -1.000000000000E+00
+    outer loop
+      vertex   0.000000000000E+00  0.000000000000E+00  0.000000000000E+00
+      vertex   0.000000000000E+00  5.000000000000E-01  0.000000000000E+00
+      vertex   5.000000000000E-01  5.000000000000E-01  0.000000000000E+00
+    endloop
+  endfacet
+  ...
+endsolid mo_tri
+```
+
+The normal is a unit vector. It follows from the order of the vertices by the right-hand rule.
+
+**An ERROR**, and no file: cells that are not triangles, no cells, `ndimensions_geom` not 3, a coordinate that is no number or larger than 3.4e38, a word after the mesh object. Make triangles from
+
+- quads with [**`hextotet`**](HEXTOTE.md),
+- a mesh of tets, hexes, prisms or pyramids with [**`extract / surfmesh`**](dump/EXTRACT_SURFMESH.md), and **`hextotet`** if it has quads.
+
+**A WARNING**, and the file is written, when the surface is not the outside of a solid:
+
+| WARNING | |
+| :--- | :--- |
+| `the surface is not closed` | with the number of edges that have one triangle |
+| `more than two triangles meet` | at an edge, as in the surfaces between materials. Write each material as a file of its own. |
+| `opposite normals` | of triangles side by side: [**`geniee / mo / 2dnormal / 1`**](GENIEE.md) turns them |
+| `the normals point into the solid` | **`geniee / mo / 2dnormal / -1`** turns all |
+| `triangles without area` | three vertices on a line: the normal is 0 0 0 |
+| `two vertices at one place` | such triangles are left out, the others still fit together |
+
+Many programs read STL as 4-byte reals, with 7 digits. Move a mesh with large coordinates, such as UTM, near 0 with [**`trans`**](TRANS.md) before you write it. The specification of 1989 asks for positive coordinates; programs of today do not.
+
+See [test/suite/test_stl](https://github.com/lanl/LaGriT/tree/master/test/suite/test_stl) and the [dump examples](../demos/description_dump.md).
 
 <br>
 
