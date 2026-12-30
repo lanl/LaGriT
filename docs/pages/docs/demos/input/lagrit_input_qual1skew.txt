@@ -1,7 +1,14 @@
-*TEST quality (lagrit_input_qual1skew)
-read / gmv / input_tet1_skew.gmv/cmo
-*begin compare here
-cmo/status
-cmo/printatt//-all-/minmax
+# TEST quality (lagrit_input_qual1skew)
+# the mesh of lagrit_input_qual1, skewed: x is moved by 0.8 y
+cmo / create / mo_hex / / / hex
+createpts / brick / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / mo_hex / imt / 1 0 0 / 1
+hextotet / 5 / mo_tet / mo_hex
+cmo / select / mo_tet
+cmo / addatt / mo_tet / shift / vdouble / scalar / nnodes
+math / multiply / mo_tet / shift / 1 0 0 / mo_tet / yic / 0.8
+math / add / mo_tet / xic / 1 0 0 / mo_tet / xic / mo_tet / shift
+cmo / delatt / mo_tet / shift
+dump / output_qual1skew.inp / mo_tet
 quality
 finish

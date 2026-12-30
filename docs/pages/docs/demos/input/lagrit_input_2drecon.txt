@@ -1,13 +1,20 @@
-*TEST recon (lagrit_input_2drecon)
-read /avs /input_avs.inp /cmo
-resetpts /itp
-settets
-dump /gmv /output_2drecon1.gmv /cmo
-recon/1
-dump /gmv /output_2drecon2.gmv /cmo
-* begin compare here
-cmo/status
-cmo/printatt/cmo/-all-/minmax
+# TEST recon (lagrit_input_2drecon)
+# a mesh of triangles that is not Delaunay: squares cut in two triangles,
+# then skewed, x is moved by 0.9 y
+cmo / create / mo_quad / / / quad
+quadxy / 9 9 / 0. 0. 0. / 1. 0. 0. / 1. 1. 0. / 0. 1. 0. / 1 1 1
+createpts / brick / xyz / 9 9 1 / 1 0 0 / connect
+cmo / setatt / mo_quad / imt / 1 0 0 / 1
+hextotet / 2 / mo_tri / mo_quad
+cmo / select / mo_tri
+cmo / addatt / mo_tri / shift / vdouble / scalar / nnodes
+math / multiply / mo_tri / shift / 1 0 0 / mo_tri / yic / 0.9
+math / add / mo_tri / xic / 1 0 0 / mo_tri / xic / mo_tri / shift
+cmo / setatt / mo_tri / itetclr / 1 0 0 / 1
+resetpts / itp
+dump / output_2drecon1.inp / mo_tri
 quality
-
+recon / 1
+dump / output_2drecon2.inp / mo_tri
+quality
 finish

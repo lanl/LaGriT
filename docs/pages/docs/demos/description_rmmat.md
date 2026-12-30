@@ -11,24 +11,6 @@ Input
 
  [lagrit_input_rmmat](input/lagrit_input_rmmat.txt)
 
-Images of GMV input and output
+<img width="980" src="output/demo_rmmat.svg" alt="A mesh with two materials, and the results of rmmat">
 
-Mesh with single material
-
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/rmmat1_tn.gif">
-
-rmmat / element
-
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/rmmat4_tn.gif">
-
-Mesh with two materials
-
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/rmmat2_tn.gif">
-
-rmmat / node
-
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/rmmat3_tn.gif">
-
-rmmat / all
-
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/rmmat5_tn.gif">
+The red dots are the vertices of material 2 on the top.

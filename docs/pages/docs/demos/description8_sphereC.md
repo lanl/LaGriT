@@ -18,8 +18,6 @@ title: "Example 8: creatpts in a spherical geometry using shells as region bound
 
   [lagrit_input_createsphere3](input/lagrit_input_createsphere3.txt)
 
- Images of GMV output
+<img width="980" src="output/demo_createpts8.svg" alt="sphereC"> 
 
-<img width="300" src="https://lanl.github.io/LaGriT/assets/images/image8tn.gif"> 
-
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/image8btn.gif"> 
+ 

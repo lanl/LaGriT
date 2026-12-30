@@ -1,21 +1,19 @@
-*TEST sort (lagrit_input_sort)
-read  gmv input_sort.gmv mesh1
-*
-sort / xyz  / bins                                                                      
-cmo/printatt/mesh1/i_index//
-cmo/printatt/mesh1/j_index//
-*
-sort / xyz  / index                                                                      
-cmo/printatt/mesh1/i_index//
-cmo/printatt/mesh1/j_index//
-*
-sort / xyz  / rank                                                                      
-cmo/printatt/mesh1/i_index//
-cmo/printatt/mesh1/j_index//
-*
-* begin compare here
-cmo/status
-cmo/printatt//-all-/minmax
-quality
+# TEST sort (lagrit_input_sort)
+# five vertices
+cmo / create / mo_pts
+createpts / xyz / 3 1 1 / 0. 0. 0. / 2. 0. 0. / 1 1 1
+createpts / xyz / 2 1 1 / 0. 1. 0. / 1. 1. 0. / 1 1 1
+dump / output_sort.inp / mo_pts
+#
+sort / xyz / bins
+cmo / printatt / mo_pts / i_index
+cmo / printatt / mo_pts / j_index
+#
+sort / xyz / index
+cmo / printatt / mo_pts / i_index
+cmo / printatt / mo_pts / j_index
+#
+sort / xyz / rank
+cmo / printatt / mo_pts / i_index
+cmo / printatt / mo_pts / j_index
 finish
-

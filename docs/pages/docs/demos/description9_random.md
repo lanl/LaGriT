@@ -16,7 +16,5 @@ title: "Example 9: random distribution of points in a box"
 
   [lagrit_input_createrandom](input/lagrit_input_createrandom.txt)
 
- Image of GMV output
-
-<img  width="300" src="https://lanl.github.io/LaGriT/assets/images/random_tn.gif">
+<img width="480" src="output/demo_createpts9.svg" alt="random">
 

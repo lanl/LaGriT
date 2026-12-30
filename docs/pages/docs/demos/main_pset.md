@@ -4,4 +4,4 @@ The objective is to test the **pset** command.
 
 [Example 1](description_pset.md)
 
-<img height="300" width="300" src="https://lanl.github.io/LaGriT/assets/images/pset2_tn.gif"> 
+<img width="980" src="output/demo_pset.svg" alt="Two materials, and the vertices of a pset"> 

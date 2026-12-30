@@ -118,7 +118,9 @@ class Panel:
                 q = [P[k] for k in f]
                 out = EYE if t in ("tri", "quad") else sub(mean(q), mean(P))
                 n.setdefault(frozenset(map(key, q)), []).append((q, normal(q, out), color))
-        D = [v[0] for v in n.values() if len(v) == 1 and dot(v[0][1], EYE) > 1e-6]
+        # a quad can be bent: it is seen if one of its halves is
+        seen = lambda q, m: dot(m, EYE) > 1e-6 or len(q) == 4 and dot(normal([q[0], q[2], q[3]], m), EYE) > 1e-6
+        D = [v[0] for v in n.values() if len(v) == 1 and seen(*v[0][:2])]
         self.T = [Tri(q) for q, _, _ in D]
         for i in back_to_front(self.T):
             self.o.append('<polygon points="%s" fill="%s" stroke="#33485c" stroke-width=".8" stroke-linejoin="round"/>' % (self.line(D[i][0]), shade(D[i][2], D[i][1])))

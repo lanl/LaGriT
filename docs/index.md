@@ -18,7 +18,7 @@ title: LaGriT - Home
       </div><br>
       <div class="button" id="button-3">
         <div id="circle"></div>
-          <a href="https://lagrit.lanl.gov/">Contact Us</a>
+          <a href="https://github.com/lanl/LaGriT">Contact Us</a>
       </div>
       <div class="button" id="button-3">
         <div id="circle"></div>

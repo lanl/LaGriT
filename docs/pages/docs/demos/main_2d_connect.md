@@ -3,9 +3,7 @@
 
 The objective is to connect a set of random points into a triangle mesh.
 
-| Input Random Points | Output Triangle Mesh (boundary nodes red) | 
-| :---: | :---: | 
-|  <img  width="350" src="https://lanl.github.io/LaGriT/assets/images/2d_connect_pts.png"> |  <img  width="350" src="https://lanl.github.io/LaGriT/assets/images/2d_connect_tri.png"> | 
+<img width="980" src="output/demo_2d_connect.svg" alt="Random points, and the triangles of connect">
 
 
 1. Create a mesh object named mo_tri and create a set of random points within a box.

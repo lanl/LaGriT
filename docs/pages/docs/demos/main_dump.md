@@ -4,6 +4,6 @@ The objective is to test the **dump** command for various file format options.
 
 [Example 1](description_dump.md)
 
-<img height="300" width="300" src="https://lanl.github.io/LaGriT/assets/images/output_tn.gif">
+<img width="700" src="output/demo_dump.svg" alt="A cube of five tets">
 
 

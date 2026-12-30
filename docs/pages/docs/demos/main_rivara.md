@@ -6,20 +6,7 @@ Example 1: test mesh edges and boundary faces for negative coupling coefficients
 
 The objective is to use the negative_aij / rivara command that first identifies elements that have negative coupling coefficents, and then proceeds with a rivara boundary refinement to reduce or eliminate the negative couplings.
 
-<img width="250" src="https://lanl.github.io/LaGriT/assets/images/rivara1.gif">
-Input Mesh
-
-<br>
-
-<img width="250" src="https://lanl.github.io/LaGriT/assets/images/rivara2.gif">
-Output Mesh
-
-<br>
-<br>
-
-<img width="300" src="https://lanl.github.io/LaGriT/assets/images/rivara3.gif">
-Output Mesh Refine Detail
-
+<img width="980" src="output/demo_rivara.svg" alt="The mesh before and after negative_aij / rivara">
 
 ## LaGriT Command File
 

@@ -12,22 +12,6 @@ LaGriT Input Command file: [lagrit_input_tri](input/lagrit_input_tri.txt)
 LaGriT Output Log: [lagrit_output_tri](output/lagrit_output_tri.txt)
 
 
-Input Concave point distribution in clockwise order from node 1 to  node 7
+The points are in the file [input_concave.inp](input/input_concave.inp), counterclockwise from vertex 1 to vertex 7. Without vertex 7 the polygon is convex.
 
-<a href="https://lanl.github.io/LaGriT/assets/images/triang1.gif"><img  width="300" src="https://lanl.github.io/LaGriT/assets/images/triang1.gif"></a>
-
- 
-Output Triangulation of concave point distribution with 5 triangles
-
-<a href="https://lanl.github.io/LaGriT/assets/images/triang2.gif"><img  width="300" src="https://lanl.github.io/LaGriT/assets/images/triang2.gif"></a>
-
-
-Input Convex point distribution in clockwise order from node 1 to node 6
-
-<a href="https://lanl.github.io/LaGriT/assets/images/triang3.gif"><img  width="300" src="https://lanl.github.io/LaGriT/assets/images/triang3.gif"></a>
-
-Output Triangulation of convex point distribution with 4 triangles
-
-<a href="https://lanl.github.io/LaGriT/assets/images/triang4.gif"><img  width="300" src="https://lanl.github.io/LaGriT/assets/images/triang4.gif"></a>
-
-
+<img width="980" src="output/demo_triangulate.svg" alt="Two polygons and their triangles">

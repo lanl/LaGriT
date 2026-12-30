@@ -14,7 +14,7 @@ mregion/mr1/ le outer1 /
 mregion/mr2/ le outer2 /
 * add point distribution to region 1 (min/max as cell centers)
 cmo/select/mbox1
-createpts/xyz/3,3,3/0,0,0/1,1,1
+createpts/xyz/3,3,3/0,0,0/1,1,1/0,0,0
 setpts
 connect
 * point distribution for region 2 (min/max as cell vertices)
