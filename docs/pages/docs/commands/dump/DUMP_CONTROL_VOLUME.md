@@ -46,7 +46,7 @@ command changes nothing in the mesh object, except the attributes of
      / [<b>cv</b>, <b>voronoi</b>|<b>median</b>|<b>blend</b>|<b>hybrid</b>] / [<b>alpha</b>, value] &
      / [<b>hybrid_tol</b>, value] / [<b>alpha_min</b>, value] / [<b>hybrid_iter</b>, n] &
      / [<b>alpha_file</b>, file_name] &
-     / [<b>paraview</b>, root] / [<b>paraview_faces</b>, <b>on</b>|<b>off</b>] &
+     / [<b>paraview</b>, root] / [<b>paraview_mesh</b>, <b>on</b>|<b>off</b>] / [<b>paraview_faces</b>, <b>on</b>|<b>off</b>] &
      / [<b>paraview_subset</b>, <b>all</b>|<b>boundary</b>|<b>flagged</b>|<b>material</b> N|<b>box</b> x1 y1 z1 x2 y2 z2] &
      / [<b>vtu_format</b>, <b>binary</b>|<b>ascii</b>] / [<b>vtu_layout</b>, <b>new</b>|<b>legacy</b>] &
      / [<b>matrix</b>, file_name] / [<b>matrix_bins</b>, n] &
@@ -198,6 +198,15 @@ The cells are drawn from the dual points the coefficients came from
 vertex's **imt1**, the material the .stor and zone files use; a polygon
 also has `itetclr`, the color of the triangles it comes from (in a
 fracture network, its fracture).
+
+[`dump / fehm`](../DUMP2.md#fehm), `dump / stor` and `dump / pflotran` take
+**`paraview`** too, so one command can write the files for the code and
+those for ParaView.
+
+**`paraview_mesh`**, **`on`** | **`off`**
+
+**`off`**: without `root_mesh.vtu`, for when only the control volumes are of
+interest. Default **`on`**.
 
 **`paraview_faces`**, **`on`** | **`off`**
 

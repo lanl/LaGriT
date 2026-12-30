@@ -6,7 +6,8 @@
 !           [-zero_area remove|keep] [-zero_tol X]
 !           [-compress on|off] [-cv voronoi|median|blend|hybrid]
 !           [-alpha X] [-hybrid_tol X] [-alpha_min X] [-hybrid_iter N]
-!           [-alpha_file FILE] [-paraview ROOT] [-paraview_faces on|off]
+!           [-alpha_file FILE] [-paraview ROOT] [-paraview_mesh on|off]
+!           [-paraview_faces on|off]
 !           [-paraview_subset all|boundary|flagged|material N|box ...]
 !           [-vtu_format binary|ascii] [-vtu_layout new|legacy]
 !           [-matrix FILE] [-matrix_bins N] [-outside_area FILE]
@@ -173,6 +174,8 @@ contains
                     'the mesh, the control')
       call log_line('                    volumes, negative '// &
                     'coefficients')
+      call log_line('  -paraview_mesh off   without '// &
+                    'ROOT_mesh.vtu')
       call log_line('  -paraview_faces on   also the dual faces '// &
                     '(tets)')
       call log_line('  -paraview_subset S   all, boundary, flagged,'// &

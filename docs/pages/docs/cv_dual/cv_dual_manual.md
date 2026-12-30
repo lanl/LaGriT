@@ -98,7 +98,8 @@ cv_dual -avs MESH.inp [-stor FILE] [-uge FILE] [-tough FILE]
         [-hybrid_tol X] [-alpha_min X] [-hybrid_iter N]
         [-alpha_file FILE] [-delaunay_tol X] [-violations FILE]
         [-check_only on|off] [-report FILE]
-        [-paraview ROOT] [-paraview_faces on|off]
+        [-paraview ROOT] [-paraview_mesh on|off]
+        [-paraview_faces on|off]
         [-paraview_subset all|boundary|flagged|material N|box ...]
         [-vtu_format binary|ascii] [-vtu_layout new|legacy]
         [-matrix FILE] [-matrix_bins N] [-outside_area FILE]
@@ -160,6 +161,7 @@ lanl/voronoi's options `-type fehm|pflotran|tough`, `-o FILE` and
 | `hybrid_iter` | whole number >= 1 | `100` | `cv hybrid` only: the most stage B passes |
 | `alpha_file` | file | none | the mesh with alpha and stage per cell, for ParaView |
 | `paraview` | root | none | the ParaView files `ROOT.pvd`, `ROOT_mesh.vtu`, `ROOT_cells.vtu`, `ROOT_negative.vtu` ([section 10](#10-output-files)) |
+| `paraview_mesh` | `on`, `off` | `on` | `off`: without `ROOT_mesh.vtu`, the triangles or tets |
 | `paraview_faces` | `on`, `off` | `off` | also `ROOT_faces.vtu`, the dual faces (tets) |
 | `paraview_subset` | `all`, `boundary`, `flagged`, `material N`, `box x1 y1 z1 x2 y2 z2` | `all` | the vertices that get a cell |
 | `vtu_format` | `binary`, `ascii` | `binary` | appended raw data, or text |

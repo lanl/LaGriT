@@ -42,6 +42,8 @@
 !                                         ROOT_mesh.vtu, ROOT_cells.vtu,
 !                                         ROOT_negative.vtu (if any),
 !                                         ROOT_faces.vtu (if asked)
+! paraview_mesh on | off        on        off: no ROOT_mesh.vtu (the
+!                                         triangles or tets)
 ! paraview_faces on | off       off       write ROOT_faces.vtu (tets)
 ! paraview_subset all | boundary | flagged | material N |
 !            box x1 y1 z1 x2 y2 z2   all  the vertices that get a cell
@@ -131,6 +133,7 @@ module cv_dual_options
       integer :: matrix_bins = 0           ! 0: no image
       character(len=lpath) :: paraview = ' '
       logical :: paraview_faces = .false.
+      logical :: paraview_mesh = .true.
       character(len=16) :: subset = 'all'
       integer :: subset_mat = 0
       real(rk) :: subset_box(6) = 0.0_rk
@@ -154,7 +157,8 @@ module cv_dual_options
       'avs stor uge tough zero_area zero_tol compress cv '// &
       'delaunay_tol delaunay_fatal violations check_only report '// &
       'timing alpha hybrid_tol alpha_min hybrid_iter alpha_file '// &
-      'paraview paraview_faces paraview_subset vtu_format '// &
+      'paraview paraview_mesh paraview_faces paraview_subset '// &
+      'vtu_format '// &
       'vtu_layout matrix matrix_bins outside_area exclude exclude_force '// &
       'type o tough2'
 
@@ -279,7 +283,8 @@ contains
                'violations', 'check_only', 'report', 'timing', &
                'delaunay_fatal', 'alpha', 'hybrid_tol', 'alpha_min', &
                'hybrid_iter', 'alpha_file', 'paraview', &
-               'paraview_faces', 'vtu_format', 'vtu_layout', &
+               'paraview_mesh', 'paraview_faces', 'vtu_format', &
+               'vtu_layout', &
                'matrix', 'matrix_bins', 'outside_area')
             if (i == n) then
                call bad('keyword '//trim(key)//' needs a value')
@@ -423,6 +428,17 @@ contains
             opt%matrix_bins = j
          case ('paraview')
             opt%paraview = val
+         case ('paraview_mesh')
+            select case (trim(lowercase(val)))
+            case ('on')
+               opt%paraview_mesh = .true.
+            case ('off')
+               opt%paraview_mesh = .false.
+            case default
+               call bad('paraview_mesh '//trim(val)// &
+                        ': must be on or off')
+               return
+            end select
          case ('paraview_faces')
             select case (trim(lowercase(val)))
             case ('on')
@@ -593,11 +609,14 @@ contains
       end if
       if (len_trim(opt%paraview) > 0) then
          f(n + 1) = trim(opt%paraview)//'.pvd'
-         f(n + 2) = trim(opt%paraview)//'_mesh.vtu'
-         f(n + 3) = trim(opt%paraview)//'_cells.vtu'
-         f(n + 4) = trim(opt%paraview)//'_negative.vtu'
-         f(n + 5) = trim(opt%paraview)//'_faces.vtu'
-         n = n + 5
+         f(n + 2) = trim(opt%paraview)//'_cells.vtu'
+         f(n + 3) = trim(opt%paraview)//'_negative.vtu'
+         f(n + 4) = trim(opt%paraview)//'_faces.vtu'
+         n = n + 4
+         if (opt%paraview_mesh) then
+            n = n + 1
+            f(n) = trim(opt%paraview)//'_mesh.vtu'
+         end if
       end if
       do k = 1, n
          if (trim(f(k)) == trim(opt%mesh)) then
@@ -674,6 +693,7 @@ contains
          t = t//' paraview='//trim(opt%paraview)//' paraview_faces='// &
              trim(merge('on ', 'off', opt%paraview_faces))// &
              ' paraview_subset='//trim(opt%subset)
+         if (.not. opt%paraview_mesh) t = t//' paraview_mesh=off'
          if (trim(opt%subset) == 'material') &
             t = t//' '//inum(opt%subset_mat)
          if (trim(opt%subset) == 'box') t = t//' '// &
@@ -715,7 +735,8 @@ contains
             'compress', 'cv', 'type', 'o', 'delaunay_tol', &
             'violations', 'check_only', 'report', 'timing', &
             'delaunay_fatal', 'alpha', 'hybrid_tol', 'alpha_min', &
-            'hybrid_iter', 'alpha_file', 'paraview', 'paraview_faces', &
+            'hybrid_iter', 'alpha_file', 'paraview', 'paraview_mesh', &
+            'paraview_faces', &
             'paraview_subset', 'vtu_format', 'vtu_layout', 'matrix', &
             'matrix_bins', 'outside_area', 'exclude', 'exclude_force')
          is_keyword = .true.

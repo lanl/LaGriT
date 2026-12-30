@@ -1236,7 +1236,8 @@ contains
          s0 = 0
          if (allocated(pol%alpha)) a1 = pol%alpha
          if (allocated(stage)) s0 = stage
-         call build_mesh_grid(m, vol, sel, a1, s0, gm)
+         if (opt%paraview_mesh) &
+            call build_mesh_grid(m, vol, sel, a1, s0, gm)
          call boundary_edges(m%nnodes, m%nelements, m%nen, m%itetoff, &
                              m%itet, m%jtetoff, m%jtet, m%mbndry, &
                              iedge_off, jedge, bedg)
@@ -1245,8 +1246,10 @@ contains
                                   bedg, iedg, sel, gn, kept)
 
          nfile = 0
-         call vtu_one(gm, '_mesh.vtu', files, nfile)
-         if (ierr /= 0) return
+         if (opt%paraview_mesh) then
+            call vtu_one(gm, '_mesh.vtu', files, nfile)
+            if (ierr /= 0) return
+         end if
          call vtu_one(gc, '_cells.vtu', files, nfile)
          if (ierr /= 0) return
          if (gn%nc > 0) then

@@ -21,6 +21,9 @@
 !   matbld            ihandled 0: writedump goes on as before, the
 !                     files unchanged. median here is an error.
 !
+! paraview, root [/ paraview_mesh, off] (cv_dual only): the ParaView files
+! of dump / control_volume from the same computation.
+!
 ! exclude, imt [imt ...] (dump / fehm and dump / stor, cv_dual only):
 ! the ghost generators of a conforming Voronoi mesh left out of every
 ! file. cv_dual computes on the whole mesh and writes the .stor for
@@ -74,6 +77,11 @@ subroutine dump_cv_dual(imsgin, xmsgin, cmsgin, msgtype, nwds, ifirst, &
    integer :: nexcl, kx
    integer :: iexcl(64)
    character(len=256) :: ini
+   ! paraview, root and paraview_mesh, on | off, for cv_dual
+   character(len=512) :: view
+   character(len=8) :: tets
+   logical :: dump_fehm_word
+   external dump_fehm_word
 
    ihandled = 0
    ierror_return = 0
@@ -153,6 +161,56 @@ subroutine dump_cv_dual(imsgin, xmsgin, cmsgin, msgtype, nwds, ifirst, &
       end if
    end if
 
+   ! paraview, root: the Voronoi cells for ParaView, from the same
+   ! computation. paraview_mesh, off: without the triangles or tets
+   view = ' '
+   tets = ' '
+   do k = ifirst, nwds
+      if (msgtype(k) /= 3) cycle
+      if (trim(cmsgin(k)) == 'paraview') then
+         if (k < nwds) then
+            if (msgtype(k + 1) == 3) view = cmsgin(k + 1)
+         end if
+         if (len_trim(view) == 0 .or. dump_fehm_word(view)) then
+            call fail(trim(cmd)//': paraview needs the first name of '// &
+                      'its files; nothing written')
+            return
+         end if
+      else if (trim(cmsgin(k)) == 'paraview_mesh') then
+         if (k < nwds) then
+            if (msgtype(k + 1) == 3) tets = cmsgin(k + 1)
+         end if
+         if (tets /= 'on' .and. tets /= 'off') then
+            call fail(trim(cmd)//': paraview_mesh needs on or off; '// &
+                      'nothing written')
+            return
+         end if
+      end if
+   end do
+   if (len_trim(tets) > 0 .and. len_trim(view) == 0) then
+      call fail(trim(cmd)//': paraview_mesh is only for paraview; '// &
+                'nothing written')
+      return
+   end if
+   if (len_trim(view) > 0) then
+      if (is_zone) then
+         call fail(trim(cmd)//': paraview is for dump / fehm, stor and '// &
+                   'pflotran; nothing written')
+         return
+      end if
+      if (nmat > 0) then
+         call fail(trim(cmd)//': paraview needs cv_dual, not matbld; '// &
+                   'nothing written')
+         return
+      end if
+      ! the word after paraview or paraview_mesh is not an FEHM .ini file
+      if (ini == view .or. (len_trim(tets) > 0 .and. ini == tets)) &
+         ini = ' '
+      view = ' / paraview, '//trim(view)
+      if (len_trim(tets) > 0) &
+         view = trim(view)//' / paraview_mesh, '//trim(tets)
+   end if
+
    if (ncv > 0 .and. nmat > 0) then
       call fail(trim(cmd)//': cv_dual or matbld, not both; nothing '// &
                 'written')
@@ -184,6 +242,11 @@ subroutine dump_cv_dual(imsgin, xmsgin, cmsgin, msgtype, nwds, ifirst, &
                       '(cv_dual); nothing written')
             return
          end if
+         if (len_trim(view) > 0) then
+            call fail(trim(cmd)//': paraview needs triangles or tets '// &
+                      '(cv_dual); nothing written')
+            return
+         end if
          call say(trim(cmd)//': cells are not all triangles or '// &
                   'tets; matbld writes this dump')
          return
@@ -207,6 +270,11 @@ subroutine dump_cv_dual(imsgin, xmsgin, cmsgin, msgtype, nwds, ifirst, &
       if (nexcl > 0) then
          call fail(trim(cmd)//': cv_dual does not have '//trim(why)// &
                    ' and exclude needs cv_dual; nothing written')
+         return
+      end if
+      if (len_trim(view) > 0) then
+         call fail(trim(cmd)//': cv_dual does not have '//trim(why)// &
+                   ' and paraview needs cv_dual; nothing written')
          return
       end if
       if (trim(pol) == 'median') then
@@ -267,6 +335,7 @@ subroutine dump_cv_dual(imsgin, xmsgin, cmsgin, msgtype, nwds, ifirst, &
          options = trim(options)//', '//trim(why)
       end do
    end if
+   options = trim(options)//trim(view)
    ! exclude_force: write even if the excluded materials do not
    ! surround the model (cv_dual refuses otherwise)
    if (nexcl > 0) then
@@ -333,7 +402,7 @@ subroutine dump_cv_dual(imsgin, xmsgin, cmsgin, msgtype, nwds, ifirst, &
    if (is_fehm) then
       write (logmess, '(a)') '*** Write FEHMN GEOM AND ZONE FILES ***'
       call writloga('default', 0, logmess, 0, ierr)
-      call dump_fehm_geom(ifile, ifileini)
+      call dump_fehm_geom(ifile, ini)
       call dump_material_list(ifile, 0)
       call dump_interface_list(ifile)
       call dump_multi_mat_con(ifile)
@@ -557,7 +626,7 @@ logical function dump_fehm_word(w)
          'keepatt_median', 'keepatt_area', 'hybrid', 'nohybrid', &
          'more', 'verbose', 'filter_zero', 'nofilter_zero', &
          'cv_dual', 'matbld', 'voronoi', 'median', 'exclude', &
-         'exclude_force')
+         'exclude_force', 'paraview', 'paraview_mesh')
       dump_fehm_word = .true.
    case default
       dump_fehm_word = .false.

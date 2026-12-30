@@ -1,0 +1,30 @@
+# er04_paraview_errors.lgi -- test_cv_dual_dump_keyword (see 00README)
+# paraview commands that must fail, on d09's square: no name, a keyword
+# for a name, paraview_mesh without on or off, or without paraview, with
+# matbld, with binary, on hexes, dump / zone_outside. Each gives an ERROR
+# line, writes nothing, and LaGriT goes on.
+cmo / create / mo / / / triplane
+createpts / xyz / 12 12 1 / -0.05 -0.05 0. / 1.05 1.05 0. / 1 1 1
+cmo / setatt / mo / imt / 1 0 0 / 1
+cmo / setatt / mo / itp / 1 0 0 / 0
+connect
+resetpts / itp
+pset / pg1 / attribute / xic / 1 0 0 / lt 0.
+pset / pg2 / attribute / xic / 1 0 0 / gt 1.
+pset / pg3 / attribute / yic / 1 0 0 / lt 0.
+pset / pg4 / attribute / yic / 1 0 0 / gt 1.
+pset / pg / union / pg1 pg2 pg3 pg4
+cmo / setatt / mo / imt / pset get pg / 3
+dump / fehm / bad1 / mo / paraview
+dump / fehm / bad2 / mo / paraview / exclude, 3
+dump / fehm / bad3 / mo / paraview, bad3 / paraview_mesh, maybe
+dump / fehm / bad4 / mo / paraview_mesh, off
+dump / fehm / bad5 / mo / paraview, bad5 / matbld
+dump / fehm / bad6 / mo / paraview, bad6 / binary
+dump / zone_outside / bad7 / mo / paraview, bad7
+cmo / create / mo_hex / / / hex
+createpts / brick / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+dump / fehm / bad8 / mo_hex / paraview, bad8
+cmo / select / mo
+dump / avs / after.inp / mo
+finish
