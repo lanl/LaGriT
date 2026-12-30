@@ -208,6 +208,26 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   for example a surface of four quads. The search for the cell that holds a
   point wrote past the end of a list; `doping` and other commands that
   interpolate use it, too.
+- **cmo / addatt / mo / keyword / att_name, an attribute that exists
+  already:** it must have the type, rank and length that the keyword
+  makes. If not, an ERROR gives both, and nothing is made or changed.
+  Before, cell values went past the end of a vertex attribute on a tet or
+  triangle mesh (volume, area, area_normal, ang_*, voronoi, median: a
+  crash, or memory overwritten), minnode and maxnode crashed on another
+  type, and other keywords wrote wrong values with no message. The usual
+  cause is `cmo / addatt / mo / vol` with no length, which makes a vertex
+  attribute, and then `volume / vol`: give the length nelements, or leave
+  the first command out. The sources of scalar and vector are checked too.
+- **cmo / addatt / voronoi_varea** again on the same attributes: the new
+  areas, not added to the old ones.
+- **cmo / addatt / synth_normal_area, synth_normal_angle:** these keywords
+  did nothing. They now fill x_n_norm, y_n_norm, z_n_norm. The reference
+  of level01 cmo_addatt_normals had the wrong area weighted normals (those
+  of synth_normal) and is corrected. avgnodes, sumnodes, minnodes and
+  maxnodes made an attribute and left it 0; they now work as avgnode,
+  sumnode, minnode and maxnode. See
+  [cmo / addatt](../docs/commands/cmo/cmo_addatt.md). Suite
+  test_attributes, decks at11 to at13.
 
 - **refine:** every method, refine type and mesh type was compared with
   the manual on small meshes (new suite test_refine). Fixed:
@@ -902,3 +922,4 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-26 | | refine / edge on triangles: a triangle cut more than once, the pieces found by their vertices, not by position; test_refine uneven_tri_edge |
 | 2026-12-27 | | docs: COMPUTE, where the examples are in the test suite, links to definitions of the medial axis and the PLC |
 | 2026-12-29 | | cmo / addatt / circumradius: the radius of the circle or sphere through the vertices of each triangle or tet; new suite test_circumradius |
+| 2026-12-30 | | cmo / addatt keywords: an existing attribute of the wrong kind is refused; voronoi_varea does not add up; synth_normal_area, synth_normal_angle and avgnodes, sumnodes, minnodes, maxnodes fill their attributes; test_attributes at11 to at13 |

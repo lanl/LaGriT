@@ -5,9 +5,9 @@
 #
 # compare : 1e-12
 # output : circumradius needs an attribute name
-# output : needs a scalar cell attribute, not a_vertex
-# output : needs a scalar cell attribute, not a_vector
-# output : Attribute needs to be VDOUBLE: a_int
+# output : but attribute a_vertex is VDOUBLE / scalar / nnodes
+# output : but attribute a_vector is VDOUBLE / vector / nelements
+# output : but attribute a_int is VINT / scalar / nelements
 # attribute : a_int 3
 # output : MO DOES NOT EXIST: nothere
 #####################################################################

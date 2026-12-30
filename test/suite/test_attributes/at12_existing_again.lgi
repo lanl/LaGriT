@@ -1,0 +1,80 @@
+#####################################################################
+# at12_existing_again.lgi
+#
+# cmo / addatt keywords given an attribute that is there already and is of
+# the right kind (it holds 5): it is filled with the same values as a new
+# one. On a triangle mesh, and the refused ones for triangles, which keep
+# 7. voronoi_varea is run twice: before Dec 2026 it added to the values
+# that were there, so the second time gave areas twice as large.
+#####################################################################
+cmo / create / q / / / quad
+quadxy / 7 6 / 0. 0. 0. / 3. 0. 0. / 3. 2. 0. / 0. 2. 0.
+createpts / brick / xyz / 7 6 1 / 1,0,0 / connect
+cmo / setatt / q / imt / 1
+cmo / setatt / q / itetclr / 1
+hextotet / 2 / m / q
+cmo / delete / q
+cmo / select / m
+cmo / addatt / m / xs / VDOUBLE / scalar / nnodes
+cmo / copyatt / m m / xs xic
+cmo / addatt / m / area / a_new
+cmo / addatt / m / a_old / VDOUBLE / scalar / nelements / linear / permanent / agl / 5.
+cmo / addatt / m / area / a_old
+cmo / addatt / m / circumradius / r_new
+cmo / addatt / m / r_old / VDOUBLE / scalar / nelements / linear / permanent / agl / 5.
+cmo / addatt / m / circumradius / r_old
+cmo / addatt / m / ang_mind / g_new
+cmo / addatt / m / g_old / VDOUBLE / scalar / nelements / linear / permanent / agl / 5.
+cmo / addatt / m / ang_mind / g_old
+cmo / addatt / m / edge_lengths_max / e_new
+cmo / addatt / m / e_old / VDOUBLE / scalar / nnodes / linear / permanent / agl / 5.
+cmo / addatt / m / edge_lengths_max / e_old
+cmo / addatt / m / avgnode / b_new / xs
+cmo / addatt / m / b_old / VDOUBLE / scalar / nelements / linear / permanent / agl / 5.
+cmo / addatt / m / avgnode / b_old / xs
+cmo / addatt / m / maxnode / x_new / xs
+cmo / addatt / m / x_old / VDOUBLE / scalar / nelements / linear / permanent / agl / 5.
+cmo / addatt / m / maxnode / x_old / xs
+cmo / addatt / m / edge_connections / k_new
+cmo / addatt / m / k_old / VINT / scalar / nnodes / linear / permanent / agl / 5
+cmo / addatt / m / edge_connections / k_old
+cmo / addatt / m / voronoi / o1_new o2_new o3_new
+cmo / addatt / m / o1_old / VDOUBLE / scalar / nelements / linear / permanent / agl / 5.
+cmo / addatt / m / o2_old / VDOUBLE / scalar / nelements / linear / permanent / agl / 5.
+cmo / addatt / m / o3_old / VDOUBLE / scalar / nelements / linear / permanent / agl / 5.
+cmo / addatt / m / voronoi / o1_old o2_old o3_old
+cmo / addatt / m / median / m1_new m2_new m3_new
+cmo / addatt / m / m1_old / VDOUBLE / scalar / nelements / linear / permanent / agl / 5.
+cmo / addatt / m / m2_old / VDOUBLE / scalar / nelements / linear / permanent / agl / 5.
+cmo / addatt / m / m3_old / VDOUBLE / scalar / nelements / linear / permanent / agl / 5.
+cmo / addatt / m / median / m1_old m2_old m3_old
+cmo / addatt / m / xyz_rtz / t1_new t2_new t3_new
+cmo / addatt / m / t1_old / VDOUBLE / scalar / nnodes / linear / permanent / agl / 5.
+cmo / addatt / m / t2_old / VDOUBLE / scalar / nnodes / linear / permanent / agl / 5.
+cmo / addatt / m / t3_old / VDOUBLE / scalar / nnodes / linear / permanent / agl / 5.
+cmo / addatt / m / xyz_rtz / t1_old t2_old t3_old
+cmo / addatt / m / voronoi_varea / w1_new w2_new w3_new
+cmo / addatt / m / w1_old / VDOUBLE / scalar / nnodes / linear / permanent / agl / 5.
+cmo / addatt / m / w2_old / VDOUBLE / scalar / nnodes / linear / permanent / agl / 5.
+cmo / addatt / m / w3_old / VDOUBLE / scalar / nnodes / linear / permanent / agl / 5.
+cmo / addatt / m / voronoi_varea / w1_old w2_old w3_old
+cmo / addatt / m / area_normal / xyz / an
+cmo / addatt / m / scalar / s1_new s2_new s3_new / an
+cmo / addatt / m / s1_old / VDOUBLE / scalar / nelements / linear / permanent / agl / 5.
+cmo / addatt / m / s2_old / VDOUBLE / scalar / nelements / linear / permanent / agl / 5.
+cmo / addatt / m / s3_old / VDOUBLE / scalar / nelements / linear / permanent / agl / 5.
+cmo / addatt / m / scalar / s1_old s2_old s3_old / an
+cmo / addatt / m / voronoi_varea / w1_new w2_new w3_new
+cmo / addatt / m / vector / an / s1_new s2_new s3_new
+cmo / addatt / m / scalar / u1 u2 u3 / an
+cmo / addatt / m / v7 / VDOUBLE / scalar / nnodes / linear / permanent / agl / 7.
+cmo / addatt / m / c7 / VDOUBLE / scalar / nelements / linear / permanent / agl / 7.
+cmo / addatt / m / vn / VDOUBLE / vector / nnodes
+cmo / addatt / m / area / v7
+cmo / addatt / m / area_normal / xyz / vn
+cmo / addatt / m / unit_area_normal / xyz / c7
+cmo / addatt / m / voronoi_varea / n1 n2 c7
+cmo / delatt / m / an
+cmo / delatt / m / vn
+dump / avs / at12.inp / m
+finish
