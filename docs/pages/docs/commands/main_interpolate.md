@@ -187,46 +187,46 @@ NOT indicates Not Supported
 ## Examples
 
 ```
-interpolate / map / cmo_sink imt /1,0,0/ cmo_src itetclr
+interpolate / map / mo_sink imt /1,0,0/ mo_src itetclr
 ```
-For each node in cmo_sink find an enclosing element from mesh
-cmo_src. Assign the element's itetclr value to the corresponding
-imt attribute of `cmo_sink`. For sink points outside of the source elements, a value 1 greater than itetclr max value is assigned.
+For each node in mo_sink find an enclosing element from mesh
+mo_src. Assign the element's itetclr value to the corresponding
+imt attribute of `mo_sink`. For sink points outside of the source elements, a value 1 greater than itetclr max value is assigned.
 
 ```
-interpolate / voronoi / cmo_sink itetclr /1,0,0/ cmo_src imt / keepatt
+interpolate / voronoi / mo_sink itetclr /1,0,0/ mo_src imt / keepatt
 ```
-For each element centroid in cmo_sink find nearest node in cmo_src. Assign the source node imt value to the corresponding
-itetclr attribute of `cmo_sink`. The keepatt option keeps the sink attribute pt_gtg with nearest node values for each element centroid.
+For each element centroid in mo_sink find nearest node in mo_src. Assign the source node imt value to the corresponding
+itetclr attribute of `mo_sink`. The keepatt option keeps the sink attribute pt_gtg with nearest node values for each element centroid.
 
 ```
-interpolate / map / cmo_sink Pval /1,0,0/ cmo_src Vval / tiemin, log
+interpolate / map / mo_sink Pval /1,0,0/ mo_src Vval / tiemin, log
 ```
 This command will assign source Vval values to sink Pval for
-elements enclosing cmo_sink points. If the sink point is found
+elements enclosing mo_sink points. If the sink point is found
 within more than one element, the min value of the candidate
 elements will be chosen. Since the interpolation function "log" is
 named, it will be applied to the source Vval value before being
 written to sink attribute Pval.
 
 ```
-interpolate/ voronoi / cmo_sink imt /1,0,0/ cmo_src imt
+interpolate/ voronoi / mo_sink imt /1,0,0/ mo_src imt
 ```
-For each node in cmo_sink, find the closest node in cmo_src.
-Assign the imt value from the closest cmo_src node to the imt
-attribute of cmo_sink.
+For each node in mo_sink, find the closest node in mo_src.
+Assign the imt value from the closest mo_src node to the imt
+attribute of mo_sink.
 
 ```
-interpolate/ continuous / cmo_sink xval /1,0,0/ cmo_src Pv
+interpolate/ continuous / mo_sink xval /1,0,0/ mo_src Pv
 ```
-For each node in cmo_sink, find a cmo_src element the node is
+For each node in mo_sink, find a mo_src element the node is
 inside. Interpolate the element node values in Pv on to the sink
 point and write to the sink attribute xval.
 
 ```
-interpolate/ map /cmo_sink imt /1,0,0/ cmo_src itetclr / nearest, imt / keepatt
+interpolate/ map /mo_sink imt /1,0,0/ mo_src itetclr / nearest, imt / keepatt
 
-interpolate/ map /cmo_sink imtreal /1,0,0/ cmo_src itetreal / nearest, imtreal
+interpolate/ map /mo_sink imtreal /1,0,0/ mo_src itetreal / nearest, imtreal
 ```
 
 The first call to interpolate will assign itetclr values from source

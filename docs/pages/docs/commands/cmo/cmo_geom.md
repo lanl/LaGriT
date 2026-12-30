@@ -29,5 +29,5 @@ geometry/create/blobgeom/
 cmo/create/mo1
 
 cmo/geometry/mo1/blobgeom/
-cmo/constraints/mo_sink/cmo_src
+cmo/constraints/mo_sink/mo_src
 ```

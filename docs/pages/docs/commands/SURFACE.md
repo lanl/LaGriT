@@ -183,14 +183,14 @@ surface/ swtr / intrface /plane/ x2, y1, lright / x2, y2, uright / x1, y2, uleft
 
 
 surface / bbox / reflect / box / .1 .1 .1 / .9 .9 .9
-surface / s1 / intrface / sheet  / cmo_2
-surface / s2 / intrface / sheet  / cmo_3
+surface / s1 / intrface / sheet  / mo_2
+surface / s2 / intrface / sheet  / mo_3
 region / r1 / lt bbox and gt s1 and gt s2
 region / r2 / lt bbox and gt s1 and lt s2
 region / r3 / lt bbox and lt s1 and gt s2
 region / r4 / lt bbox and lt s1 and lt s2
 ```
-Set up a parallel piped and plane surfaces then define sheet surfaces from the triangulations in cmo_2 and cmo_3.
+Set up a parallel piped and plane surfaces then define sheet surfaces from the triangulations in mo_2 and mo_3.
 Define geometry regions relative to the surfaces. 
 
 

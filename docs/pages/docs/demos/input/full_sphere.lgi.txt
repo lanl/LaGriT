@@ -31,16 +31,16 @@ define / nrad_in / 6
 # radius of outside sphere
 define / rad_sph /  9.25
 
-cmo / create / cmo_box / / / hex
+cmo / create / mo_box / / / hex
 
-# this is cmo_box
+# this is mo_box
 createpts/brick/xyz/nx ny nz/xmin ymin zmin/xmax ymax zmax/ 1 1 1
-cmo/setatt/cmo_box/imt 1
-cmo/setatt/cmo_box/itetclr 1
+cmo/setatt/mo_box/imt 1
+cmo/setatt/mo_box/itetclr 1
 resetpts/itp
 
 # extract surface to create start points
-extract/surfmesh/1 0 0/cmo2d/cmo_box
+extract/surfmesh/1 0 0/cmo2d/mo_box
 rmpoint/compress/
 pset/p1/seq/1,0,0/
 dump/avs/surface_inbox.inp cmo2d
@@ -75,18 +75,18 @@ cmo/create/motmp
 # create hex from cube to sphere
 cmo/select/cmo2d
 createpts/interp/nrad_in/ &
-  pset,get,pstart/pset,get,pend/ cmo_sph
+  pset,get,pstart/pset,get,pend/ mo_sph
 
-cmo/status/cmo_sph brief
-cmo/setatt/cmo_sph/imt 2
-cmo/setatt/cmo_sph/itetclr 2
+cmo/status/mo_sph brief
+cmo/setatt/mo_sph/imt 2
+cmo/setatt/mo_sph/itetclr 2
 resetpts/itp
-dump sphere01.inp cmo_sph
+dump sphere01.inp mo_sph
 
 # merge inside with outside
 # write hex mesh
 
-addmesh/merge/moall/cmo_box/cmo_sph
+addmesh/merge/moall/mo_box/mo_sph
 
 dump hex_mesh_full.inp moall
 filter/1,0,0

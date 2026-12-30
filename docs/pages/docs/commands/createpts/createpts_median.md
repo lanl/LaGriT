@@ -24,11 +24,11 @@ define/MAXY/1.0
 define/MINZ/0.0
 define/MAXZ/1.0
 
-cmo/create/cmo_quad///quad
+cmo/create/mo_quad///quad
 quadxy NX NY/MINX MINY 0./MAXX MINY 0./MAXX MAXY 0./MINX MAXY 0.
 rzbrick/xyz/NX,NY,1/1,0,0/connect
 
-cmo / select / cmo_quad
+cmo / select / mo_quad
 createpts / median
-cmo/ printatt / cmo_quad / -all- / minmax
+cmo/ printatt / mo_quad / -all- / minmax
 </pre>

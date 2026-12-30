@@ -147,28 +147,28 @@ The **upscale** command uses kdtree to create the source
 ## EXAMPLES
  
 ```
-upscale / sum / cmo_sink icount /1,0,0/ cmo_src ival
-upscale / sum / cmo_sink icount /1,0,0/ cmo_src ival/ single keepatt
+upscale / sum / mo_sink icount /1,0,0/ mo_src ival
+upscale / sum / mo_sink icount /1,0,0/ mo_src ival/ single keepatt
 
-upscale / min / cmo_sink imin /1,0,0/ cmo_src ival/ single keepatt set_id
+upscale / min / mo_sink imin /1,0,0/ mo_src ival/ single keepatt set_id
 
-upscale / max / cmo_sink imax /1,0,0/ cmo_src ival/ keepatt
+upscale / max / mo_sink imax /1,0,0/ mo_src ival/ keepatt
 
-upscale / ariave / cmo_sink ave_val /1,0,0/ cmo_src xval/
-upscale / harave / cmo_sink har_val /1,0,0/ cmo_src xval/
-upscale / geoave / cmo_sink geo_val /1,0,0/ cmo_src xval/
+upscale / ariave / mo_sink ave_val /1,0,0/ mo_src xval/
+upscale / harave / mo_sink har_val /1,0,0/ mo_src xval/
+upscale / geoave / mo_sink geo_val /1,0,0/ mo_src xval/
 ```
 
 
 
 ```
-upscale / sum / cmo_sink icount /1,0,0/ cmo_src ival
+upscale / sum / mo_sink icount /1,0,0/ mo_src ival
 ```
 In this example, search will find the sets of source nodes enclosed within each sink Voronoi cell.The ival attribute values are added for each set and written to the sink icount attribute. Because the attribte ival has all values set to 1, the icount attribute will contain the number of source nodes found in each Voronoi volume. The source node values will be counted regardless if they are on a Voronoi boundary and are in multiple Voronoi volumes. The result with duplicate boundary points will be a sum of points used greater than the total number of source mesh points. 
 
 
 ```
-upscale / sum / cmo_sink icount /1,0,0/ cmo_src ival/ single keepatt 
+upscale / sum / mo_sink icount /1,0,0/ mo_src ival/ single keepatt 
 ```
 This is the same as above  except that duplicate boundary points will be counted for the first found Voronoi volume and skipped thereafter. This one-to-one correspondance of source nodes to sink Voronoi volume will be stored in the source attributes pt_gtg with sink node numbers, and dups_gtg containing flags of the duplicate boundary points. These attributes will not be deleted. 
   

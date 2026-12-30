@@ -128,21 +128,21 @@ For the current mesh object, for nodes in mypset, the value of the
 attribute density will be augmented by 
 the value of the distribution as defined above. 
 
-    doping/table/my_field/set/1,0,0/cmo_ref/attr_ref/log 
+    doping/table/my_field/set/1,0,0/mo_ref/attr_ref/log 
 
 For the current mesh object, the value of the attribute my_field will be set by 
 interpolating from the reference mesh object and attribute. 
 
-     doping/table/Saturation /set/1,0,0/cmo_course/saturation_course/linear/zx/yx/ 
+     doping/table/Saturation /set/1,0,0/mo_course/saturation_course/linear/zx/yx/ 
 
 In this case the yx plane from the reference cmo is interpolated onto the zx plane of the 
 current mesh object:
 
-    doping/integer1/imt1/set/1,0,0/cmo_old/imt1/min 
+    doping/integer1/imt1/set/1,0,0/mo_old/imt1/min 
 
-See which element of cmo_old each node of the current mesh object falls in, and set the imt1 attribute value to the itetclr of the element in cmo_old.  If the node falls in more than one element use the smallest itetclr. 
+See which element of mo_old each node of the current mesh object falls in, and set the imt1 attribute value to the itetclr of the element in mo_old.  If the node falls in more than one element use the smallest itetclr. 
 
-    doping/integer2/rad2/set/1,0,0/cmo_old/rad1/min/create 
+    doping/integer2/rad2/set/1,0,0/mo_old/rad1/min/create 
     
     
-Create the voronoi cells around the nodes in cmo_old.  See which voronoi cell the nodes in the current mesh object fall in and set the value of the attribute rad2 from the value of the attribute rad1 in the reference mesh object.  If there is a conflict use the smallest value.  Create a new attribute called idop as explained above.
+Create the voronoi cells around the nodes in mo_old.  See which voronoi cell the nodes in the current mesh object fall in and set the value of the attribute rad2 from the value of the attribute rad1 in the reference mesh object.  If there is a conflict use the smallest value.  Create a new attribute called idop as explained above.

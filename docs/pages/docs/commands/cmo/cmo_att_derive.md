@@ -45,7 +45,7 @@ tags: cmo addatt
 ## EXAMPLES
 
 ```
-cmo/attribute_derive/cmo_sink/cmo_src
+cmo/attribute_derive/mo_sink/mo_src
 cmo/attribute_derive/empty_cmo
 
 cmo/attribute_union/ cmo2 / cmo1

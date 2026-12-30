@@ -77,21 +77,21 @@ are not removed from the new mesh object cmo_snk.
 ## EXAMPLES
 
 <pre>
- hextotet / 24 / cmo_tet / cmo_hex
+ hextotet / 24 / mo_tet / mo_hex
  </pre>
 
- Convert each hex element in cmo_hex to 24 tets and name the new grid cmo_tet.
+ Convert each hex element in mo_hex to 24 tets and name the new grid mo_tet.
  
 <pre>
-hextotet / / cmo_tri / cmo_quad
+hextotet / / mo_tri / mo_quad
 </pre>
 
  No value is given for ioption, so the default settings are used. The
- mesh_type of cmo_quad is quad, so each element is converted to two
- triangles. The new mesh_object is named cmo_tri.
+ mesh_type of mo_quad is quad, so each element is converted to two
+ triangles. The new mesh_object is named mo_tri.
  
 <pre>
- hextotet / 3 / cmo_tet / cmo_pri / rmvolume
+ hextotet / 3 / mo_tet / mo_pri / rmvolume
  </pre>
  
  Each prism element in cmo\_pri is converted to three tet elements.

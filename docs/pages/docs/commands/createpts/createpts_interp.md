@@ -59,7 +59,7 @@ tags: CREATEPTS/interp
 ```
 createpts/line/10///-1.,0.,0.,1.,0.,0./1,1,1
 createpts/line/10///0.,-1.,1.,0.,1.,1./1,1,1
-createpts/ interp / 10 / 1 0 0 / 1 0 0 / cmo_pts
+createpts/ interp / 10 / 1 0 0 / 1 0 0 / mo_pts
 ```
 Creates a point distribution between the two point sets created by the createpts/line commands
 
@@ -87,13 +87,13 @@ createpts/brick/xyz/5,5,1/1,0,0/connect
 addmesh / merge / cmo3 / cmo1 / cmo2
 cmo / select / cmo3
 
-createpts / interp / 6 / 1 0 0 / 1 0 0 / cmo_hex
+createpts / interp / 6 / 1 0 0 / 1 0 0 / mo_hex
 ```
 
 Starting with cmo3 from above, this will interpolate from node 1 of cmo3 to node 49 of cmo3 and interpolate from node 2 of cmo3 to node 50 of cmo3.
 
 ```
-createpts / interp / 20 / 1 2 1 / 49 50 1 / cmo_pts
+createpts / interp / 20 / 1 2 1 / 49 50 1 / mo_pts
 ```
 
 ## DEMOS 

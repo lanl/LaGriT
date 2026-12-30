@@ -39,7 +39,7 @@ For example, additional user defined attributes may be added to
 a Mesh Object by using the [**cmo/addatt**](commands/cmo/cmo_addatt.md) command, or the
 'active' Mesh Object can be changed using the [**cmo/select**](commands/cmo/cmo_select.md) command.
 
-This example session reads 2 mesh files into 2 mesh objects mo_tet and cmo_1. The command **cmo/list** reports all mesh objects including the default template and the 2 new mesh objects. The last mesh object created is the current mesh object. 
+This example session reads 2 mesh files into 2 mesh objects mo_tet and mo_1. The command **cmo/list** reports all mesh objects including the default template and the 2 new mesh objects. The last mesh object created is the current mesh object. 
 
 The command **cmo / status / -all- / brief** gives a brief description of each mesh object.
 
@@ -51,20 +51,20 @@ The following is an example of the screen output during a session, this will als
 
 read / avs / tet.inp / mo_tet                                                    
                                                                 
-read / avs / test_tet_small.inp / cmo_1
+read / avs / test_tet_small.inp / mo_1
                                                                  
 cmo / list
                                                                         
-The current-mesh-object(CMO) is: cmo_1                                          
+The current-mesh-object(CMO) is: mo_1                                          
  
   0    Mesh Object name: -default-                                              
   1    Mesh Object name: mo_tet                                                 
-  2    Mesh Object name: cmo_1                                                  
+  2    Mesh Object name: mo_1                                                  
 
 cmo / status / -all- / brief
                                                         
 
-The current-mesh-object(CMO) is: cmo_1                                          
+The current-mesh-object(CMO) is: mo_1                                          
  
   1 Mesh Object name: mo_tet                                                    
     number of nodes =          1110        number of elements =         5031    
@@ -72,7 +72,7 @@ The current-mesh-object(CMO) is: cmo_1
     dimensions topology =         3        4 nodes      4 faces      6 edges    
     boundary flag =        16000000        status =                 inactive    
  
-  2 Mesh Object name: cmo_1                                                     
+  2 Mesh Object name: mo_1                                                     
     number of nodes =             5        number of elements =            2    
     dimensions geometry =         3        element type =                tet    
     dimensions topology =         3        4 nodes      4 faces      6 edges    
@@ -89,7 +89,7 @@ The output file lagrit.out will save the same information you see on the screen 
 % cat lagrit.log
 
 read/avs/tet.inp/mo_tet                                                         
-read/avs/test_tet_small.inp/cmo_1                                               
+read/avs/test_tet_small.inp/mo_1                                               
 cmo/list                                                                        
 cmo/status/-all-/brief                                                          
 finish                  

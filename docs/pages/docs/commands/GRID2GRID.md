@@ -54,9 +54,9 @@ is given, it will be used at the sink mesh, and the current mesh object will be 
 ## EXAMPLES
 
 ```
-grid2grid / hextotet24 /  cmo_tet / cmo_hex 
+grid2grid / hextotet24 /  mo_tet / mo_hex 
 ```
-Convert each hex element in cmo_hex to 24 tets and name the new grid cmo_tet.
+Convert each hex element in mo_hex to 24 tets and name the new grid mo_tet.
 
 ```
 grid2grid / quadtotri4 /  new_mesh 

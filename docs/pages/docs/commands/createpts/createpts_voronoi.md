@@ -30,11 +30,11 @@ define/MAXY/1.0
 define/MINZ/0.0
 define/MAXZ/1.0
 
-cmo/create/cmo_hex ///hex
+cmo/create/mo_hex ///hex
 createpts/brick/xyz/NX,NY,NZ/MINX,MINY,MINZ/MAXX,MAXY,MAXZ/1,1,1
-hextotet / 6 / cmo_tet / cmo_hex
+hextotet / 6 / mo_tet / mo_hex
 
-cmo / select / cmo_tet
+cmo / select / mo_tet
 createpts / voronoi
-cmo/ printatt / cmo_tet / -all- / minmax
+cmo/ printatt / mo_tet / -all- / minmax
 </pre>

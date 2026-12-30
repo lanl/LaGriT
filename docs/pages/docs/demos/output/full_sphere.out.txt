@@ -56,24 +56,24 @@ define/nz/9
 define/nrad_in/6                                                                
 # radius of outside sphere                                                      
 define/rad_sph/9.25                                                             
-cmo/create/cmo_box///hex                                                        
-# this is cmo_box                                                               
+cmo/create/mo_box///hex                                                        
+# this is mo_box                                                               
 createpts/brick/xyz/nx ny nz/xmin ymin zmin/xmax ymax zmax/1 1 1                
           Number of nodes:         729                                          
           Number of elements:         512                                       
           Number of negative volume elements:           0                       
           Total volume:     0.640000000000E+02                                  
-cmo/setatt/cmo_box/imt 1                                                        
+cmo/setatt/mo_box/imt 1                                                        
        729 values reset for attribute imt1                                      
  
-cmo/setatt/cmo_box/itetclr 1                                                    
+cmo/setatt/mo_box/itetclr 1                                                    
        512 values reset for attribute itetclr                                   
  
 resetpts/itp                                                                    
 geniee                                                                          
 finish                                                                          
 # extract surface to create start points                                        
-extract/surfmesh/1 0 0/cmo2d/cmo_box                                            
+extract/surfmesh/1 0 0/cmo2d/mo_box                                            
 cmo/addatt/cmo2d/itetclr0/vint/scalar/nelements////0                            
 finish                                                                          
 cmo/addatt/cmo2d/itetclr1/vint/scalar/nelements////0                            
@@ -162,35 +162,35 @@ cmo/delete/motmp
      Released Mesh Object: motmp                                                
 # create hex from cube to sphere                                                
 cmo/select/cmo2d                                                                
-createpts/interp/nrad_in/pset,get,pstart/pset,get,pend/cmo_sph                  
-cmo/status/cmo_sph brief                                                        
+createpts/interp/nrad_in/pset,get,pstart/pset,get,pend/mo_sph                  
+cmo/status/mo_sph brief                                                        
  
-The current-mesh-object(CMO) is: cmo_sph                                        
+The current-mesh-object(CMO) is: mo_sph                                        
  
-  3 Mesh Object name: cmo_sph                                                   
+  3 Mesh Object name: mo_sph                                                   
     number of nodes =          3088        number of elements =         2688    
     dimensions geometry =         3        element type =                hex    
     dimensions topology =         3        8 nodes      6 faces     12 edges    
     boundary flag =        16000000        status =                   active    
  
  
-cmo/setatt/cmo_sph/imt 2                                                        
+cmo/setatt/mo_sph/imt 2                                                        
       3088 values reset for attribute imt1                                      
  
-cmo/setatt/cmo_sph/itetclr 2                                                    
+cmo/setatt/mo_sph/itetclr 2                                                    
       2688 values reset for attribute itetclr                                   
  
 resetpts/itp                                                                    
 geniee                                                                          
 finish                                                                          
-dump sphere01.inp cmo_sph                                                       
-dump/avs/sphere01.inp/cmo_sph                                                   
+dump sphere01.inp mo_sph                                                       
+dump/avs/sphere01.inp/mo_sph                                                   
 cmo/modatt/-def-/-def-/ioflag/x                                                 
 finish                                                                          
 finish                                                                          
 # merge inside with outside                                                     
 # write hex mesh                                                                
-addmesh/merge/moall/cmo_box/cmo_sph                                             
+addmesh/merge/moall/mo_box/mo_sph                                             
 dump hex_mesh_full.inp moall                                                    
 dump/avs/hex_mesh_full.inp/moall                                                
 cmo/modatt/-def-/-def-/ioflag/x                                                 

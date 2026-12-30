@@ -67,12 +67,12 @@ Note: **intersect_elements** is based on a k-D-R tree implementation to improve 
 ## EXAMPLES
 
 ```
-intersect_elements/cmo_grid/cmo_sphere/
+intersect_elements/mo_grid/mo_sphere/
 ```
 Intersect grid with sphere and tag elements in default attribute in_cmo_sphere.
 
 ```
-intersect_elements/cmo_grid/cmo_well/obswell
+intersect_elements/mo_grid/mo_well/obswell
 ```
 Intersect grid with well and tag elements in default attribute in_obswell.
 

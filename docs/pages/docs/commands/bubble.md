@@ -71,7 +71,7 @@ This code is a wrapper for **`extrude`**. There are plans to integrate
 ## EXAMPLES
 
 ```
-bubble/cmo_bigbox/cmo_quad/const/5.0/
+bubble/mo_bigbox/mo_quad/const/5.0/
 ```
 
 This would result in a surface surrounding an amalgamation of
@@ -86,7 +86,7 @@ that form the surface of a group of parallelopipeds extruded 5.0 units
 in an orthogonal direction.
 
 ```
-bubble/cmo_arbshape/cmo_tri/min/ 7.5/3,-2.5,-6
+bubble/mo_arbshape/mo_tri/min/ 7.5/3,-2.5,-6
 ```
 
 This command would result in a mesh of tris that form a surface
