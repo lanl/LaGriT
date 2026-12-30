@@ -1007,6 +1007,11 @@ C
                itet_delete(it)=0
             endif
          enddo
+C        those that only cut through mesh2: the work arrays of mesh2
+C        have done their part and are used again
+         call addmesh_delete_overlap(cmoc,cmob,ipitet_delete,
+     *        ipitet_overlap2,ipitet_border2,ierror)
+         if(ierror.ne.0) goto 9998
          mbndry_old=mbndry
 
 

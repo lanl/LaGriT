@@ -508,7 +508,31 @@ def am12(r):
     r.exists("a b h s e p c")
 
 
-CHECK = {f.__name__: f for f in (am01, am02, am03, am04, am05, am06, am07, am08, am09, am10, am11, am12)}
+def am13(r):
+    for n, what in (("hh", "hexes, hexes"), ("rh", "tets, hexes"), ("rt", "tets, tets"), ("ht", "hexes, tets"), ("needle", "tets, a needle"),
+                    ("plate", "tets, a plate"), ("quads", "hexes, a surface"), ("tris", "tets, a surface")):
+        A, B, C = [r.mesh("%s_%s" % (n, x)) for x in "abc"]
+        Q = [(B.places(i), t) for i, (t, _) in enumerate(B.C)]
+        Q = [(q, t, box(q)) for q, t in Q]
+        left = {(t, tuple(c)) for t, c in C.C}
+        over = set()
+        for i, (t, _) in enumerate(A.C):
+            P = A.places(i)
+            p = box(P)
+            if any(all(a[0] < b[1] and a[1] > b[0] for a, b in zip(p, q)) and overlap(P, t, R, tq) for R, tq, q in Q):
+                over.add(i)
+        cut = {i for i in over if (A.C[i][0], tuple(A.C[i][1])) in left}
+        lost = {i for i in range(len(A.C)) if i not in over and (A.C[i][0], tuple(A.C[i][1])) not in left}
+        r.test("%s: no cell that overlaps mesh2 is left" % what, over and not cut, "%d of %d" % (len(cut), len(over)))
+        r.test("%s: all other cells are left" % what, not lost, "%d are not, of %d" % (len(lost), len(A.C) - len(over)))
+        mid = [mean(A.places(i))[1] for i in range(len(A.C))]
+        A.C, A.clr = [A.C[i] for i in sorted(over) if mid[i] > .5] + B.C[:0], [2 if i in cut else 1 for i in sorted(over) if mid[i] > .5]
+        k = len(A.V)
+        A.V, A.C, A.clr = A.V + B.V, A.C + [(t, [j + k for j in c]) for t, c in B.C], A.clr + [3] * len(B.C)
+        r.pics.append(picture(what + ": removed, and mesh2", A))
+
+
+CHECK = {f.__name__: f for f in (am01, am02, am03, am04, am05, am06, am07, am08, am09, am10, am11, am12, am13)}
 
 
 def main(work, logdir):
