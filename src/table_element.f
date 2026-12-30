@@ -649,8 +649,11 @@ C
 C*****      iflag=3
             ilost=ilost+1
             irestart=itnext
-            ipath=ipath+1
-            itpath(ipath)=-irestart
+C           not past the end of itpath: the search ends then anyway
+            if(ipath.lt.nelements) then
+               ipath=ipath+1
+               itpath(ipath)=-irestart
+            endif
             do it=1,nelements
                itflag(it)=0
             enddo

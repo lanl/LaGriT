@@ -3,7 +3,7 @@ test_addmesh -- all options of addmesh
 
 QUICK START
 
-  sh run_addmesh_tests.sh [path-to-lagrit]     12 decks, 6 s
+  sh run_addmesh_tests.sh [path-to-lagrit]     13 decks, 5 s
   open summary.html
 
 THE DECKS
@@ -21,9 +21,10 @@ THE DECKS
   am10_excavate    a tilted surface (surf.inp); bfs, connect
   am11_reflect     x, y, z; bleed, nobleed
   am12_errors      refused input; nothing is made or changed
+  am13_delete_turned  delete, mesh2 is turned: boxes, needle, plate, surfaces
 
 check_addmesh.py works out from the coordinates and cells of mesh1 and
 mesh2 what mesh3 must be, and compares every vertex and cell.
 
-With the LaGriT of Dec 29, 2026 (master 4389a621) 11 of the 12 fail: all
-but am02. am06 does not end there (stop it with ctrl-C).
+With the LaGriT of Dec 29, 2026 (master 4389a621) 11 of the first 12 fail:
+all but am02. am06 does not end there (stop it with ctrl-C).

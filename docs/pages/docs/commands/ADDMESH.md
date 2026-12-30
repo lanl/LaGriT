@@ -75,7 +75,11 @@ A gap stays between the two meshes. To close it, copy the vertices to a new mesh
 
 ### **`delete`** <a name="delete"></a>
 
-mesh3 is mesh1 without the cells that overlap mesh2. The vertices that no cell uses any more are marked; [**`rmpoint / compress`**](RMPOINT.md) removes them.
+mesh3 is mesh1 without the cells that overlap mesh2. mesh2 can be a surface: then the cells it cuts are removed.
+
+A cell that only touches mesh2 is removed, too, if one of its vertices is on mesh2, or a vertex of mesh2 is on the cell.
+
+The vertices that no cell uses any more are marked; [**`rmpoint / compress`**](RMPOINT.md) removes them.
 
 ### **`intersect`** <a name="intersect"></a>
 

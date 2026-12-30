@@ -199,6 +199,16 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
 ### Fixes
 
+- **addmesh / delete**. Cells of mesh1 were left that overlap mesh2, when only
+  their edges or faces cut through it: a few in most meshes, all of them for a
+  small turned hex in coarse hexes. They are removed now. Results without such
+  cells are the same.
+
+  LaGriT could stop with "Array storage was corrupted" when mesh2 was small,
+  for example a surface of four quads. The search for the cell that holds a
+  point wrote past the end of a list; `doping` and other commands that
+  interpolate use it, too.
+
 - **refine:** every method, refine type and mesh type was compared with
   the manual on small meshes (new suite test_refine). Fixed:
     - triangles, `element` on part of a mesh: triangles that overlapped;
@@ -802,6 +812,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-30 | | createpts / conforming_voronoi: a long run shows how far it is; the fill of the inside is faster, the vertices are the same |
 | 2026-12-30 | | stack: material numbers always set itetclr, surfaces that do not fit are refused, memory errors fixed; read / lagrit reads all mesh objects of any lagrit file, ascii lagrit files have 17 digits; new suites test_stack, test_lagrit_file |
 | 2026-12-29 | | Documentation: the pictures of the demo page work again; new demos for add, append, delete, intersect, match and merge of addmesh, with input files that need no other files |
+| 2026-12-29 | | addmesh / delete: no overlapping cells left; the search for the cell of a point no longer writes past the end of a list; suite test_addmesh, deck am13 |
 | 2026-12-29 | | docs: EXTRACT/SURFMESH, a new drawing: the normal points from itetclr1 to itetclr0 (the old one had it the other way) |
 | 2026-12-29 | | docs: in the example input files, names of mesh objects begin with mo_, not cmo_ (cmo is the current mesh object) |
 | 2026-12-02 | | test_connect_timing (BIG=1): 3D connect / exact, with and without desliver, on random points and on a jittered lattice; the cost of exact and desliver, the slivers flipped and left |
