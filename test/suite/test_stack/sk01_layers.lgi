@@ -1,0 +1,29 @@
+######################################################################
+#  sk01_layers.lgi
+#
+#  Surfaces of triangles (a) and of quads (b) are stacked and filled with
+#  prisms and hexes. c: refinement layers between them. d: without avs, a
+#  file without numbers among others with numbers.
+######################################################################
+cmo / create / st_a
+stack / layers / avs / s1.inp 1 s2.inp 2 s3.inp 3 s4.inp 3
+dump / avs / sk01_a.inp / st_a
+stack / fill / f_a / st_a
+dump / avs / sk01_af.inp / f_a
+cmo / create / st_b
+stack / layers / avs / q1.inp 1 / q2.inp 2 / q3.inp 3 / q4.inp 3
+dump / avs / sk01_b.inp / st_b
+stack / fill / f_b / st_b
+dump / avs / sk01_bf.inp / f_b
+cmo / create / st_c
+stack / layers / avs / s1.inp 1 / s2.inp 2 3 / s3.inp 3 / &
+  s4.inp 4 2
+dump / avs / sk01_c.inp / st_c
+stack / fill / f_c / st_c
+dump / avs / sk01_cf.inp / f_c
+cmo / create / st_d
+stack / layers / s1.inp 4 s2.inp s3.inp 6 1 s4.inp
+dump / avs / sk01_d.inp / st_d
+stack / fill / f_d / st_d
+dump / avs / sk01_df.inp / f_d
+finish

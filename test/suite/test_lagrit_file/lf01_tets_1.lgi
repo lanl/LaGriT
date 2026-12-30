@@ -1,0 +1,21 @@
+######################################################################
+#  lf01_tets_1.lgi
+#
+#  The restart file lf01_0a.lg is read in a new run, and both kinds of files
+#  are written again: they must have the same contents. Then the run goes on
+#  as the first one did: the result must be the same.
+######################################################################
+read / lagrit / lf01_0a.lg
+dump / lagrit / lf01_1a.lg / -all- / ascii
+dump / lagrit / lf01_1b.lg / -all- / binary
+cmo / select / a
+refine / constant / imt1 / linear / element / pset,get,p_a / -1.,0.,0. / exclusive
+surface / new / intrface / plane / .3 0 0 / .3 1 0 / .3 1 1
+region / r3 / le b1 and lt new
+pset / pn / region / r3 / 1 0 0
+smooth / position / esug / pset,get,p_b
+extract / surfmesh / 1 0 0 / ext / a
+rmmat / 2
+rmpoint / compress
+dump / lagrit / lf01_1m.lg / -all- / ascii
+finish

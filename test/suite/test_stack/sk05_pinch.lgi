@@ -1,0 +1,34 @@
+######################################################################
+#  sk05_pinch.lgi
+#
+#  pinch: a layer less than the distance above the one below is put on it.
+#  Without pinch only layers that cross. a: none. b: 3. c: 9, an integer. d:
+#  pinch without a number is 0. e: with buffers.
+######################################################################
+cmo / create / st_a
+stack / layers / avs / s1.inp 1 s2.inp 2 hill.inp 3 s4.inp 3
+dump / avs / sk05_a.inp / st_a
+stack / fill / f_a / st_a
+dump / avs / sk05_af.inp / f_a
+cmo / create / st_b
+stack / layers / avs / s1.inp 1 s2.inp 2 hill.inp 3 s4.inp 3 / pinch 3.
+dump / avs / sk05_b.inp / st_b
+stack / fill / f_b / st_b
+dump / avs / sk05_bf.inp / f_b
+cmo / create / st_c
+stack / layers / avs / q1.inp 1 q2.inp 2 q3.inp 3 q4.inp 3 / pinch 9
+dump / avs / sk05_c.inp / st_c
+stack / fill / f_c / st_c
+dump / avs / sk05_cf.inp / f_c
+cmo / create / st_d
+stack / layers / avs / s1.inp 1 s2.inp 2 hill.inp 3 s4.inp 3 / pinch
+dump / avs / sk05_d.inp / st_d
+stack / fill / f_d / st_d
+dump / avs / sk05_df.inp / f_d
+cmo / create / st_e
+stack / layers / &
+  avs / s1.inp 1 s2.inp 2 hill.inp 3 s4.inp 3 / pinch 1. / buffer 1.5
+dump / avs / sk05_e.inp / st_e
+stack / fill / f_e / st_e
+dump / avs / sk05_ef.inp / f_e
+finish

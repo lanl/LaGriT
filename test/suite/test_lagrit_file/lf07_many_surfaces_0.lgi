@@ -1,0 +1,675 @@
+######################################################################
+#  lf07_many_surfaces_0.lgi
+#
+#  120 surfaces, regions and mregions: more than the 100 that LaGriT
+#  makes room for at first. After the dumps the
+#  run goes on, and the result is written to lf07_0m.lg.
+######################################################################
+cmo / create / a
+createpts / xyz / 3 3 9 / 0 0 0 / 1 1 1 / 1 1 1
+surface / s0 / intrface / plane / 0 0 0.0001 / 1 0 0.0001 / 1 1 0.0001
+surface / s1 / intrface / plane / 0 0 0.00843333 / 1 0 0.00843333 / 1 1 0.00843333
+region / r1 / ge s0 and lt s1
+mregion / m1 / ge s0 and lt s1
+surface / s2 / intrface / plane / 0 0 0.0167667 / 1 0 0.0167667 / 1 1 0.0167667
+region / r2 / ge s1 and lt s2
+mregion / m2 / ge s1 and lt s2
+surface / s3 / intrface / plane / 0 0 0.0251 / 1 0 0.0251 / 1 1 0.0251
+region / r3 / ge s2 and lt s3
+mregion / m3 / ge s2 and lt s3
+surface / s4 / intrface / plane / 0 0 0.0334333 / 1 0 0.0334333 / 1 1 0.0334333
+region / r4 / ge s3 and lt s4
+mregion / m4 / ge s3 and lt s4
+surface / s5 / intrface / plane / 0 0 0.0417667 / 1 0 0.0417667 / 1 1 0.0417667
+region / r5 / ge s4 and lt s5
+mregion / m5 / ge s4 and lt s5
+surface / s6 / intrface / plane / 0 0 0.0501 / 1 0 0.0501 / 1 1 0.0501
+region / r6 / ge s5 and lt s6
+mregion / m6 / ge s5 and lt s6
+surface / s7 / intrface / plane / 0 0 0.0584333 / 1 0 0.0584333 / 1 1 0.0584333
+region / r7 / ge s6 and lt s7
+mregion / m7 / ge s6 and lt s7
+surface / s8 / intrface / plane / 0 0 0.0667667 / 1 0 0.0667667 / 1 1 0.0667667
+region / r8 / ge s7 and lt s8
+mregion / m8 / ge s7 and lt s8
+surface / s9 / intrface / plane / 0 0 0.0751 / 1 0 0.0751 / 1 1 0.0751
+region / r9 / ge s8 and lt s9
+mregion / m9 / ge s8 and lt s9
+surface / s10 / intrface / plane / 0 0 0.0834333 / 1 0 0.0834333 / 1 1 0.0834333
+region / r10 / ge s9 and lt s10
+mregion / m10 / ge s9 and lt s10
+surface / s11 / intrface / plane / 0 0 0.0917667 / 1 0 0.0917667 / 1 1 0.0917667
+region / r11 / ge s10 and lt s11
+mregion / m11 / ge s10 and lt s11
+surface / s12 / intrface / plane / 0 0 0.1001 / 1 0 0.1001 / 1 1 0.1001
+region / r12 / ge s11 and lt s12
+mregion / m12 / ge s11 and lt s12
+surface / s13 / intrface / plane / 0 0 0.108433 / 1 0 0.108433 / 1 1 0.108433
+region / r13 / ge s12 and lt s13
+mregion / m13 / ge s12 and lt s13
+surface / s14 / intrface / plane / 0 0 0.116767 / 1 0 0.116767 / 1 1 0.116767
+region / r14 / ge s13 and lt s14
+mregion / m14 / ge s13 and lt s14
+surface / s15 / intrface / plane / 0 0 0.1251 / 1 0 0.1251 / 1 1 0.1251
+region / r15 / ge s14 and lt s15
+mregion / m15 / ge s14 and lt s15
+surface / s16 / intrface / plane / 0 0 0.133433 / 1 0 0.133433 / 1 1 0.133433
+region / r16 / ge s15 and lt s16
+mregion / m16 / ge s15 and lt s16
+surface / s17 / intrface / plane / 0 0 0.141767 / 1 0 0.141767 / 1 1 0.141767
+region / r17 / ge s16 and lt s17
+mregion / m17 / ge s16 and lt s17
+surface / s18 / intrface / plane / 0 0 0.1501 / 1 0 0.1501 / 1 1 0.1501
+region / r18 / ge s17 and lt s18
+mregion / m18 / ge s17 and lt s18
+surface / s19 / intrface / plane / 0 0 0.158433 / 1 0 0.158433 / 1 1 0.158433
+region / r19 / ge s18 and lt s19
+mregion / m19 / ge s18 and lt s19
+surface / s20 / intrface / plane / 0 0 0.166767 / 1 0 0.166767 / 1 1 0.166767
+region / r20 / ge s19 and lt s20
+mregion / m20 / ge s19 and lt s20
+surface / s21 / intrface / plane / 0 0 0.1751 / 1 0 0.1751 / 1 1 0.1751
+region / r21 / ge s20 and lt s21
+mregion / m21 / ge s20 and lt s21
+surface / s22 / intrface / plane / 0 0 0.183433 / 1 0 0.183433 / 1 1 0.183433
+region / r22 / ge s21 and lt s22
+mregion / m22 / ge s21 and lt s22
+surface / s23 / intrface / plane / 0 0 0.191767 / 1 0 0.191767 / 1 1 0.191767
+region / r23 / ge s22 and lt s23
+mregion / m23 / ge s22 and lt s23
+surface / s24 / intrface / plane / 0 0 0.2001 / 1 0 0.2001 / 1 1 0.2001
+region / r24 / ge s23 and lt s24
+mregion / m24 / ge s23 and lt s24
+surface / s25 / intrface / plane / 0 0 0.208433 / 1 0 0.208433 / 1 1 0.208433
+region / r25 / ge s24 and lt s25
+mregion / m25 / ge s24 and lt s25
+surface / s26 / intrface / plane / 0 0 0.216767 / 1 0 0.216767 / 1 1 0.216767
+region / r26 / ge s25 and lt s26
+mregion / m26 / ge s25 and lt s26
+surface / s27 / intrface / plane / 0 0 0.2251 / 1 0 0.2251 / 1 1 0.2251
+region / r27 / ge s26 and lt s27
+mregion / m27 / ge s26 and lt s27
+surface / s28 / intrface / plane / 0 0 0.233433 / 1 0 0.233433 / 1 1 0.233433
+region / r28 / ge s27 and lt s28
+mregion / m28 / ge s27 and lt s28
+surface / s29 / intrface / plane / 0 0 0.241767 / 1 0 0.241767 / 1 1 0.241767
+region / r29 / ge s28 and lt s29
+mregion / m29 / ge s28 and lt s29
+surface / s30 / intrface / plane / 0 0 0.2501 / 1 0 0.2501 / 1 1 0.2501
+region / r30 / ge s29 and lt s30
+mregion / m30 / ge s29 and lt s30
+surface / s31 / intrface / plane / 0 0 0.258433 / 1 0 0.258433 / 1 1 0.258433
+region / r31 / ge s30 and lt s31
+mregion / m31 / ge s30 and lt s31
+surface / s32 / intrface / plane / 0 0 0.266767 / 1 0 0.266767 / 1 1 0.266767
+region / r32 / ge s31 and lt s32
+mregion / m32 / ge s31 and lt s32
+surface / s33 / intrface / plane / 0 0 0.2751 / 1 0 0.2751 / 1 1 0.2751
+region / r33 / ge s32 and lt s33
+mregion / m33 / ge s32 and lt s33
+surface / s34 / intrface / plane / 0 0 0.283433 / 1 0 0.283433 / 1 1 0.283433
+region / r34 / ge s33 and lt s34
+mregion / m34 / ge s33 and lt s34
+surface / s35 / intrface / plane / 0 0 0.291767 / 1 0 0.291767 / 1 1 0.291767
+region / r35 / ge s34 and lt s35
+mregion / m35 / ge s34 and lt s35
+surface / s36 / intrface / plane / 0 0 0.3001 / 1 0 0.3001 / 1 1 0.3001
+region / r36 / ge s35 and lt s36
+mregion / m36 / ge s35 and lt s36
+surface / s37 / intrface / plane / 0 0 0.308433 / 1 0 0.308433 / 1 1 0.308433
+region / r37 / ge s36 and lt s37
+mregion / m37 / ge s36 and lt s37
+surface / s38 / intrface / plane / 0 0 0.316767 / 1 0 0.316767 / 1 1 0.316767
+region / r38 / ge s37 and lt s38
+mregion / m38 / ge s37 and lt s38
+surface / s39 / intrface / plane / 0 0 0.3251 / 1 0 0.3251 / 1 1 0.3251
+region / r39 / ge s38 and lt s39
+mregion / m39 / ge s38 and lt s39
+surface / s40 / intrface / plane / 0 0 0.333433 / 1 0 0.333433 / 1 1 0.333433
+region / r40 / ge s39 and lt s40
+mregion / m40 / ge s39 and lt s40
+surface / s41 / intrface / plane / 0 0 0.341767 / 1 0 0.341767 / 1 1 0.341767
+region / r41 / ge s40 and lt s41
+mregion / m41 / ge s40 and lt s41
+surface / s42 / intrface / plane / 0 0 0.3501 / 1 0 0.3501 / 1 1 0.3501
+region / r42 / ge s41 and lt s42
+mregion / m42 / ge s41 and lt s42
+surface / s43 / intrface / plane / 0 0 0.358433 / 1 0 0.358433 / 1 1 0.358433
+region / r43 / ge s42 and lt s43
+mregion / m43 / ge s42 and lt s43
+surface / s44 / intrface / plane / 0 0 0.366767 / 1 0 0.366767 / 1 1 0.366767
+region / r44 / ge s43 and lt s44
+mregion / m44 / ge s43 and lt s44
+surface / s45 / intrface / plane / 0 0 0.3751 / 1 0 0.3751 / 1 1 0.3751
+region / r45 / ge s44 and lt s45
+mregion / m45 / ge s44 and lt s45
+surface / s46 / intrface / plane / 0 0 0.383433 / 1 0 0.383433 / 1 1 0.383433
+region / r46 / ge s45 and lt s46
+mregion / m46 / ge s45 and lt s46
+surface / s47 / intrface / plane / 0 0 0.391767 / 1 0 0.391767 / 1 1 0.391767
+region / r47 / ge s46 and lt s47
+mregion / m47 / ge s46 and lt s47
+surface / s48 / intrface / plane / 0 0 0.4001 / 1 0 0.4001 / 1 1 0.4001
+region / r48 / ge s47 and lt s48
+mregion / m48 / ge s47 and lt s48
+surface / s49 / intrface / plane / 0 0 0.408433 / 1 0 0.408433 / 1 1 0.408433
+region / r49 / ge s48 and lt s49
+mregion / m49 / ge s48 and lt s49
+surface / s50 / intrface / plane / 0 0 0.416767 / 1 0 0.416767 / 1 1 0.416767
+region / r50 / ge s49 and lt s50
+mregion / m50 / ge s49 and lt s50
+surface / s51 / intrface / plane / 0 0 0.4251 / 1 0 0.4251 / 1 1 0.4251
+region / r51 / ge s50 and lt s51
+mregion / m51 / ge s50 and lt s51
+surface / s52 / intrface / plane / 0 0 0.433433 / 1 0 0.433433 / 1 1 0.433433
+region / r52 / ge s51 and lt s52
+mregion / m52 / ge s51 and lt s52
+surface / s53 / intrface / plane / 0 0 0.441767 / 1 0 0.441767 / 1 1 0.441767
+region / r53 / ge s52 and lt s53
+mregion / m53 / ge s52 and lt s53
+surface / s54 / intrface / plane / 0 0 0.4501 / 1 0 0.4501 / 1 1 0.4501
+region / r54 / ge s53 and lt s54
+mregion / m54 / ge s53 and lt s54
+surface / s55 / intrface / plane / 0 0 0.458433 / 1 0 0.458433 / 1 1 0.458433
+region / r55 / ge s54 and lt s55
+mregion / m55 / ge s54 and lt s55
+surface / s56 / intrface / plane / 0 0 0.466767 / 1 0 0.466767 / 1 1 0.466767
+region / r56 / ge s55 and lt s56
+mregion / m56 / ge s55 and lt s56
+surface / s57 / intrface / plane / 0 0 0.4751 / 1 0 0.4751 / 1 1 0.4751
+region / r57 / ge s56 and lt s57
+mregion / m57 / ge s56 and lt s57
+surface / s58 / intrface / plane / 0 0 0.483433 / 1 0 0.483433 / 1 1 0.483433
+region / r58 / ge s57 and lt s58
+mregion / m58 / ge s57 and lt s58
+surface / s59 / intrface / plane / 0 0 0.491767 / 1 0 0.491767 / 1 1 0.491767
+region / r59 / ge s58 and lt s59
+mregion / m59 / ge s58 and lt s59
+surface / s60 / intrface / plane / 0 0 0.5001 / 1 0 0.5001 / 1 1 0.5001
+region / r60 / ge s59 and lt s60
+mregion / m60 / ge s59 and lt s60
+surface / s61 / intrface / plane / 0 0 0.508433 / 1 0 0.508433 / 1 1 0.508433
+region / r61 / ge s60 and lt s61
+mregion / m61 / ge s60 and lt s61
+surface / s62 / intrface / plane / 0 0 0.516767 / 1 0 0.516767 / 1 1 0.516767
+region / r62 / ge s61 and lt s62
+mregion / m62 / ge s61 and lt s62
+surface / s63 / intrface / plane / 0 0 0.5251 / 1 0 0.5251 / 1 1 0.5251
+region / r63 / ge s62 and lt s63
+mregion / m63 / ge s62 and lt s63
+surface / s64 / intrface / plane / 0 0 0.533433 / 1 0 0.533433 / 1 1 0.533433
+region / r64 / ge s63 and lt s64
+mregion / m64 / ge s63 and lt s64
+surface / s65 / intrface / plane / 0 0 0.541767 / 1 0 0.541767 / 1 1 0.541767
+region / r65 / ge s64 and lt s65
+mregion / m65 / ge s64 and lt s65
+surface / s66 / intrface / plane / 0 0 0.5501 / 1 0 0.5501 / 1 1 0.5501
+region / r66 / ge s65 and lt s66
+mregion / m66 / ge s65 and lt s66
+surface / s67 / intrface / plane / 0 0 0.558433 / 1 0 0.558433 / 1 1 0.558433
+region / r67 / ge s66 and lt s67
+mregion / m67 / ge s66 and lt s67
+surface / s68 / intrface / plane / 0 0 0.566767 / 1 0 0.566767 / 1 1 0.566767
+region / r68 / ge s67 and lt s68
+mregion / m68 / ge s67 and lt s68
+surface / s69 / intrface / plane / 0 0 0.5751 / 1 0 0.5751 / 1 1 0.5751
+region / r69 / ge s68 and lt s69
+mregion / m69 / ge s68 and lt s69
+surface / s70 / intrface / plane / 0 0 0.583433 / 1 0 0.583433 / 1 1 0.583433
+region / r70 / ge s69 and lt s70
+mregion / m70 / ge s69 and lt s70
+surface / s71 / intrface / plane / 0 0 0.591767 / 1 0 0.591767 / 1 1 0.591767
+region / r71 / ge s70 and lt s71
+mregion / m71 / ge s70 and lt s71
+surface / s72 / intrface / plane / 0 0 0.6001 / 1 0 0.6001 / 1 1 0.6001
+region / r72 / ge s71 and lt s72
+mregion / m72 / ge s71 and lt s72
+surface / s73 / intrface / plane / 0 0 0.608433 / 1 0 0.608433 / 1 1 0.608433
+region / r73 / ge s72 and lt s73
+mregion / m73 / ge s72 and lt s73
+surface / s74 / intrface / plane / 0 0 0.616767 / 1 0 0.616767 / 1 1 0.616767
+region / r74 / ge s73 and lt s74
+mregion / m74 / ge s73 and lt s74
+surface / s75 / intrface / plane / 0 0 0.6251 / 1 0 0.6251 / 1 1 0.6251
+region / r75 / ge s74 and lt s75
+mregion / m75 / ge s74 and lt s75
+surface / s76 / intrface / plane / 0 0 0.633433 / 1 0 0.633433 / 1 1 0.633433
+region / r76 / ge s75 and lt s76
+mregion / m76 / ge s75 and lt s76
+surface / s77 / intrface / plane / 0 0 0.641767 / 1 0 0.641767 / 1 1 0.641767
+region / r77 / ge s76 and lt s77
+mregion / m77 / ge s76 and lt s77
+surface / s78 / intrface / plane / 0 0 0.6501 / 1 0 0.6501 / 1 1 0.6501
+region / r78 / ge s77 and lt s78
+mregion / m78 / ge s77 and lt s78
+surface / s79 / intrface / plane / 0 0 0.658433 / 1 0 0.658433 / 1 1 0.658433
+region / r79 / ge s78 and lt s79
+mregion / m79 / ge s78 and lt s79
+surface / s80 / intrface / plane / 0 0 0.666767 / 1 0 0.666767 / 1 1 0.666767
+region / r80 / ge s79 and lt s80
+mregion / m80 / ge s79 and lt s80
+surface / s81 / intrface / plane / 0 0 0.6751 / 1 0 0.6751 / 1 1 0.6751
+region / r81 / ge s80 and lt s81
+mregion / m81 / ge s80 and lt s81
+surface / s82 / intrface / plane / 0 0 0.683433 / 1 0 0.683433 / 1 1 0.683433
+region / r82 / ge s81 and lt s82
+mregion / m82 / ge s81 and lt s82
+surface / s83 / intrface / plane / 0 0 0.691767 / 1 0 0.691767 / 1 1 0.691767
+region / r83 / ge s82 and lt s83
+mregion / m83 / ge s82 and lt s83
+surface / s84 / intrface / plane / 0 0 0.7001 / 1 0 0.7001 / 1 1 0.7001
+region / r84 / ge s83 and lt s84
+mregion / m84 / ge s83 and lt s84
+surface / s85 / intrface / plane / 0 0 0.708433 / 1 0 0.708433 / 1 1 0.708433
+region / r85 / ge s84 and lt s85
+mregion / m85 / ge s84 and lt s85
+surface / s86 / intrface / plane / 0 0 0.716767 / 1 0 0.716767 / 1 1 0.716767
+region / r86 / ge s85 and lt s86
+mregion / m86 / ge s85 and lt s86
+surface / s87 / intrface / plane / 0 0 0.7251 / 1 0 0.7251 / 1 1 0.7251
+region / r87 / ge s86 and lt s87
+mregion / m87 / ge s86 and lt s87
+surface / s88 / intrface / plane / 0 0 0.733433 / 1 0 0.733433 / 1 1 0.733433
+region / r88 / ge s87 and lt s88
+mregion / m88 / ge s87 and lt s88
+surface / s89 / intrface / plane / 0 0 0.741767 / 1 0 0.741767 / 1 1 0.741767
+region / r89 / ge s88 and lt s89
+mregion / m89 / ge s88 and lt s89
+surface / s90 / intrface / plane / 0 0 0.7501 / 1 0 0.7501 / 1 1 0.7501
+region / r90 / ge s89 and lt s90
+mregion / m90 / ge s89 and lt s90
+surface / s91 / intrface / plane / 0 0 0.758433 / 1 0 0.758433 / 1 1 0.758433
+region / r91 / ge s90 and lt s91
+mregion / m91 / ge s90 and lt s91
+surface / s92 / intrface / plane / 0 0 0.766767 / 1 0 0.766767 / 1 1 0.766767
+region / r92 / ge s91 and lt s92
+mregion / m92 / ge s91 and lt s92
+surface / s93 / intrface / plane / 0 0 0.7751 / 1 0 0.7751 / 1 1 0.7751
+region / r93 / ge s92 and lt s93
+mregion / m93 / ge s92 and lt s93
+surface / s94 / intrface / plane / 0 0 0.783433 / 1 0 0.783433 / 1 1 0.783433
+region / r94 / ge s93 and lt s94
+mregion / m94 / ge s93 and lt s94
+surface / s95 / intrface / plane / 0 0 0.791767 / 1 0 0.791767 / 1 1 0.791767
+region / r95 / ge s94 and lt s95
+mregion / m95 / ge s94 and lt s95
+surface / s96 / intrface / plane / 0 0 0.8001 / 1 0 0.8001 / 1 1 0.8001
+region / r96 / ge s95 and lt s96
+mregion / m96 / ge s95 and lt s96
+surface / s97 / intrface / plane / 0 0 0.808433 / 1 0 0.808433 / 1 1 0.808433
+region / r97 / ge s96 and lt s97
+mregion / m97 / ge s96 and lt s97
+surface / s98 / intrface / plane / 0 0 0.816767 / 1 0 0.816767 / 1 1 0.816767
+region / r98 / ge s97 and lt s98
+mregion / m98 / ge s97 and lt s98
+surface / s99 / intrface / plane / 0 0 0.8251 / 1 0 0.8251 / 1 1 0.8251
+region / r99 / ge s98 and lt s99
+mregion / m99 / ge s98 and lt s99
+surface / s100 / intrface / plane / 0 0 0.833433 / 1 0 0.833433 / 1 1 0.833433
+region / r100 / ge s99 and lt s100
+mregion / m100 / ge s99 and lt s100
+surface / s101 / intrface / plane / 0 0 0.841767 / 1 0 0.841767 / 1 1 0.841767
+region / r101 / ge s100 and lt s101
+mregion / m101 / ge s100 and lt s101
+surface / s102 / intrface / plane / 0 0 0.8501 / 1 0 0.8501 / 1 1 0.8501
+region / r102 / ge s101 and lt s102
+mregion / m102 / ge s101 and lt s102
+surface / s103 / intrface / plane / 0 0 0.858433 / 1 0 0.858433 / 1 1 0.858433
+region / r103 / ge s102 and lt s103
+mregion / m103 / ge s102 and lt s103
+surface / s104 / intrface / plane / 0 0 0.866767 / 1 0 0.866767 / 1 1 0.866767
+region / r104 / ge s103 and lt s104
+mregion / m104 / ge s103 and lt s104
+surface / s105 / intrface / plane / 0 0 0.8751 / 1 0 0.8751 / 1 1 0.8751
+region / r105 / ge s104 and lt s105
+mregion / m105 / ge s104 and lt s105
+surface / s106 / intrface / plane / 0 0 0.883433 / 1 0 0.883433 / 1 1 0.883433
+region / r106 / ge s105 and lt s106
+mregion / m106 / ge s105 and lt s106
+surface / s107 / intrface / plane / 0 0 0.891767 / 1 0 0.891767 / 1 1 0.891767
+region / r107 / ge s106 and lt s107
+mregion / m107 / ge s106 and lt s107
+surface / s108 / intrface / plane / 0 0 0.9001 / 1 0 0.9001 / 1 1 0.9001
+region / r108 / ge s107 and lt s108
+mregion / m108 / ge s107 and lt s108
+surface / s109 / intrface / plane / 0 0 0.908433 / 1 0 0.908433 / 1 1 0.908433
+region / r109 / ge s108 and lt s109
+mregion / m109 / ge s108 and lt s109
+surface / s110 / intrface / plane / 0 0 0.916767 / 1 0 0.916767 / 1 1 0.916767
+region / r110 / ge s109 and lt s110
+mregion / m110 / ge s109 and lt s110
+surface / s111 / intrface / plane / 0 0 0.9251 / 1 0 0.9251 / 1 1 0.9251
+region / r111 / ge s110 and lt s111
+mregion / m111 / ge s110 and lt s111
+surface / s112 / intrface / plane / 0 0 0.933433 / 1 0 0.933433 / 1 1 0.933433
+region / r112 / ge s111 and lt s112
+mregion / m112 / ge s111 and lt s112
+surface / s113 / intrface / plane / 0 0 0.941767 / 1 0 0.941767 / 1 1 0.941767
+region / r113 / ge s112 and lt s113
+mregion / m113 / ge s112 and lt s113
+surface / s114 / intrface / plane / 0 0 0.9501 / 1 0 0.9501 / 1 1 0.9501
+region / r114 / ge s113 and lt s114
+mregion / m114 / ge s113 and lt s114
+surface / s115 / intrface / plane / 0 0 0.958433 / 1 0 0.958433 / 1 1 0.958433
+region / r115 / ge s114 and lt s115
+mregion / m115 / ge s114 and lt s115
+surface / s116 / intrface / plane / 0 0 0.966767 / 1 0 0.966767 / 1 1 0.966767
+region / r116 / ge s115 and lt s116
+mregion / m116 / ge s115 and lt s116
+surface / s117 / intrface / plane / 0 0 0.9751 / 1 0 0.9751 / 1 1 0.9751
+region / r117 / ge s116 and lt s117
+mregion / m117 / ge s116 and lt s117
+surface / s118 / intrface / plane / 0 0 0.983433 / 1 0 0.983433 / 1 1 0.983433
+region / r118 / ge s117 and lt s118
+mregion / m118 / ge s117 and lt s118
+surface / s119 / intrface / plane / 0 0 0.991767 / 1 0 0.991767 / 1 1 0.991767
+region / r119 / ge s118 and lt s119
+mregion / m119 / ge s118 and lt s119
+setpts
+dump / lagrit / lf07_0a.lg / -all- / ascii
+dump / lagrit / lf07_0b.lg / -all- / binary
+cmo / select / a
+surface / ns0 / intrface / plane / 0 0 0.0001 / 1 0 0.0001 / 1 1 0.0001
+surface / ns1 / intrface / plane / 0 0 0.010001 / 1 0 0.010001 / 1 1 0.010001
+region / nr1 / ge ns0 and lt ns1
+mregion / nm1 / ge ns0 and lt ns1
+surface / ns2 / intrface / plane / 0 0 0.019902 / 1 0 0.019902 / 1 1 0.019902
+region / nr2 / ge ns1 and lt ns2
+mregion / nm2 / ge ns1 and lt ns2
+surface / ns3 / intrface / plane / 0 0 0.029803 / 1 0 0.029803 / 1 1 0.029803
+region / nr3 / ge ns2 and lt ns3
+mregion / nm3 / ge ns2 and lt ns3
+surface / ns4 / intrface / plane / 0 0 0.039704 / 1 0 0.039704 / 1 1 0.039704
+region / nr4 / ge ns3 and lt ns4
+mregion / nm4 / ge ns3 and lt ns4
+surface / ns5 / intrface / plane / 0 0 0.049605 / 1 0 0.049605 / 1 1 0.049605
+region / nr5 / ge ns4 and lt ns5
+mregion / nm5 / ge ns4 and lt ns5
+surface / ns6 / intrface / plane / 0 0 0.0595059 / 1 0 0.0595059 / 1 1 0.0595059
+region / nr6 / ge ns5 and lt ns6
+mregion / nm6 / ge ns5 and lt ns6
+surface / ns7 / intrface / plane / 0 0 0.0694069 / 1 0 0.0694069 / 1 1 0.0694069
+region / nr7 / ge ns6 and lt ns7
+mregion / nm7 / ge ns6 and lt ns7
+surface / ns8 / intrface / plane / 0 0 0.0793079 / 1 0 0.0793079 / 1 1 0.0793079
+region / nr8 / ge ns7 and lt ns8
+mregion / nm8 / ge ns7 and lt ns8
+surface / ns9 / intrface / plane / 0 0 0.0892089 / 1 0 0.0892089 / 1 1 0.0892089
+region / nr9 / ge ns8 and lt ns9
+mregion / nm9 / ge ns8 and lt ns9
+surface / ns10 / intrface / plane / 0 0 0.0991099 / 1 0 0.0991099 / 1 1 0.0991099
+region / nr10 / ge ns9 and lt ns10
+mregion / nm10 / ge ns9 and lt ns10
+surface / ns11 / intrface / plane / 0 0 0.109011 / 1 0 0.109011 / 1 1 0.109011
+region / nr11 / ge ns10 and lt ns11
+mregion / nm11 / ge ns10 and lt ns11
+surface / ns12 / intrface / plane / 0 0 0.118912 / 1 0 0.118912 / 1 1 0.118912
+region / nr12 / ge ns11 and lt ns12
+mregion / nm12 / ge ns11 and lt ns12
+surface / ns13 / intrface / plane / 0 0 0.128813 / 1 0 0.128813 / 1 1 0.128813
+region / nr13 / ge ns12 and lt ns13
+mregion / nm13 / ge ns12 and lt ns13
+surface / ns14 / intrface / plane / 0 0 0.138714 / 1 0 0.138714 / 1 1 0.138714
+region / nr14 / ge ns13 and lt ns14
+mregion / nm14 / ge ns13 and lt ns14
+surface / ns15 / intrface / plane / 0 0 0.148615 / 1 0 0.148615 / 1 1 0.148615
+region / nr15 / ge ns14 and lt ns15
+mregion / nm15 / ge ns14 and lt ns15
+surface / ns16 / intrface / plane / 0 0 0.158516 / 1 0 0.158516 / 1 1 0.158516
+region / nr16 / ge ns15 and lt ns16
+mregion / nm16 / ge ns15 and lt ns16
+surface / ns17 / intrface / plane / 0 0 0.168417 / 1 0 0.168417 / 1 1 0.168417
+region / nr17 / ge ns16 and lt ns17
+mregion / nm17 / ge ns16 and lt ns17
+surface / ns18 / intrface / plane / 0 0 0.178318 / 1 0 0.178318 / 1 1 0.178318
+region / nr18 / ge ns17 and lt ns18
+mregion / nm18 / ge ns17 and lt ns18
+surface / ns19 / intrface / plane / 0 0 0.188219 / 1 0 0.188219 / 1 1 0.188219
+region / nr19 / ge ns18 and lt ns19
+mregion / nm19 / ge ns18 and lt ns19
+surface / ns20 / intrface / plane / 0 0 0.19812 / 1 0 0.19812 / 1 1 0.19812
+region / nr20 / ge ns19 and lt ns20
+mregion / nm20 / ge ns19 and lt ns20
+surface / ns21 / intrface / plane / 0 0 0.208021 / 1 0 0.208021 / 1 1 0.208021
+region / nr21 / ge ns20 and lt ns21
+mregion / nm21 / ge ns20 and lt ns21
+surface / ns22 / intrface / plane / 0 0 0.217922 / 1 0 0.217922 / 1 1 0.217922
+region / nr22 / ge ns21 and lt ns22
+mregion / nm22 / ge ns21 and lt ns22
+surface / ns23 / intrface / plane / 0 0 0.227823 / 1 0 0.227823 / 1 1 0.227823
+region / nr23 / ge ns22 and lt ns23
+mregion / nm23 / ge ns22 and lt ns23
+surface / ns24 / intrface / plane / 0 0 0.237724 / 1 0 0.237724 / 1 1 0.237724
+region / nr24 / ge ns23 and lt ns24
+mregion / nm24 / ge ns23 and lt ns24
+surface / ns25 / intrface / plane / 0 0 0.247625 / 1 0 0.247625 / 1 1 0.247625
+region / nr25 / ge ns24 and lt ns25
+mregion / nm25 / ge ns24 and lt ns25
+surface / ns26 / intrface / plane / 0 0 0.257526 / 1 0 0.257526 / 1 1 0.257526
+region / nr26 / ge ns25 and lt ns26
+mregion / nm26 / ge ns25 and lt ns26
+surface / ns27 / intrface / plane / 0 0 0.267427 / 1 0 0.267427 / 1 1 0.267427
+region / nr27 / ge ns26 and lt ns27
+mregion / nm27 / ge ns26 and lt ns27
+surface / ns28 / intrface / plane / 0 0 0.277328 / 1 0 0.277328 / 1 1 0.277328
+region / nr28 / ge ns27 and lt ns28
+mregion / nm28 / ge ns27 and lt ns28
+surface / ns29 / intrface / plane / 0 0 0.287229 / 1 0 0.287229 / 1 1 0.287229
+region / nr29 / ge ns28 and lt ns29
+mregion / nm29 / ge ns28 and lt ns29
+surface / ns30 / intrface / plane / 0 0 0.29713 / 1 0 0.29713 / 1 1 0.29713
+region / nr30 / ge ns29 and lt ns30
+mregion / nm30 / ge ns29 and lt ns30
+surface / ns31 / intrface / plane / 0 0 0.307031 / 1 0 0.307031 / 1 1 0.307031
+region / nr31 / ge ns30 and lt ns31
+mregion / nm31 / ge ns30 and lt ns31
+surface / ns32 / intrface / plane / 0 0 0.316932 / 1 0 0.316932 / 1 1 0.316932
+region / nr32 / ge ns31 and lt ns32
+mregion / nm32 / ge ns31 and lt ns32
+surface / ns33 / intrface / plane / 0 0 0.326833 / 1 0 0.326833 / 1 1 0.326833
+region / nr33 / ge ns32 and lt ns33
+mregion / nm33 / ge ns32 and lt ns33
+surface / ns34 / intrface / plane / 0 0 0.336734 / 1 0 0.336734 / 1 1 0.336734
+region / nr34 / ge ns33 and lt ns34
+mregion / nm34 / ge ns33 and lt ns34
+surface / ns35 / intrface / plane / 0 0 0.346635 / 1 0 0.346635 / 1 1 0.346635
+region / nr35 / ge ns34 and lt ns35
+mregion / nm35 / ge ns34 and lt ns35
+surface / ns36 / intrface / plane / 0 0 0.356536 / 1 0 0.356536 / 1 1 0.356536
+region / nr36 / ge ns35 and lt ns36
+mregion / nm36 / ge ns35 and lt ns36
+surface / ns37 / intrface / plane / 0 0 0.366437 / 1 0 0.366437 / 1 1 0.366437
+region / nr37 / ge ns36 and lt ns37
+mregion / nm37 / ge ns36 and lt ns37
+surface / ns38 / intrface / plane / 0 0 0.376338 / 1 0 0.376338 / 1 1 0.376338
+region / nr38 / ge ns37 and lt ns38
+mregion / nm38 / ge ns37 and lt ns38
+surface / ns39 / intrface / plane / 0 0 0.386239 / 1 0 0.386239 / 1 1 0.386239
+region / nr39 / ge ns38 and lt ns39
+mregion / nm39 / ge ns38 and lt ns39
+surface / ns40 / intrface / plane / 0 0 0.39614 / 1 0 0.39614 / 1 1 0.39614
+region / nr40 / ge ns39 and lt ns40
+mregion / nm40 / ge ns39 and lt ns40
+surface / ns41 / intrface / plane / 0 0 0.406041 / 1 0 0.406041 / 1 1 0.406041
+region / nr41 / ge ns40 and lt ns41
+mregion / nm41 / ge ns40 and lt ns41
+surface / ns42 / intrface / plane / 0 0 0.415942 / 1 0 0.415942 / 1 1 0.415942
+region / nr42 / ge ns41 and lt ns42
+mregion / nm42 / ge ns41 and lt ns42
+surface / ns43 / intrface / plane / 0 0 0.425843 / 1 0 0.425843 / 1 1 0.425843
+region / nr43 / ge ns42 and lt ns43
+mregion / nm43 / ge ns42 and lt ns43
+surface / ns44 / intrface / plane / 0 0 0.435744 / 1 0 0.435744 / 1 1 0.435744
+region / nr44 / ge ns43 and lt ns44
+mregion / nm44 / ge ns43 and lt ns44
+surface / ns45 / intrface / plane / 0 0 0.445645 / 1 0 0.445645 / 1 1 0.445645
+region / nr45 / ge ns44 and lt ns45
+mregion / nm45 / ge ns44 and lt ns45
+surface / ns46 / intrface / plane / 0 0 0.455546 / 1 0 0.455546 / 1 1 0.455546
+region / nr46 / ge ns45 and lt ns46
+mregion / nm46 / ge ns45 and lt ns46
+surface / ns47 / intrface / plane / 0 0 0.465447 / 1 0 0.465447 / 1 1 0.465447
+region / nr47 / ge ns46 and lt ns47
+mregion / nm47 / ge ns46 and lt ns47
+surface / ns48 / intrface / plane / 0 0 0.475348 / 1 0 0.475348 / 1 1 0.475348
+region / nr48 / ge ns47 and lt ns48
+mregion / nm48 / ge ns47 and lt ns48
+surface / ns49 / intrface / plane / 0 0 0.485249 / 1 0 0.485249 / 1 1 0.485249
+region / nr49 / ge ns48 and lt ns49
+mregion / nm49 / ge ns48 and lt ns49
+surface / ns50 / intrface / plane / 0 0 0.49515 / 1 0 0.49515 / 1 1 0.49515
+region / nr50 / ge ns49 and lt ns50
+mregion / nm50 / ge ns49 and lt ns50
+surface / ns51 / intrface / plane / 0 0 0.50505 / 1 0 0.50505 / 1 1 0.50505
+region / nr51 / ge ns50 and lt ns51
+mregion / nm51 / ge ns50 and lt ns51
+surface / ns52 / intrface / plane / 0 0 0.514951 / 1 0 0.514951 / 1 1 0.514951
+region / nr52 / ge ns51 and lt ns52
+mregion / nm52 / ge ns51 and lt ns52
+surface / ns53 / intrface / plane / 0 0 0.524852 / 1 0 0.524852 / 1 1 0.524852
+region / nr53 / ge ns52 and lt ns53
+mregion / nm53 / ge ns52 and lt ns53
+surface / ns54 / intrface / plane / 0 0 0.534753 / 1 0 0.534753 / 1 1 0.534753
+region / nr54 / ge ns53 and lt ns54
+mregion / nm54 / ge ns53 and lt ns54
+surface / ns55 / intrface / plane / 0 0 0.544654 / 1 0 0.544654 / 1 1 0.544654
+region / nr55 / ge ns54 and lt ns55
+mregion / nm55 / ge ns54 and lt ns55
+surface / ns56 / intrface / plane / 0 0 0.554555 / 1 0 0.554555 / 1 1 0.554555
+region / nr56 / ge ns55 and lt ns56
+mregion / nm56 / ge ns55 and lt ns56
+surface / ns57 / intrface / plane / 0 0 0.564456 / 1 0 0.564456 / 1 1 0.564456
+region / nr57 / ge ns56 and lt ns57
+mregion / nm57 / ge ns56 and lt ns57
+surface / ns58 / intrface / plane / 0 0 0.574357 / 1 0 0.574357 / 1 1 0.574357
+region / nr58 / ge ns57 and lt ns58
+mregion / nm58 / ge ns57 and lt ns58
+surface / ns59 / intrface / plane / 0 0 0.584258 / 1 0 0.584258 / 1 1 0.584258
+region / nr59 / ge ns58 and lt ns59
+mregion / nm59 / ge ns58 and lt ns59
+surface / ns60 / intrface / plane / 0 0 0.594159 / 1 0 0.594159 / 1 1 0.594159
+region / nr60 / ge ns59 and lt ns60
+mregion / nm60 / ge ns59 and lt ns60
+surface / ns61 / intrface / plane / 0 0 0.60406 / 1 0 0.60406 / 1 1 0.60406
+region / nr61 / ge ns60 and lt ns61
+mregion / nm61 / ge ns60 and lt ns61
+surface / ns62 / intrface / plane / 0 0 0.613961 / 1 0 0.613961 / 1 1 0.613961
+region / nr62 / ge ns61 and lt ns62
+mregion / nm62 / ge ns61 and lt ns62
+surface / ns63 / intrface / plane / 0 0 0.623862 / 1 0 0.623862 / 1 1 0.623862
+region / nr63 / ge ns62 and lt ns63
+mregion / nm63 / ge ns62 and lt ns63
+surface / ns64 / intrface / plane / 0 0 0.633763 / 1 0 0.633763 / 1 1 0.633763
+region / nr64 / ge ns63 and lt ns64
+mregion / nm64 / ge ns63 and lt ns64
+surface / ns65 / intrface / plane / 0 0 0.643664 / 1 0 0.643664 / 1 1 0.643664
+region / nr65 / ge ns64 and lt ns65
+mregion / nm65 / ge ns64 and lt ns65
+surface / ns66 / intrface / plane / 0 0 0.653565 / 1 0 0.653565 / 1 1 0.653565
+region / nr66 / ge ns65 and lt ns66
+mregion / nm66 / ge ns65 and lt ns66
+surface / ns67 / intrface / plane / 0 0 0.663466 / 1 0 0.663466 / 1 1 0.663466
+region / nr67 / ge ns66 and lt ns67
+mregion / nm67 / ge ns66 and lt ns67
+surface / ns68 / intrface / plane / 0 0 0.673367 / 1 0 0.673367 / 1 1 0.673367
+region / nr68 / ge ns67 and lt ns68
+mregion / nm68 / ge ns67 and lt ns68
+surface / ns69 / intrface / plane / 0 0 0.683268 / 1 0 0.683268 / 1 1 0.683268
+region / nr69 / ge ns68 and lt ns69
+mregion / nm69 / ge ns68 and lt ns69
+surface / ns70 / intrface / plane / 0 0 0.693169 / 1 0 0.693169 / 1 1 0.693169
+region / nr70 / ge ns69 and lt ns70
+mregion / nm70 / ge ns69 and lt ns70
+surface / ns71 / intrface / plane / 0 0 0.70307 / 1 0 0.70307 / 1 1 0.70307
+region / nr71 / ge ns70 and lt ns71
+mregion / nm71 / ge ns70 and lt ns71
+surface / ns72 / intrface / plane / 0 0 0.712971 / 1 0 0.712971 / 1 1 0.712971
+region / nr72 / ge ns71 and lt ns72
+mregion / nm72 / ge ns71 and lt ns72
+surface / ns73 / intrface / plane / 0 0 0.722872 / 1 0 0.722872 / 1 1 0.722872
+region / nr73 / ge ns72 and lt ns73
+mregion / nm73 / ge ns72 and lt ns73
+surface / ns74 / intrface / plane / 0 0 0.732773 / 1 0 0.732773 / 1 1 0.732773
+region / nr74 / ge ns73 and lt ns74
+mregion / nm74 / ge ns73 and lt ns74
+surface / ns75 / intrface / plane / 0 0 0.742674 / 1 0 0.742674 / 1 1 0.742674
+region / nr75 / ge ns74 and lt ns75
+mregion / nm75 / ge ns74 and lt ns75
+surface / ns76 / intrface / plane / 0 0 0.752575 / 1 0 0.752575 / 1 1 0.752575
+region / nr76 / ge ns75 and lt ns76
+mregion / nm76 / ge ns75 and lt ns76
+surface / ns77 / intrface / plane / 0 0 0.762476 / 1 0 0.762476 / 1 1 0.762476
+region / nr77 / ge ns76 and lt ns77
+mregion / nm77 / ge ns76 and lt ns77
+surface / ns78 / intrface / plane / 0 0 0.772377 / 1 0 0.772377 / 1 1 0.772377
+region / nr78 / ge ns77 and lt ns78
+mregion / nm78 / ge ns77 and lt ns78
+surface / ns79 / intrface / plane / 0 0 0.782278 / 1 0 0.782278 / 1 1 0.782278
+region / nr79 / ge ns78 and lt ns79
+mregion / nm79 / ge ns78 and lt ns79
+surface / ns80 / intrface / plane / 0 0 0.792179 / 1 0 0.792179 / 1 1 0.792179
+region / nr80 / ge ns79 and lt ns80
+mregion / nm80 / ge ns79 and lt ns80
+surface / ns81 / intrface / plane / 0 0 0.80208 / 1 0 0.80208 / 1 1 0.80208
+region / nr81 / ge ns80 and lt ns81
+mregion / nm81 / ge ns80 and lt ns81
+surface / ns82 / intrface / plane / 0 0 0.811981 / 1 0 0.811981 / 1 1 0.811981
+region / nr82 / ge ns81 and lt ns82
+mregion / nm82 / ge ns81 and lt ns82
+surface / ns83 / intrface / plane / 0 0 0.821882 / 1 0 0.821882 / 1 1 0.821882
+region / nr83 / ge ns82 and lt ns83
+mregion / nm83 / ge ns82 and lt ns83
+surface / ns84 / intrface / plane / 0 0 0.831783 / 1 0 0.831783 / 1 1 0.831783
+region / nr84 / ge ns83 and lt ns84
+mregion / nm84 / ge ns83 and lt ns84
+surface / ns85 / intrface / plane / 0 0 0.841684 / 1 0 0.841684 / 1 1 0.841684
+region / nr85 / ge ns84 and lt ns85
+mregion / nm85 / ge ns84 and lt ns85
+surface / ns86 / intrface / plane / 0 0 0.851585 / 1 0 0.851585 / 1 1 0.851585
+region / nr86 / ge ns85 and lt ns86
+mregion / nm86 / ge ns85 and lt ns86
+surface / ns87 / intrface / plane / 0 0 0.861486 / 1 0 0.861486 / 1 1 0.861486
+region / nr87 / ge ns86 and lt ns87
+mregion / nm87 / ge ns86 and lt ns87
+surface / ns88 / intrface / plane / 0 0 0.871387 / 1 0 0.871387 / 1 1 0.871387
+region / nr88 / ge ns87 and lt ns88
+mregion / nm88 / ge ns87 and lt ns88
+surface / ns89 / intrface / plane / 0 0 0.881288 / 1 0 0.881288 / 1 1 0.881288
+region / nr89 / ge ns88 and lt ns89
+mregion / nm89 / ge ns88 and lt ns89
+surface / ns90 / intrface / plane / 0 0 0.891189 / 1 0 0.891189 / 1 1 0.891189
+region / nr90 / ge ns89 and lt ns90
+mregion / nm90 / ge ns89 and lt ns90
+surface / ns91 / intrface / plane / 0 0 0.90109 / 1 0 0.90109 / 1 1 0.90109
+region / nr91 / ge ns90 and lt ns91
+mregion / nm91 / ge ns90 and lt ns91
+surface / ns92 / intrface / plane / 0 0 0.910991 / 1 0 0.910991 / 1 1 0.910991
+region / nr92 / ge ns91 and lt ns92
+mregion / nm92 / ge ns91 and lt ns92
+surface / ns93 / intrface / plane / 0 0 0.920892 / 1 0 0.920892 / 1 1 0.920892
+region / nr93 / ge ns92 and lt ns93
+mregion / nm93 / ge ns92 and lt ns93
+surface / ns94 / intrface / plane / 0 0 0.930793 / 1 0 0.930793 / 1 1 0.930793
+region / nr94 / ge ns93 and lt ns94
+mregion / nm94 / ge ns93 and lt ns94
+surface / ns95 / intrface / plane / 0 0 0.940694 / 1 0 0.940694 / 1 1 0.940694
+region / nr95 / ge ns94 and lt ns95
+mregion / nm95 / ge ns94 and lt ns95
+surface / ns96 / intrface / plane / 0 0 0.950595 / 1 0 0.950595 / 1 1 0.950595
+region / nr96 / ge ns95 and lt ns96
+mregion / nm96 / ge ns95 and lt ns96
+surface / ns97 / intrface / plane / 0 0 0.960496 / 1 0 0.960496 / 1 1 0.960496
+region / nr97 / ge ns96 and lt ns97
+mregion / nm97 / ge ns96 and lt ns97
+surface / ns98 / intrface / plane / 0 0 0.970397 / 1 0 0.970397 / 1 1 0.970397
+region / nr98 / ge ns97 and lt ns98
+mregion / nm98 / ge ns97 and lt ns98
+surface / ns99 / intrface / plane / 0 0 0.980298 / 1 0 0.980298 / 1 1 0.980298
+region / nr99 / ge ns98 and lt ns99
+mregion / nm99 / ge ns98 and lt ns99
+surface / ns100 / intrface / plane / 0 0 0.990199 / 1 0 0.990199 / 1 1 0.990199
+region / nr100 / ge ns99 and lt ns100
+mregion / nm100 / ge ns99 and lt ns100
+pset / p1 / region / nr50 / 1 0 0
+dump / lagrit / lf07_0m.lg / -all- / ascii
+finish

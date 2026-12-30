@@ -1,0 +1,41 @@
+######################################################################
+#  lf01_tets_0.lgi
+#
+#  Tets of two materials in a box, with surfaces, regions, mregions,
+#  psets, eltsets and a VDOUBLE attribute. After the dumps the
+#  run goes on, and the result is written to lf01_0m.lg.
+######################################################################
+cmo / create / a
+surface / b1 / reflect / box / 0 0 0 / 1 1 1
+surface / p1 / intrface / plane / 0 0 .51 / 1 0 .51 / 1 1 .51
+region / r1 / le b1 and lt p1
+region / r2 / le b1 and ge p1
+mregion / m1 / le b1 and lt p1
+mregion / m2 / le b1 and gt p1
+createpts / xyz / 7 6 5 / 0 0 0 / 1 1 1 / 1 1 1
+cmo / setatt / a / imt / 1 0 0 / 1
+pset / inside / geom / xyz / 1 0 0 / .1 .1 .1 / .9 .9 .9
+perturb / pset,get,inside / .04 .04 .04
+setpts
+connect
+settets
+resetpts / itp
+pset / p_a / geom / xyz / 1 0 0 / 0 0 0 / .5 .5 .5
+pset / p_b / attribute / zic / 1 0 0 / ge / .7
+eltset / e1 / itetclr / eq / 1
+eltset / e2 / volume / gt / .001
+cmo / addatt / a / v / VDOUBLE / scalar / nnodes
+math / sin / a / v / 1,0,0 / a / zic
+dump / lagrit / lf01_0a.lg / -all- / ascii
+dump / lagrit / lf01_0b.lg / -all- / binary
+cmo / select / a
+refine / constant / imt1 / linear / element / pset,get,p_a / -1.,0.,0. / exclusive
+surface / new / intrface / plane / .3 0 0 / .3 1 0 / .3 1 1
+region / r3 / le b1 and lt new
+pset / pn / region / r3 / 1 0 0
+smooth / position / esug / pset,get,p_b
+extract / surfmesh / 1 0 0 / ext / a
+rmmat / 2
+rmpoint / compress
+dump / lagrit / lf01_0m.lg / -all- / ascii
+finish

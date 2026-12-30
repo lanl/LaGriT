@@ -1,0 +1,78 @@
+######################################################################
+#  sk12_read.lgi
+#
+#  All ways to read a lagrit file: with a name (it is not used), with the
+#  wrong word ascii or binary, without the word lagrit. 1 to 7: always both
+#  mesh objects. 8: over mesh objects a, b that are there. 9: surfaces, but
+#  no region. 10, 11: files of LaGriT V3.4.0, ascii, and binary without a
+#  region.
+######################################################################
+read / avs / s2.inp / a
+cmo / addatt / a / v / VDOUBLE / scalar / nnodes
+math / sin / a / v / 1 0 0 / a / zic
+cmo / addatt / a / w / VINT / scalar / nelements
+cmo / setatt / a / w / 1 0 0 / 7
+pset / p1 / seq / 1 5 1
+eltset / e1 / itetclr / eq / 1
+cmo / create / b / / / hex
+createpts / brick / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / b / itetclr / 1 0 0 / 4
+cmo / select / a
+surface / sb / reflect / box / -1. -1. 0. / 2.5 2.5 30.
+region / r1 / le sb
+mregion / m1 / le sb
+dump / avs / sk12_0a.inp / a
+dump / avs / sk12_0b.inp / b
+dump / m.lg
+dump / lagrit / t.lg / -all- / ascii
+cmo / delete / a
+cmo / delete / b
+read / lagrit / m.lg / b
+dump / avs / sk12_1a.inp / a
+dump / avs / sk12_1b.inp / b
+cmo / delete / a
+cmo / delete / b
+read / lagrit / m.lg / other / ascii
+dump / avs / sk12_2a.inp / a
+dump / avs / sk12_2b.inp / b
+cmo / delete / a
+cmo / delete / b
+read / m.lg
+dump / avs / sk12_3a.inp / a
+dump / avs / sk12_3b.inp / b
+cmo / delete / a
+cmo / delete / b
+read / m.lg / b
+dump / avs / sk12_4a.inp / a
+dump / avs / sk12_4b.inp / b
+cmo / delete / a
+cmo / delete / b
+read / m.lg / -all- / binary
+dump / avs / sk12_5a.inp / a
+dump / avs / sk12_5b.inp / b
+cmo / delete / a
+cmo / delete / b
+read / lagrit / t.lg / -all- / binary
+dump / avs / sk12_6a.inp / a
+dump / avs / sk12_6b.inp / b
+cmo / delete / a
+cmo / delete / b
+read / t.lg / ascii
+dump / avs / sk12_7a.inp / a
+dump / avs / sk12_7b.inp / b
+cmo / delete / a
+read / avs / q1.inp / a
+read / lagrit / m.lg
+dump / avs / sk12_8a.inp / a
+dump / avs / sk12_8b.inp / b
+cmo / delete / a
+cmo / delete / b
+read / lagrit / old_ascii.lg
+dump / avs / sk12_10a.inp / a
+dump / avs / sk12_10b.inp / b
+cmo / delete / a
+cmo / delete / b
+read / lagrit / old_noregion.lg
+dump / avs / sk12_11a.inp / a
+dump / avs / sk12_11b.inp / b
+finish

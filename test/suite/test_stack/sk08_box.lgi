@@ -1,0 +1,37 @@
+######################################################################
+#  sk08_box.lgi
+#
+#  Only the cells in a box, minx, miny, maxx, maxy: a: 0 0 4 2, b: as
+#  integers and with trunc. c, d: GMV files, text and binary, written here.
+######################################################################
+read / avs / s1.inp / t1
+dump / gmv / g1.gmv / t1 / ascii
+read / avs / s2.inp / t2
+dump / gmv / g2.gmv / t2 / ascii
+dump / gmv / b2.gmv / t2 / binary
+read / avs / s4.inp / t4
+dump / gmv / g4.gmv / t4 / ascii
+dump / gmv / b1.gmv / t1 / binary
+dump / gmv / b4.gmv / t4 / binary
+cmo / create / st_a
+stack / layers / avs / 0. 0. 4. 2. / s1.inp 1 s2.inp 2 s3.inp 3 s4.inp 3
+dump / avs / sk08_a.inp / st_a
+stack / fill / f_a / st_a
+dump / avs / sk08_af.inp / f_a
+cmo / create / st_b
+stack / layers / &
+  avs / 1 0 4 3 / s1.inp 1 s2.inp 2 s3.inp 3 hill.inp 3 / trunc
+dump / avs / sk08_b.inp / st_b
+stack / fill / f_b / st_b
+dump / avs / sk08_bf.inp / f_b
+cmo / create / st_c
+stack / layers / gmv / g1.gmv 1 g2.gmv 2 g4.gmv 3
+dump / avs / sk08_c.inp / st_c
+stack / fill / f_c / st_c
+dump / avs / sk08_cf.inp / f_c
+cmo / create / st_d
+stack / layers / gmv / b1.gmv 1 b2.gmv 2 b4.gmv 3
+dump / avs / sk08_d.inp / st_d
+stack / fill / f_d / st_d
+dump / avs / sk08_df.inp / f_d
+finish

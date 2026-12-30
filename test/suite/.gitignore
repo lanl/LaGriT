@@ -33,6 +33,8 @@ test_extract/work/
 test_transform/work/
 test_sets/work/
 test_addmesh/work/
+test_stack/work/
+test_lagrit_file/work/
 test_edge_lengths/work/
 test_circumradius/work/
 test_input_lines/work/

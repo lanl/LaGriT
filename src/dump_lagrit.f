@@ -66,6 +66,7 @@ C
       character*(*) iomode
       character*32 partname
       character*32 isubname
+      character*132 logmess
  
  
 C
@@ -73,6 +74,18 @@ C#######################################################################
 C
       ierror=0
       isubname="dump_lagrit"
+
+c     a name must be that of a mesh object
+      if (cmoin(1:5).ne.'-all-') then
+         call cmo_exist(cmoin,icscode)
+         if (icscode.ne.0) then
+            write(logmess,'(a,a)')
+     *        'ERROR: dump / lagrit: no mesh object ',cmoin
+            call writloga('default',1,logmess,1,icscode)
+            ierror=1
+            return
+         endif
+      endif
 
       call fexist(ifile,i)
       if(i.eq.1) call close_lg(ifile)

@@ -1,0 +1,16 @@
+######################################################################
+#  lf11_same_name.lgi
+#
+#  The geometry has the name of the mesh object. The file is read in
+#  the same run, over both.
+######################################################################
+cmo / create / a
+geometry / create / a
+cmo / geometry / a / a
+surface / s1 / reflect / box / 0 0 0 / 1 1 1
+region / r1 / le s1
+createpts / xyz / 3 3 3 / 0 0 0 / 1 1 1 / 1 1 1
+dump / lagrit / lf11_0a.lg / -all- / ascii
+read / lf11_0a.lg
+dump / lagrit / lf11_1a.lg / -all- / ascii
+finish

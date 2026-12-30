@@ -66,7 +66,9 @@ c
 c... write number of globals, names, types and indices
 c
       if(iomode.eq.'ascii') then
-         write(iunit,10) number_of_globals
+c        the text tells read / lagrit how wide the numbers are: files
+c        without it are of 2026 or older, with 13 digits
+         write(iunit,10) number_of_globals,'  ascii17: 17 digits'
       else
          write(iunit) number_of_globals
       endif
@@ -78,8 +80,8 @@ c
          write(iunit) (global_name(i),global_type(i),
      *     global_index(i),i=1,number_of_globals)
       endif
- 10   format(i10)
- 20   format(10i10)
+ 10   format(i10,a)
+ 20   format(5i21)
 c
 c... write out global values and defaults
 c... first count up number of each
@@ -124,7 +126,7 @@ c
      *          global_character(2,j),j=1,numchar)
          endif
       endif
- 30   format(5f22.14)
+ 30   format(5es25.16e3)
  40   format(4a32)
       ierror=0
  9999 return

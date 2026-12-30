@@ -1504,8 +1504,8 @@ c     TURN OFF OUTPUT
       if (idebug.le.3) call writset('stat','tty','off',ierrw)
  
       write(cbuf,50) xmin,ymin,zmin,xmax,ymax,zmax
- 50   format('pset/sub/geom/xyz/1 0 0/',3(1x,1pe13.6),
-     >        3(1x,1pe13.6),' ; finish')
+ 50   format('pset/sub/geom/xyz/1 0 0/',3(1x,1pe24.16),
+     >        3(1x,1pe24.16),' ; finish')
       call dotaskx3d(cbuf,ierr)
       if(ierr.ne.0)  goto 999
  

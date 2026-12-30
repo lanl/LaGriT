@@ -535,6 +535,18 @@ C     DUMP / x3d
      *          ' dump/lagrit will be executed instead')
               call writloga(cdefault,0,logmess,0,icscode)
            endif
+c          words: file, mesh object or -all-, binary or ascii
+           if (nwds.ge.5) then
+             if (nwds.gt.5 .or. (cmsgin(5)(1:5).ne.'ascii' .and.
+     *         cmsgin(5)(1:6).ne.'binary' .and.
+     *         cmsgin(5)(1:5).ne.'-def-')) then
+               write(logmess,'(a)') 'ERROR: dump / lagrit / file / '//
+     *           'mesh object or -all- / binary or ascii'
+               call writloga(cdefault,1,logmess,1,icscode)
+               ierror_return=1
+               go to 9999
+             endif
+           endif
            if(nwds.le.2.or.msgtype(3).ne.3) then
              ifile='lgdump'
              cmo='-all-'

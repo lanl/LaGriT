@@ -39,6 +39,7 @@ c
      *   icscode
       character *(*) iomode
       character*32 isubname,partname
+      integer last(8)
 
 C
       isubname='dumplggm'
@@ -53,10 +54,30 @@ c
      *  ipgeom_names,len,ierror)
       call mmfindbk ('geom_info',partname,
      *  ipgeom_info,len,ierror)
+c
+c  the counts in common are those of the current geometry: put them in
+c  geom_info. The first line of the file has the counts of the last
+c  geometry, which is not always the current one.
+c
+      do i=1,number_of_geometries
+         if(geom_names(i).eq.current_geom_name) then
+            geom_info(1,i)=nsurf
+            geom_info(2,i)=nregs
+            geom_info(3,i)=nmregs
+            geom_info(4,i)=maxdef
+            geom_info(5,i)=maxmdef
+            geom_info(6,i)=lastregdef
+            geom_info(7,i)=lastmregdef
+            geom_info(8,i)=lastsparam
+         endif
+      enddo
+      do j=1,8
+         last(j)=0
+         if(number_of_geometries.gt.0)
+     *      last(j)=geom_info(j,number_of_geometries)
+      enddo
       if(iomode(1:5).eq.'ascii') then
-         write(iunit,10) number_of_geometries,nsurf,nregs,
-     *   nmregs,maxdef,maxmdef,lastregdef,lastmregdef,
-     *   lastsparam
+         write(iunit,10) number_of_geometries,(last(j),j=1,8)
          write(iunit,12)(geom_names(i),i=1,number_of_geometries)
          do i=1,number_of_geometries
            write(iunit,10)(geom_info(j,i),j=1,8)
@@ -65,9 +86,8 @@ c
  12      format(4a32)
 
       else
-         write(iunit) number_of_geometries,nsurf,nregs,
-     *   nmregs,maxdef,maxmdef,lastregdef,lastmregdef,
-     *   lastsparam,(geom_names(i),i=1,number_of_geometries),
+         write(iunit) number_of_geometries,(last(j),j=1,8),
+     *   (geom_names(i),i=1,number_of_geometries),
      *   ((geom_info(j,i),j=1,8),
      *     i=1,number_of_geometries)
       endif
@@ -76,21 +96,12 @@ c  loop through the geometries
 c
       do i=1,number_of_geometries
       partname=geom_names(i)
-      if(i.ne.number_of_geometries) then
-         ns=geom_info(1,i)
-         nr=geom_info(2,i)
-         nm=geom_info(3,i)
-         lr=geom_info(6,i)
-         lm=geom_info(7,i)
-         ls=geom_info(8,i)
-      else
-         ns=nsurf
-         nr=nregs 
-         nm=nmregs
-         lr=lastregdef
-         lm=lastmregdef
-         ls=lastsparam
-      endif
+      ns=geom_info(1,i)
+      nr=geom_info(2,i)
+      nm=geom_info(3,i)
+      lr=geom_info(6,i)
+      lm=geom_info(7,i)
+      ls=geom_info(8,i)
 c
 c surface info for this geom - name, type, boundary type,
 c definition, offset to definition
@@ -109,7 +120,7 @@ c
             write(iunit,12) (ibtype(j),j=1,ns) 
             write(iunit,12) (sheetnm(j),j=1,ns) 
             write(iunit,20) (surfparam(j),j=1,ls) 
- 20         format(6e20.13)
+ 20         format(6es25.16e3)
             write(iunit,10) (offsparam(j),j=1,ns)
          endif
       else

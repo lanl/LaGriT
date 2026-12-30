@@ -1,0 +1,34 @@
+######################################################################
+#  sk03_buffer.lgi
+#
+#  buffer adds layers below and above each surface but the first and the
+#  last, in the middle where a unit is thinner than the distance. a: 1. b: 3,
+#  an integer. c: with refinement. d: two surfaces have no buffer. e: wider
+#  than the units.
+######################################################################
+cmo / create / st_a
+stack / layers / avs / s1.inp 1 s2.inp 2 s3.inp 3 s4.inp 3 / buffer 1.
+dump / avs / sk03_a.inp / st_a
+stack / fill / f_a / st_a
+dump / avs / sk03_af.inp / f_a
+cmo / create / st_b
+stack / layers / avs / q1.inp 1 q2.inp 2 q3.inp 3 q4.inp 3 / buf 3
+dump / avs / sk03_b.inp / st_b
+stack / fill / f_b / st_b
+dump / avs / sk03_bf.inp / f_b
+cmo / create / st_c
+stack / layers / avs / s1.inp 1 s2.inp 2 3 s3.inp 3 2 s4.inp 3 1 / buffer 0.5
+dump / avs / sk03_c.inp / st_c
+stack / fill / f_c / st_c
+dump / avs / sk03_cf.inp / f_c
+cmo / create / st_d
+stack / layers / avs / s1.inp 1 s2.inp 2 / buffer 1.
+dump / avs / sk03_d.inp / st_d
+stack / fill / f_d / st_d
+dump / avs / sk03_df.inp / f_d
+cmo / create / st_e
+stack / layers / avs / s1.inp 1 s2.inp 2 1 s4.inp 3 1 / buffer 12.
+dump / avs / sk03_e.inp / st_e
+stack / fill / f_e / st_e
+dump / avs / sk03_ef.inp / f_e
+finish

@@ -303,6 +303,59 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
   New suite test_attributes: 10 decks.
 
+- **stack / layers**, **stack / fill**. For input that worked before, the
+  elevations and cells are the same.
+
+  **The material number of the command always sets itetclr.** A surface file
+  with an itetclr other than 1 or 2 gave its layer that value plus the largest
+  number of the command. Without numbers the cells keep the itetclr of the
+  files, as before; the list on the screen shows it now.
+
+  **Surfaces that do not fit stop with an ERROR that says why**: another number
+  of vertices or cells, other x and y, other cells, triangles and quads mixed.
+  Different x and y were not reported. No stack is made then, and the
+  current mesh object does not change.
+
+  *Fixed:* `buffer` with two surfaces, or with two or more surfaces above the
+  one of `trunc`, wrote over memory; a file name that begins with trunc, ref,
+  buf or noint was taken for an option, and the surface was lost; `buffer`
+  without a distance used an unset number; `flip` broke quads; surfaces whose
+  cells begin at another vertex or go the other way around gave twisted prisms;
+  the mesh objects def1, def2, cmonxt and cmoprev of the user were in the way
+  or lost; refinement layers and the box had only 7 digits; `stack / fill` of
+  a mesh that is no stack stopped LaGriT.
+
+  *Words that did not work* give an ERROR: `refine`, `layerclr`, `nointerface`,
+  and `tet`, `stratclr`, `surfclr` of `stack / fill`. `move` 1, 2, 3 is in the
+  manual now; other values, which could move the top, give an ERROR.
+
+- **dump / lagrit**, **read / lagrit**. A file with one mesh object was read as
+  empty by `read / lagrit / file`; a file with several, read with a name, gave
+  only the first; `read / file.lg` was refused. All mesh objects are read now,
+  and LaGriT finds out if the file is ascii or binary. A binary file with
+  surfaces but no region could not be read; files written before can be read
+  now, too. `dump / lagrit` of a mesh object that does not exist never ended. A
+  file that is no lagrit file, or not complete, gives an ERROR; it stopped
+  LaGriT.
+
+  **Ascii files have 17 digits, 13 before**: a restart from an ascii file now
+  gives the same results, to the last bit, as going on without one. Files
+  written before can be read. LaGriT V3.4.0 and older can not read the new
+  ascii files; they can read the new binary files.
+
+  *Fixed:* with more than one geometry the file could not be read, if the
+  current geometry was not the last one; a file with more surfaces, regions or
+  geometries than the run had wrote over memory; a mesh object with fewer
+  attributes than others, like that of a sheet surface, came back with
+  attributes of the wrong length; after a restart the geometry of the mesh
+  object was not always the current one; ascii files had `****` for a time of ten
+  million or more, for negative integers of ten digits as attributes, and for
+  integers of 16 digits, and could not be read; a small time was lost.
+
+  The manual pages [STACK](../docs/commands/STACK.md), with a figure, and
+  [read / lagrit](../docs/read_lagrit.md) are rewritten. New suites test_stack
+  and test_lagrit_file.
+
 - **addmesh**. Input files that use `add`, `match` or `append` can give
   other results than before.
 
@@ -746,6 +799,7 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
 | Date | PR | Description |
 | --- | --- | --- |
+| 2026-12-30 | | stack: material numbers always set itetclr, surfaces that do not fit are refused, memory errors fixed; read / lagrit reads all mesh objects of any lagrit file, ascii lagrit files have 17 digits; new suites test_stack, test_lagrit_file |
 | 2026-12-29 | | Documentation: the pictures of the demo page work again; new demos for add, append, delete, intersect, match and merge of addmesh, with input files that need no other files |
 | 2026-12-29 | | docs: EXTRACT/SURFMESH, a new drawing: the normal points from itetclr1 to itetclr0 (the old one had it the other way) |
 | 2026-12-02 | | test_connect_timing (BIG=1): 3D connect / exact, with and without desliver, on random points and on a jittered lattice; the cost of exact and desliver, the slivers flipped and left |

@@ -1,0 +1,16 @@
+######################################################################
+#  lf08_sheet_1.lgi
+#
+#  The restart file lf08_0a.lg is read in a new run, and both kinds of files
+#  are written again: they must have the same contents. Then the run goes on
+#  as the first one did: the result must be the same.
+######################################################################
+read / lagrit / lf08_0a.lg
+dump / lagrit / lf08_1a.lg / -all- / ascii
+dump / lagrit / lf08_1b.lg / -all- / binary
+cmo / select / a
+region / r3 / le sh
+pset / z3 / region / r3 / 1 0 0
+pset / z2 / region / r2 / 1 0 0
+dump / lagrit / lf08_1m.lg / -all- / ascii
+finish

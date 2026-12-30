@@ -1,0 +1,20 @@
+######################################################################
+#  lf09_amr_0.lgi
+#
+#  Hexes refined with the option amr, with their tree. After the dumps the
+#  run goes on, and the result is written to lf09_0m.lg.
+######################################################################
+cmo / create / a /  /  / hex
+createpts / brick / xyz / 3 3 3 / 0 0 0 / 1 1 1 / 1 1 1
+eltset / e1 / itetclr / eq / 1
+refine / eltset / eltset,get,e1 / amr
+pset / pp / geom / xyz / 1 0 0 / 0 0 0 / .5 .5 .5
+eltset / e2 / inclusive / pset get pp
+refine / eltset / eltset,get,e2 / amr
+dump / lagrit / lf09_0a.lg / -all- / ascii
+dump / lagrit / lf09_0b.lg / -all- / binary
+cmo / select / a
+refine / eltset / eltset,get,e2 / amr
+grid2grid / tree_to_fe / fe / a
+dump / lagrit / lf09_0m.lg / -all- / ascii
+finish

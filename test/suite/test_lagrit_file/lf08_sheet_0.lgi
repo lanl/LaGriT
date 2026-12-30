@@ -1,0 +1,22 @@
+######################################################################
+#  lf08_sheet_0.lgi
+#
+#  A sheet surface. Its mesh object has fewer attributes than others. After the dumps the
+#  run goes on, and the result is written to lf08_0m.lg.
+######################################################################
+read / avs / s2.inp / tri
+cmo / create / a
+surface / sh / intrface / sheet / tri
+region / r1 / le sh
+region / r2 / gt sh
+createpts / xyz / 6 6 6 / 0 0 0 / 4 4 30 / 1 1 1
+pset / q1 / region / r1 / 1 0 0
+pset / q2 / region / r2 / 1 0 0
+dump / lagrit / lf08_0a.lg / -all- / ascii
+dump / lagrit / lf08_0b.lg / -all- / binary
+cmo / select / a
+region / r3 / le sh
+pset / z3 / region / r3 / 1 0 0
+pset / z2 / region / r2 / 1 0 0
+dump / lagrit / lf08_0m.lg / -all- / ascii
+finish

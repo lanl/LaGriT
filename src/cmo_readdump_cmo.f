@@ -79,7 +79,10 @@ C
       integer icharlnf
 c
       character*32  cname, cinterp,cpersis,cioflag
-      character*32 isubname,cout
+      character*32 isubname,cout,fmtx,fmtv,fmti
+      integer maxdef,nattdef,iwid
+      parameter (maxdef=1000)
+      logical seen(maxdef)
       character*32  cmo_name, crank, ctype,clen
  
 C
@@ -87,18 +90,36 @@ c#######################################################################
 c
       isubname  = 'cmo_readdump_cmo'
 c
+c  files of 2026 and older have 13 digits
+c
+      fmtx = '(5e20.13)'
+      fmtv = '(i10,e20.13,a32,2i10)'
+      if(iomode.eq.'ascii17') then
+         fmtx = '(5es25.16e3)'
+         fmtv = '(i21,es25.16e3,a32,2i12)'
+      endif
+c
 c  if mesh object does not exist -create it
 c
       call cmo_exist(cmo_name,ierror)
       if(ierror.ne.0) call cmo_create(cmo_name,ierror)
       call cmo_select(cmo_name,ierror)
 c
+c   attributes that the new mesh object has already
+c
+      call cmo_get_info('number_of_attributes',cmo_name,nattdef,
+     *   lout,itype,ier)
+      nattdef=min(nattdef,maxdef)
+      do ii=1,nattdef
+         seen(ii)=.false.
+      enddo
+c
 c   loop through attributes one at a time
 c
       if(iomode(1:5).eq.'ascii') then
-         read(iunit,'(i5)') iend
+         read(iunit,'(i5)',err=9998,end=9998) iend
       else
-         read(iunit) iend
+         read(iunit,err=9998,end=9998) iend
       endif
       do ii=1,iend
 C
@@ -107,13 +128,13 @@ c  interpolation, persistence, ioflag and default
 c  set values of these fields in the mesh object
 c
       if(iomode(1:5).eq.'ascii') then
-        read(iunit,10,end=9999) cname,ctype,crank,clen,cinterp,
-     *   cpersis,cioflag,attlen,irank
+        read(iunit,10,err=9998,end=9998) cname,ctype,crank,clen,cinterp,
+     *   cpersis,cioflag,attlen,irank,iwid
       else
-        read(iunit,end=9999) cname,ctype,crank,clen,cinterp,
+        read(iunit,err=9998,end=9998) cname,ctype,crank,clen,cinterp,
      *   cpersis,cioflag,attlen,irank
       endif
-  10    format(a32/3a32/3a32/2i10)
+  10    format(a32/3a32/3a32/3i10)
       len=icharlnf(cname)
 c
 C  Check if this a new Attribute.
@@ -127,6 +148,12 @@ C...     Existing Attribute.
 C
       call cmo_set_attparam(cname,cmo_name,index,ctype,crank,
      *    clen,cinterp,cpersis,cioflag,ierror_return)
+      do j=1,nattdef
+         if(.not.seen(j)) then
+            call cmo_get_attribute_name(cmo_name,j,cout,ier)
+            if(cout.eq.cname) seen(j)=.true.
+         endif
+      enddo
  
       else
 C
@@ -167,9 +194,12 @@ c
             call cmo_mm_error('cmo_readdump_cmo')
          else
             if(iomode(1:5).eq.'ascii') then
-               read(iunit,20) (ifield(j),j=1,mmlength)
+               fmti = '(5i15)'
+               if(iwid.eq.21) fmti = '(5i21)'
+               read(iunit,fmti,err=9998,end=9998)
+     *            (ifield(j),j=1,mmlength)
             else
-               read(iunit) (ifield(j),j=1,mmlength)
+               read(iunit,err=9998,end=9998) (ifield(j),j=1,mmlength)
             endif
          endif
 C
@@ -190,9 +220,10 @@ C
             call cmo_mm_error('cmo_addatt_cmo')
          else
             if(iomode(1:5).eq.'ascii') then
-               read(iunit,25) (xfield(j),j=1,mmlength)
+               read(iunit,fmtx,err=9998,end=9998)
+     *            (xfield(j),j=1,mmlength)
             else
-               read(iunit) (xfield(j),j=1,mmlength)
+               read(iunit,err=9998,end=9998) (xfield(j),j=1,mmlength)
             endif
          endif
       elseif(ctype(1:lentype).eq.'VCHAR') then
@@ -212,29 +243,60 @@ C
             call cmo_mm_error('cmo_readdump_cmo')
          else
             if(iomode(1:5).eq.'ascii') then
-               read(iunit,22) (cfield(j),j=1,mmlength)
+               read(iunit,22,err=9998,end=9998) (cfield(j),j=1,mmlength)
   22           format(4a32)
             else
-               read(iunit) (cfield(j),j=1,mmlength)
+               read(iunit,err=9998,end=9998) (cfield(j),j=1,mmlength)
             endif
          endif
       endif
       if(iomode(1:5).eq.'ascii') then
-            read(iunit,30) iout,rout,cout,lout,itype
+            read(iunit,fmtv,err=9998,end=9998)
+     *         iout,rout,cout,lout,itype
       else
-            read(iunit ) iout,rout,cout,lout,itype
+            read(iunit,err=9998,end=9998) iout,rout,cout,lout,itype
       endif
       call cmo_set_attinfo(cname,cmo_name,iout,rout,
      *                        cout,itype,ier2)
       enddo
 C
- 20   format(5i15)
- 25   format(5e20.13)
- 30   format(i10,e20.13,a32,2i10)
+c
+c   an attribute that is not in the file (the mesh object did not have
+c   it) still has the length of an empty mesh: set length and values
+c
+      do ii=1,nattdef
+        if(.not.seen(ii)) then
+          call cmo_get_attribute_name(cmo_name,ii,cname,ier)
+          call cmo_get_attparam(cname,cmo_name,index,ctype,crank,
+     *       clen,cinterp,cpersis,cioflag,ier)
+          call cmo_get_length(cname,cmo_name,length,irank,ier)
+          mmlength=max(1,irank*length)
+          len=icharlnf(cname)
+          if(ctype.eq.'VINT'.or.ctype.eq.'VDOUBLE') then
+            call cmo_get_attinfo(cname,cmo_name,iout,rout,
+     *         cout,ipout,lout,itype,icscode)
+            call mmnewlen(cname(1:len),cmo_name,ipxfield,mmlength,ier)
+            if(ier.eq.0) then
+              do j=1,mmlength
+                if(ctype.eq.'VDOUBLE'.and.cname.ne.'isetwd'
+     *             .and.cname.ne.'xtetwd') then
+                  xfield(j)=rout
+                else
+                  ifield(j)=0
+                endif
+              enddo
+            endif
+          endif
+        endif
+      enddo
  
 c
  
 c
+      ierror=0
+      go to 9999
+c     the file ends too early or has other data
+ 9998 ierror=1
  9999 continue
       call mmrelprt(isubname,icscode)
 c

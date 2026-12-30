@@ -1,0 +1,15 @@
+######################################################################
+#  lf02_attributes_2.lgi
+#
+#  The restart file lf02_0b.lg is read in a new run, and both kinds of files
+#  are written again: they must have the same contents. Then the run goes on
+#  as the first one did: the result must be the same.
+######################################################################
+read / lagrit / lf02_0b.lg
+dump / lagrit / lf02_2a.lg / -all- / ascii
+dump / lagrit / lf02_2b.lg / -all- / binary
+cmo / select / a
+refine / constant / imt1 / linear / element / 1 0 0 / -1.,0.,0. / exclusive
+cmo / addatt / a / more / VDOUBLE / scalar / nq
+dump / lagrit / lf02_2m.lg / -all- / ascii
+finish

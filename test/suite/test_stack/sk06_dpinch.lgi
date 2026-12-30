@@ -1,0 +1,45 @@
+######################################################################
+#  sk06_dpinch.lgi
+#
+#  dpinch 3 and dmin 6: an interval of a column up to 3 high becomes 0, one
+#  between 3 and 6 becomes 6. The bottom and the top stay. a: the length goes
+#  down (default). b, c, d: move 1 both ways, 2 up, 3 down. e: only dmin. f:
+#  with buffers of 3, dpinch 1 and dmin 3.
+######################################################################
+cmo / create / st_a
+stack / layers / &
+  avs / s1.inp 1 s2.inp 2 s3.inp 3 s4.inp 3 / dpinch 3. / dmin 6.
+dump / avs / sk06_a.inp / st_a
+stack / fill / f_a / st_a
+dump / avs / sk06_af.inp / f_a
+cmo / create / st_b
+stack / layers / &
+  avs / s1.inp 1 s2.inp 2 s3.inp 3 s4.inp 3 / dpinch 3. / dmin 6. / move 1
+dump / avs / sk06_b.inp / st_b
+stack / fill / f_b / st_b
+dump / avs / sk06_bf.inp / f_b
+cmo / create / st_c
+stack / layers / &
+  avs / s1.inp 1 s2.inp 2 s3.inp 3 s4.inp 3 / dpinch 3. / dmin 6. / move 2
+dump / avs / sk06_c.inp / st_c
+stack / fill / f_c / st_c
+dump / avs / sk06_cf.inp / f_c
+cmo / create / st_d
+stack / layers / &
+  avs / s1.inp 1 s2.inp 2 s3.inp 3 s4.inp 3 / dpinch 3. / dmin 6. / move 3
+dump / avs / sk06_d.inp / st_d
+stack / fill / f_d / st_d
+dump / avs / sk06_df.inp / f_d
+cmo / create / st_e
+stack / layers / avs / s1.inp 1 s2.inp 2 s3.inp 3 s4.inp 3 / dmin 6.
+dump / avs / sk06_e.inp / st_e
+stack / fill / f_e / st_e
+dump / avs / sk06_ef.inp / f_e
+cmo / create / st_f
+stack / layers / &
+  avs / s1.inp 1 s2.inp 2 s3.inp 3 s4.inp 3 / buffer 3. / dpinch 1. / &
+  dmin 3.
+dump / avs / sk06_f.inp / st_f
+stack / fill / f_f / st_f
+dump / avs / sk06_ff.inp / f_f
+finish

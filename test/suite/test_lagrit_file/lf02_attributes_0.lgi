@@ -1,0 +1,50 @@
+######################################################################
+#  lf02_attributes_0.lgi
+#
+#  Attributes of every type, scalars and vectors, with the largest and
+#  smallest numbers, integers of 64 bits, names of 32 characters, an
+#  own length, and global values. After the dumps the
+#  run goes on, and the result is written to lf02_0m.lg.
+######################################################################
+cmo / create / a /  /  / hex
+createpts / brick / xyz / 3 3 3 / 0 0 0 / 1 1 1 / 1 1 1
+cmo / addatt / a / vd / VDOUBLE / scalar / nnodes
+cmo / addatt / a / ve / VDOUBLE / vector / nnodes / linear / permanent / gxaf / 1.23456789012345678e-7
+cmo / addatt / a / vi / VINT / scalar / nelements
+cmo / addatt / a / vi3 / VINT / vector / nelements
+cmo / addatt / a / ch / VCHAR / scalar / nnodes /  /  /  / abc
+cmo / addatt / a / sc / REAL / scalar / scalar /  /  /  / 3.141592653589793
+cmo / addatt / a / bigi / INT / scalar / scalar
+cmo / addatt / a / negi / INT / scalar / scalar
+cmo / addatt / a / word / CHARACTER / scalar / scalar /  /  /  / hello
+cmo / addatt / a / nq / INT / scalar / scalar /  /  /  / 5
+cmo / setatt / a / nq / 7
+cmo / addatt / a / q / VDOUBLE / scalar / nq
+cmo / addatt / a / none / VDOUBLE / scalar / nnodes / linear / permanent / L
+cmo / addatt / a / a_name_of_exactly_32_characters_ / VDOUBLE / scalar / nnodes
+cmo / setatt / a / bigi / 2147483647
+cmo / setatt / a / negi / -2147483647
+cmo / setatt / a / vi / 1 0 0 / -2147483647
+cmo / setatt / a / vd / 1 0 0 / 1.e-300
+cmo / setatt / a / vd / 2 0 0 / -1.2345678901234567e+300
+cmo / setatt / a / vd / 3 0 0 / 1.e-310
+cmo / setatt / a / vd / 4 0 0 / -0.
+cmo / setatt / a / vd / 5 0 0 / .1
+cmo / setatt / a / vd / 6 0 0 / 123456789.12345678
+cmo / setatt / a / a_name_of_exactly_32_characters_ / 1 0 0 / .3333333333333333
+assign /  /  / time / 1500000000000.25
+assign /  /  / ihcycle / 2147483647
+cmo / addatt / a / w1 / VINT / scalar / nnodes
+cmo / addatt / a / w2 / VINT / scalar / nnodes
+cmo / addatt / a / i1 / INT / scalar / scalar
+cmo / setatt / a / i1 / -2000000000
+cmo / setatt / a / w1 / 1 0 0 / 2000000000
+math / multiply / a / w1 / 1 0 0 / a / w1 / 2000000000
+math / multiply / a / w2 / 1 0 0 / a / w1 / -2
+dump / lagrit / lf02_0a.lg / -all- / ascii
+dump / lagrit / lf02_0b.lg / -all- / binary
+cmo / select / a
+refine / constant / imt1 / linear / element / 1 0 0 / -1.,0.,0. / exclusive
+cmo / addatt / a / more / VDOUBLE / scalar / nq
+dump / lagrit / lf02_0m.lg / -all- / ascii
+finish

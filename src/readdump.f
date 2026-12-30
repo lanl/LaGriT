@@ -283,6 +283,24 @@ C
       ierror_return=0
 C
 C
+C***read / file.lg / [name] / [ascii or binary]: a lagrit file needs no
+C***other word
+      if (nwds.ge.2 .and. nwds.le.4 .and. msgtype(2).eq.3) then
+         call token_full_lg(2,cmsgin(2),filename,namelen)
+         namelen = icharln(filename)
+         extindex = index(filename(1:namelen), '.', .TRUE.)
+         if (extindex.gt.0) then
+            fileext = filename(extindex+1:namelen)
+            if (fileext.eq.'lg' .or. fileext.eq.'lagrit') then
+               newcommand = 'read / lagrit / '//filename(1:namelen)//
+     *                      '; finish'
+               call dotask(newcommand, ierror)
+               ierror_return = ierror
+               goto 9000
+            endif
+         endif
+      endif
+
       if (nwds .eq. 3) then
 C***The file name in full (up to 132 characters)
          call token_full_lg(2,cmsgin(2),filename,namelen)
@@ -367,29 +385,12 @@ C        a folder, or too many words (a path split at its /): ERROR
       endif
 C
       if(ioption(1:len1).eq.'lagrit' .or. ioption(1:len1).eq.'lgt')then
-         if(nwds.le.3) then
-             cmo='-all-'
-             iomode='ascii'
-         elseif(nwds.le.4) then
-             iomode='ascii'
-             cmo=cmsgin(4)
-             if (cmsgin(4)(1:5).eq.'-def-')  cmo='-all-'
-             if (cmsgin(4)(1:5).eq.'ascii')  cmo='-all-'
-             if (cmsgin(4)(1:6).eq.'binary') then
-                cmo='-all-'
-                iomode='binary'
-             endif
-         elseif(nwds.le.5) then
-             if (cmsgin(4)(1:5).eq.'-def-')  cmo='-all-'
-             cmo=cmsgin(4)
-             if(cmsgin(5)(1:6).eq.'binary') then
-                iomode='binary'
-             else
-                iomode='ascii'
-             endif
-         endif
-C
+c        all mesh objects of the file are read, and the file tells if
+c        it is ascii or binary: the other words are not needed
+         cmo='-all-'
+         iomode='ascii'
          call read_lagrit(ifile(1:lenfile),cmo,iomode,ierror_return)
+         if (ierror_return.ne.0) go to 9000
       elseif(ioption(1:len1).eq.'lagritold' )then
          if(nwds.le.3) then
              cmo='-all-'

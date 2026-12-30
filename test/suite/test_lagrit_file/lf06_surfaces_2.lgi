@@ -1,0 +1,18 @@
+######################################################################
+#  lf06_surfaces_2.lgi
+#
+#  The restart file lf06_0b.lg is read in a new run, and both kinds of files
+#  are written again: they must have the same contents. Then the run goes on
+#  as the first one did: the result must be the same.
+######################################################################
+read / lagrit / lf06_0b.lg
+dump / lagrit / lf06_2a.lg / -all- / ascii
+dump / lagrit / lf06_2b.lg / -all- / binary
+cmo / select / a
+pset / n1 / region / r1 / 1 0 0
+pset / n2 / region / r2 / 1 0 0
+pset / n3 / region / r3 / 1 0 0
+pset / n4 / region / r4 / 1 0 0
+setpts
+dump / lagrit / lf06_2m.lg / -all- / ascii
+finish

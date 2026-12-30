@@ -1,0 +1,15 @@
+######################################################################
+#  lf09_amr_1.lgi
+#
+#  The restart file lf09_0a.lg is read in a new run, and both kinds of files
+#  are written again: they must have the same contents. Then the run goes on
+#  as the first one did: the result must be the same.
+######################################################################
+read / lagrit / lf09_0a.lg
+dump / lagrit / lf09_1a.lg / -all- / ascii
+dump / lagrit / lf09_1b.lg / -all- / binary
+cmo / select / a
+refine / eltset / eltset,get,e2 / amr
+grid2grid / tree_to_fe / fe / a
+dump / lagrit / lf09_1m.lg / -all- / ascii
+finish

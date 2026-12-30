@@ -19,10 +19,10 @@ C       nlayers = number of layers in the stack cmo
 C       nnperlayer = number of nodes in each layer
 C       neperlayer = number of elements in each layer
 C
-C       The options allow a tet mesh to be created from the 
-C       hex or prism mesh.
-C       By default hextotet is called with 3 for prism elements.
-C       By default hextotet is called with 6 for hex elements.
+C       itetclr is copied from the cells of the surface below, imt is
+C       the itetclr of the cells above a vertex; at the top surface
+C       that of the cells below it.
+C       hextotet makes tets from the result.
 c
 c       given the following prism:
 c       data ifelmpri / 7 / 1,3,2 4,5,6
@@ -46,18 +46,15 @@ C      given the folowing hex:
 C      data ifelmhex / 8 / 1,4,3,2 5,6,7,8
 C
 C      SYNTAX:
-C      STACK/ FILL / cmoout/ cmostack / [tet] [color_method] 
+C      STACK/ FILL / cmoout/ cmostack
 C
-C        cmoout        - the output prism, hex or tet cmo
+C        cmoout        - the output prism or hex cmo; it can have the
+C                        name of the input
 C        cmoin         - the input stacked layer cmo
-C        tet           - calls hextotet 6 for volume hex 
-C                        calls hextotet 3 for volume prism
-C        color_method  - method of filling itetclr and imt
-C                        stratclr, surfclr, or usrclr (default) 
 C
 C      EXAMPLES:
 C        cmo create cmo_stack
-C        stack/quadlayers/avs/ q3.inp 1, q5.inp, qtop.inp    
+C        stack/layers/avs/ q3.inp 1, q5.inp 2, qtop.inp 2
 C        stack/fill/ cmo_hex / cmo_stack
 C        dump gmv stack.gmv cmo_stack
 C        dump gmv hex.gmv cmo_hex
@@ -85,6 +82,8 @@ C
 CPVCS
 CPVCS       Rev 1.21   02 Oct 2007 12:40:28   spchu
 CPVCS    original version
+C      12/2026 - input checked; words tet, stratclr and surfclr, which
+C                did not work, removed
 C
 C#####################################################################
 C
@@ -141,78 +140,62 @@ C
 
 
 C     LOCAL VARIABLES
-      integer STRATCLR, USRCLR, SURFCLR
       integer i,ii,ics,ier,ierr,ierrw, ierr_return
-      integer ntet, ielmtype, iopttet, ioptclr, itoff, jtoff, 
-     *   nnodes,nelm,nlay,ilen,ityp,nodperlay,nlayers, 
+      integer ielmtype, itoff, jtoff,
+     *   nnodes,nlay,ilen,ityp,
      *   nremainder,nnod_per_lay,nelm_per_lay,nelmout,
      *   imesh_type,topo_dim,geom_dim,nod_per_elm,
      *   fac_per_elm,edg_per_elm,nen,lnen
-      integer nelmin,icnt,icnt1,jcnt,jcnt_plus,isurf,inod
+      integer nelmin,icnt,icnt1,jcnt,jcnt_plus,inod
 
       integer icharlnf
 
-      character*32 isubname, cmoout,cmoin,cmoh,mesh_type,coutype
+      character*32 isubname, cmoout,cmoin,cmores,mesh_type,coutype
       character*132 logmess
       character*1024  cbuf
 
-      data STRATCLR / 2 /
-      data SURFCLR / 1 /
-      data USRCLR / 0 /
 C
 C BEGIN
       isubname = 'stack_fill'
       ierr_return = -1
       ierr = 0
-      ntet = 3
-      nodperlay = 0
-      nlayers = 0
-      iopttet = 0
-      ioptclr = 0
-      cmoh = '-defh-'
       cmoin = '-notset-'
       cmoout = '-notset-'
 C
 C     READ ALL PARSER VALUES, i is next value, nwds is last
-C     stack / fill / cmoout / cmoin [tet] [color_method]
+C     stack / fill / cmoout / cmoin
 
-c     Read required parameters
-      i = 3
-      if (msgtyp(i).eq.3 ) then
-        cmoout = cmsgin(i)
-      else
-        write(logmess,'(a)')'ERROR: expected output cmo name'
-        call writloga('default',0,logmess,1,ierrw)
+      ii = 0
+      if (nwds.ge.4) then
+        if (msgtyp(3).eq.3 .and. msgtyp(4).eq.3) ii = 1
+      endif
+      if (ii.eq.0) then
+        write(logmess,'(a)') 'ERROR: stack / fill needs two names: '//
+     *    'cmo_3D and cmo_stack'
+        call writloga('default',1,logmess,1,ierrw)
         goto 9999
       endif
-      i= i+1
+      cmoout = cmsgin(3)
+      cmoin = cmsgin(4)
 
-      if (msgtyp(i).eq.3 ) then
-        cmoin = cmsgin(i)
-      else
-        write(logmess,'(a)')'ERROR: expected input cmo name'
-        call writloga('default',0,logmess,1,ierrw)
-        goto 9999
-      endif
-      i= i+1
-
-C     Read optional parameters
-      do ii = i, nwds
-        if(msgtyp(ii).eq.3 .and. cmsgin(ii)(1:3).eq.'tet') 
-     *      iopttet = 1 
-        if(msgtyp(ii).eq.3 .and. cmsgin(ii)(1:5).eq.'strat') 
-     *      ioptclr = STRATCLR 
-        if(msgtyp(ii).eq.3 .and. cmsgin(ii)(1:3).eq.'usr') 
-     *      ioptclr = USRCLR 
-        if(msgtyp(ii).eq.3 .and. cmsgin(ii)(1:4).eq.'surf') 
-     *      ioptclr = SURFCLR 
+C     No other words, but usrclr: that is what is always done
+      do ii = 5, nwds
+        if (msgtyp(ii).ne.3 .or. (cmsgin(ii)(1:3).ne.'usr'
+     *      .and. cmsgin(ii)(1:5).ne.'-def-')) then
+          write(logmess,'(a)') 'ERROR: stack / fill: no words but '//
+     *      'the two names, cmo_3D and cmo_stack'
+          call writloga('default',1,logmess,0,ierrw)
+          write(logmess,'(a)')
+     *      'hextotet makes tets from the prisms or hexes.'
+          call writloga('default',0,logmess,1,ierrw)
+          goto 9999
+        endif
       enddo
-
 C     Check the mesh object names
       call cmo_exist(cmoin,ics)
       if(ics.ne.0) then
          write(logmess,'(a,a)')
-     *   'STACK: Not a valid mesh object: ',cmoin
+     *   'ERROR: stack / fill: no mesh object ',cmoin
          call writloga('default',1,logmess,1,ierrw)
          goto 9999
       endif
@@ -224,36 +207,28 @@ c     Get number of layers and number of nodes per layer from cmo
       if(ier.ne.0) call x3d_error(isubname,'get_info nelements')
 
 c     Get attributes added during creation of stack cmo
+      nlay = 0
+      nnod_per_lay = 0
       call cmo_get_info('nlayers',    cmoin, nlay,
-     *                   ilen,ityp,ier)
-      if(ier.ne.0) call x3d_error(isubname,'get_info nlayers')
+     *                   ilen,ityp,ics)
       call cmo_get_info('nnperlayer', cmoin, nnod_per_lay,
      *                   ilen,ityp,ier)
-      if(ier.ne.0) call x3d_error(isubname,'get_info nnperlayer')
-      if (nlay.le.0 .or. nnod_per_lay.le.0) then
-         write(logmess,'(a,i5)')
-     >  'ERROR: Undefined number of layers or nodes: ',nlay,nnod_per_lay
-         call writloga('default',0,logmess,1,ics)
+      if (ics.ne.0 .or. ier.ne.0 .or. nlay.lt.2 .or. nelmin.le.0) then
+         write(logmess,'(a,a)') 'ERROR: stack / fill: not a stack of '//
+     *   'layers made by stack / layers: ',cmoin(1:icharlnf(cmoin))
+         call writloga('default',1,logmess,1,ierrw)
          goto 9999
       endif
-
-      nremainder = mod(nnodes,nlay)
-      if (nremainder.ne.0) then
-          write(logmess,'(a,i5)')
-     >    'ERROR: INCORRECT number of layers: ',nlay
-          call writloga('default',0,logmess,1,ics)
-          return
-      endif
-      if ((nnodes/nlay).ne.nnod_per_lay) then
-          write(logmess,'(a,i5)')
-     >    'ERROR: INCORRECT number of layers or nodes: ',nlay,nnodes
-          call writloga('default',0,logmess,1,ics)
-          return
+      if (nlay*nnod_per_lay.ne.nnodes .or. mod(nelmin,nlay).ne.0) then
+         write(logmess,'(a,i10,a,i10,a)') 'ERROR: stack / fill: ',
+     *   nnodes,' vertices can not be ',nlay,' layers. The stack was '//
+     *   'changed after stack / layers.'
+         call writloga('default',1,logmess,1,ierrw)
+         goto 9999
       endif
 
       nelm_per_lay = nelmin/nlay
       nelmout = nelmin - nelm_per_lay
-
 c     Get the mesh type of the incoming cmo
 c     Should be quad, tri, or hybrid
       mesh_type = 'notset'
@@ -303,7 +278,10 @@ c     There are --> nelem_per_lay = nelem/nlay   <-- elements per surface
 c     There are --> npri = nelem - nelem_per_lay <-- total prisms
 c------------------------------------------------------------------------
 
-c     Create the outgoing cmo  
+c     Create the outgoing cmo. If it has the name of the stack, work
+c     in an internal mesh object that takes its place at the end.
+      cmores = cmoout
+      if (cmoout.eq.cmoin) cmoout = '-stk_fill-'
       call cmo_exist(cmoout, ier)
       if (ier.eq.0) call cmo_release(cmoout, ics)
       cbuf = 'cmo/copy/' // cmoout(1:icharlnf(cmoout)) // '/ '
@@ -380,103 +358,25 @@ c        SET element color according to color_method
         jcnt = lnen*icnt1
         jcnt_plus = jcnt+(lnen*nelm_per_lay)
 
-C       FILL itet array for prisms
-        if (ielmtype .eq. ifelmpri) then
-          iteta(nen*(icnt1)+1)=itet(jcnt+1)
-          iteta(nen*(icnt1)+2)=itet(jcnt+2)
-          iteta(nen*(icnt1)+3)=itet(jcnt+3)
-          iteta(nen*(icnt1)+4)=itet(jcnt_plus+1)
-          iteta(nen*(icnt1)+5)=itet(jcnt_plus+2)
-          iteta(nen*(icnt1)+6)=itet(jcnt_plus+3)
-
-C       FILL itet array for hex
-        elseif (ielmtype .eq. ifelmhex) then
-          iteta(nen*(icnt1)+1)=itet(jcnt+1)
-          iteta(nen*(icnt1)+2)=itet(jcnt+2)
-          iteta(nen*(icnt1)+3)=itet(jcnt+3)
-          iteta(nen*(icnt1)+4)=itet(jcnt+4)
-          iteta(nen*(icnt1)+5)=itet(jcnt_plus+1)
-          iteta(nen*(icnt1)+6)=itet(jcnt_plus+2)
-          iteta(nen*(icnt1)+7)=itet(jcnt_plus+3)
-          iteta(nen*(icnt1)+8)=itet(jcnt_plus+4)
-        endif
+C       FILL itet array: the cell below, then the cell above
+        do i = 1, lnen
+          iteta(nen*icnt1+i) = itet(jcnt+i)
+          iteta(nen*icnt1+lnen+i) = itet(jcnt_plus+i)
+        enddo
         itettypa(icnt) = ielmtype
         itetoffa(icnt) = itoff
         itoff          = itoff + nod_per_elm
         jtetoffa(icnt) = jtoff
         jtoff          = jtoff + fac_per_elm
 
-c       SET  materials using the chosen color_method 
-
-c       USRCLR has defined the material values for each surface
-c       The itetclr values for input surfaces were ignored
-c       This is the default assignment for material colors
-        if (ioptclr .eq. USRCLR) then
-
-          itetclra(icnt) = itetclr(icnt)
-
-          if (ielmtype .eq. ifelmpri) then
-            imt1a( iteta(nen*(icnt1)+1)) = itetclr(icnt)
-            imt1a( iteta(nen*(icnt1)+2)) = itetclr(icnt)
-            imt1a( iteta(nen*(icnt1)+3)) = itetclr(icnt)
-            imt1a( iteta(nen*(icnt1)+4)) = itetclr(icnt)
-            imt1a( iteta(nen*(icnt1)+5)) = itetclr(icnt)
-            imt1a( iteta(nen*(icnt1)+6)) = itetclr(icnt)
-          elseif (ielmtype .eq. ifelmhex) then
-            imt1a( iteta(nen*(icnt1)+1)) = itetclr(icnt)
-            imt1a( iteta(nen*(icnt1)+2)) = itetclr(icnt)
-            imt1a( iteta(nen*(icnt1)+3)) = itetclr(icnt)
-            imt1a( iteta(nen*(icnt1)+4)) = itetclr(icnt)
-            imt1a( iteta(nen*(icnt1)+5)) = itetclr(icnt)
-            imt1a( iteta(nen*(icnt1)+6)) = itetclr(icnt)
-            imt1a( iteta(nen*(icnt1)+7)) = itetclr(icnt)
-            imt1a( iteta(nen*(icnt1)+8)) = itetclr(icnt)
-          endif
-
-c       SURFCLR materials dependent on input surface colors
-c       these will be values 1 or 2 for the background grid
-c       and integers larger than 2 for vertical features
-ctodo   untested since original versions of code
-        elseif (ioptclr .ne. SURFCLR) then
-
-           if (itetclr(icnt).eq.1 .or. itetclr(icnt).eq.2 ) then
-             itetclra(icnt) = int( icnt1 / nelm_per_lay ) + 1
-           else
-             itetclra(icnt) = itetclr(icnt) + nlay
-           endif
-
-c       STRATCLR  materials dependent on the layer order
-c       imt materials assigned in loop outside this one
-c       This will override element materials from the stack cmo
-ctodo   untested since old versions of code
-        elseif (ioptclr .eq. STRATCLR) then
-
-          itetclra(icnt) = int( icnt1 / nelm_per_lay ) + 1
-        endif
-
+C       materials: the color of the surface cell below; the cells
+C       above a vertex come last and give it its imt
+        itetclra(icnt) = itetclr(icnt)
+        do i = 1, nen
+          imt1a(iteta(nen*icnt1+i)) = itetclr(icnt)
+        enddo
       enddo
 C     end loop through each new element
-
-C     STRATCLR fill node imt material arrays in seperate loop 
-C     unit color defined by bottom layer
-C     top layer same as previous layer
-      if (ioptclr .eq. STRATCLR) then
-        call x3d_error('stratclr ','untested for this version.')
-        do isurf = 0, nlay-1
-          do i = 1, nnod_per_lay
-            ii = i+isurf*nnod_per_lay
-            imt1a(ii) = isurf+1
-          enddo
-          if (isurf .eq. nlay-1) then
-          do i = 1, nnod_per_lay
-            ii = i+isurf*nnod_per_lay
-            imt1a(ii) = isurf
-          enddo
-          endif
-        enddo
-      endif
-c     end stratclr color method
-
 C     FILL node coordinate arrays and attributes
       do inod = 1, nnodes
         xica(inod) = xic(inod)
@@ -497,25 +397,13 @@ c     Deallocate temporary memory for local variables
       call mmrelprt(isubname, ics)
 
 c-------------------------------------------------------------------
-C     Convert the new mesh to a tetrahedral mesh
-C     For a hex grid, use hextotet 6 (default) or 24
-C     For a prism grid, use hextotet 3 (default) or 18
-C     hextotet 6 or 24 for prisms makes degenerate hex's and has zero vols
-c     This option is not reccommended due to problems removing of 0 vol tets
-ctodo May be able to use massage to remove 0 volume tets
-
-      if ( iopttet.gt.0 ) then
-        write(cbuf,91) ntet, cmoout(1:icharlnf(cmoout))
- 91     format('hextotet/',i10,'/',a32,'/-defp-/ ; finish')
-        call dotaskx3d(cbuf,ierr)
-        if(ierr.ne.0)call x3d_error(isubname, 'hextotet')
-
-        call cmo_exist('-defp-',ierr)
-        if (ierr.eq.0) call cmo_release('-defp-',ierr)
-        call cmo_exist('-defh-',ierr)
-        if (ierr.eq.0) call cmo_release('-defh-',ierr)
+      if (cmoout.ne.cmores) then
+        call cmo_release(cmores,ics)
+        cbuf = 'cmo/move/'//cmores(1:icharlnf(cmores))//'/'//
+     *    cmoout(1:icharlnf(cmoout))//'/ ; finish'
+        call dotaskx3d(cbuf,ier)
+        cmoout = cmores
       endif
-
 C     Done with new cmo, make it current
       call cmo_select(cmoout,ierr)
 

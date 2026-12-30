@@ -1,0 +1,28 @@
+######################################################################
+#  sk14_lagrit_errors.lgi
+#
+#  Refused, with an ERROR: a mesh object that does not exist, a list of mesh
+#  objects, a file that does not exist, that is no lagrit file, that is cut
+#  off (by the script). After that LaGriT works on.
+######################################################################
+read / avs / s2.inp / a
+cmo / addatt / a / v / VDOUBLE / scalar / nnodes
+math / sin / a / v / 1 0 0 / a / zic
+cmo / addatt / a / w / VINT / scalar / nelements
+cmo / setatt / a / w / 1 0 0 / 7
+pset / p1 / seq / 1 5 1
+eltset / e1 / itetclr / eq / 1
+cmo / create / b / / / hex
+createpts / brick / xyz / 3 3 3 / 0. 0. 0. / 1. 1. 1. / 1 1 1
+cmo / setatt / b / itetclr / 1 0 0 / 4
+dump / lagrit / e1.lg / nothere
+dump / lagrit / e2.lg / a / b
+read / lagrit / e1.lg
+read / lagrit / e2.lg
+read / e3.lg
+read / lagrit / s1.inp
+read / lagrit / cut.lg
+cmo / list
+dump / avs / sk14_1a.inp / a
+dump / avs / sk14_1b.inp / b
+finish

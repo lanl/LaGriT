@@ -1,0 +1,39 @@
+test_stack -- stack / layers, stack / fill, dump and read lagrit
+================================================================
+
+QUICK START
+
+  sh run_stack_tests.sh [path-to-lagrit]     14 decks, 6 s
+  open summary.html
+
+THE DECKS
+
+  sk01_layers         triangles, quads, material and refinement numbers
+  sk02_colors         itetclr: numbers of the command, colors of the files
+  sk03_buffer         buffer layers
+  sk04_trunc          a surface truncates those below it
+  sk05_pinch          pinch
+  sk06_dpinch         dpinch, dmin, move
+  sk07_flip           cells that point down or begin at other vertices
+  sk08_box            minx, miny, maxx, maxy; GMV files
+  sk09_names          names of files and mesh objects
+  sk10_errors         refused input; nothing is made or changed
+  sk11_lagrit         dump / lagrit in all forms, then read
+  sk12_read           all ways to read; files of LaGriT V3.4.0
+  sk13_noregion       a binary lagrit file with a surface, no region
+  sk14_lagrit_errors  refused names and files
+
+FILES
+
+  s1 to s4, hill, top .inp   surfaces of 5 x 5 vertices; q...: quads
+  other .inp                 with other names, colors, directions, or wrong
+  old_ascii.lg               written by LaGriT V3.4.0
+  old_noregion.lg            the same, binary, a surface without a region
+                             (Linux and macOS, not for other byte orders)
+  cut.lg                     the first 20000 bytes of a lagrit file
+
+check_stack.py reads the stack commands from the decks and works out every
+elevation, layer type, material and cell from the surface files.
+
+With the LaGriT of Dec 29, 2026 (master 6d323273) 11 of the 14 fail: all
+but sk05, sk06 and sk08. sk14 does not end there (stop it with ctrl-C).

@@ -63,6 +63,7 @@ C
      * attyp,ityp,icscode
 c
       real*8  rout
+      integer iwid
       pointer(ipout,out)
       real*8 out(*)
       integer icharlnf
@@ -145,13 +146,21 @@ c
 c  write this header info to file
 c
         if(iomode(1:5).eq.'ascii') then
+c          width of the integers: 15, or 21 for very large ones
+           iwid=15
+           if(attyp.eq.1) then
+              call mmgetpr(cname(1:len),cmo,ipxfield,ics)
+              do j=1,attlen*irank
+                 if(ics.eq.0.and.abs(ifield(j)/10).ge.10_8**13) iwid=21
+              enddo
+           endif
            write(iunit,10) cname,ctype,crank,clen,cinterp,cpersis,
-     *      cioflag,attlen,irank
+     *      cioflag,attlen,irank,iwid
         else
            write(iunit) cname,ctype,crank,clen,cinterp,cpersis,
      *      cioflag,attlen,irank
         endif
-  10    format(a32/3a32/3a32/2i10)
+  10    format(a32/3a32/3a32/3i10)
 c
 c  access data and write it out
 c
@@ -164,12 +173,15 @@ c
              goto 9999
           endif
           if(attyp.eq.1) then
-            if(iomode(1:5).eq.'ascii') then
+            if(iomode(1:5).eq.'ascii'.and.iwid.eq.21) then
+               write(iunit,21) (ifield(j),j=1,ilen)
+            elseif(iomode(1:5).eq.'ascii') then
                write(iunit,20) (ifield(j),j=1,ilen)
             else
                write(iunit) (ifield(j),j=1,ilen)
             endif
  20         format(5i15)
+ 21         format(5i21)
           elseif(attyp.eq.4) then
             if(iomode(1:5).eq.'ascii') then
                write(iunit,22) (cfield(j),j=1,ilen)
@@ -193,7 +205,7 @@ c
                   write(iunit) (xfield(j),j=1,ilen)
                endif
             endif
- 25         format(5e20.13)
+ 25         format(5es25.16e3)
           endif
         endif
         call cmo_get_attinfo(cname,cmo,iout,rout,cout,
@@ -203,7 +215,7 @@ c
         else
              write(iunit) iout,rout,cout,lout,itype
         endif
- 30     format(i10,e20.13,a32,2i10)
+ 30     format(i21,es25.16e3,a32,2i12)
  
  32     continue
       enddo

@@ -19,28 +19,27 @@ This command produces an output file from a Mesh Object. Some of the standard gr
 <b>dump</b> / file<b>.inp .gmv .lagrit .lg .exo .ts .vtu</b> / [cmo_name]/
 </pre>
 
-The **`dump`** command is followed by a keyword `file_type` to indicate the type of file to write. 'cmo_name' is the mesh object to write. 
+The **`dump`** command is followed by a keyword `file_type` to indicate the type of file to write. `cmo_name` is the mesh object to write; without it the current mesh object is written (**`dump / lagrit`**: all). 
 <br>
 The second line shows the short form where `file_type` is recognized by the file name extension as listed below.
 
 
 ### EXTENSIONS for SHORT SYNTAX
 
-|   |   |  | | |
-| :------ | :---------- | :---------- | :---------- | :---------- | 
-|&nbsp;&nbsp; **AVS** [**.inp** or **.avs**](#avs) |&nbsp;&nbsp; **GMV** [**.gmv**](#gmv)  |&nbsp;&nbsp; **Exodusii** [**.exo**](#exodus) |&nbsp;&nbsp; **GoCAD** [**.ts**](#gocad) |&nbsp;&nbsp; **LaGriT** [**.lagrit** or **.lg**](#lagrit) | 
-|&nbsp;&nbsp; **VTU** [**.vtu**](#vtu) |   |   |   |   |
+| AVS | Exodus II | GMV | GoCAD | LaGriT | VTU |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| [**.inp**, **.avs**](#avs) | [**.exo**](#exodus) | [**.gmv**](#gmv) | [**.ts**](#gocad) | [**.lg**, **.lagrit**](#lagrit) | [**.vtu**](#vtu) |
 
 
 ### ADDITIONAL FILE TYPES
 
-|   |   |    |   |
-| :------ | :---------- | :------ | :---------- | 
-|&nbsp;&nbsp; [**chad**](#chad) &nbsp;&nbsp; |&nbsp;&nbsp; [**coord**](#coord) &nbsp;&nbsp; |&nbsp;&nbsp; [**datex**](#datex) &nbsp;&nbsp; |&nbsp;&nbsp; [**elem_adj_node**](#elem_adj) &nbsp;&nbsp; |
-|&nbsp;&nbsp; [**elem_adj_elem**](#elem_adj) &nbsp;&nbsp; |&nbsp;&nbsp; [**fehm**](#fehm) &nbsp;&nbsp; |&nbsp;&nbsp; [**geofest**](#geofest) &nbsp;&nbsp; |&nbsp;&nbsp; [**geom**](#geom) &nbsp;&nbsp; |
-|&nbsp;&nbsp; [**pflotran**](#pflotran) &nbsp;&nbsp; |&nbsp;&nbsp; [**recolor**](#recolor) &nbsp;&nbsp; |&nbsp;&nbsp; [**stl**](#stl) &nbsp;&nbsp; |&nbsp;&nbsp; [**stor**](#stor) &nbsp;&nbsp; |
-|&nbsp;&nbsp; [**tecplot**](#tecplot) &nbsp;&nbsp; |&nbsp;&nbsp; [**zone**](#zone) &nbsp;&nbsp; |&nbsp;&nbsp; [**zone_imt**](#zone) &nbsp;&nbsp; |&nbsp;&nbsp; [**zone_outside**](#zone) &nbsp;&nbsp;   |
-|&nbsp;&nbsp; [**control_volume**](#control_volume) &nbsp;&nbsp; |   |   |   |
+|   |   |   |   |
+| :--- | :--- | :--- | :--- |
+| [**chad**](#chad) | [**control_volume**](#control_volume) | [**coord**](#coord) | [**datex**](#datex) |
+| [**elem_adj_elem**](#elem_adj) | [**elem_adj_node**](#elem_adj) | [**fehm**](#fehm) | [**geofest**](#geofest) |
+| [**geom**](#geom) | [**pflotran**](#pflotran) | [**recolor**](#recolor) | [**stl**](#stl) |
+| [**stor**](#stor) | [**tecplot**](#tecplot) | [**zone**](#zone) | [**zone_imt**](#zone) |
+| [**zone_outside**](#zone) |  |  |  |
 
 
 <hr>
@@ -304,10 +303,14 @@ Write a gocad TSURF file of triangle elements.
 ### **`LaGriT`** <a name="lagrit"></a>
 
 <pre>
-<b>dump / lagrit /</b> file_name / [cmo_name]/ [binary OR ascii] 
+<b>dump / lagrit /</b> file_name / [cmo_name or <u><b>-all-</b></u>] / [<u><b>binary</b></u> or <b>ascii</b>] 
 </pre>
 
-Write a LaGriT restart file that contains geometry and mesh object information. The geometry belongs to the `cmo_name` with which it was created.  The  `cmo_name` can be **-all-** in which case all mesh objects are written to the file or it can specify a list of mesh objects to be written. A subsequent read/lagrit command will restart the code at the state at which the **`dump`** command was issued. The default file type is binary. 
+Writes a LaGriT restart file: one mesh object, or all with **-all-**, the default, with their attributes, psets and eltsets, the geometry (surfaces, regions, mregions) and the global values. [**`read / lagrit`**](../read_lagrit.md) brings them back.
+
+Both kinds of files hold every number exactly: an ascii file has 17 digits. A run that starts from the file goes on as the first run would. Ascii files are about twice as large and can be read on every computer.
+
+LaGriT V3.4.0 and older versions, which wrote 13 digits, can read new binary files but not new ascii files.
 
 <br>
 
@@ -548,60 +551,60 @@ These zone_outside files are part of a set of files written when the zone or feh
 
 ## EXAMPLES: ##
 
-    dump / gmv /file_name.gmv/cmo_name/
-    dump / gmv /file_name.gmv/cmo_name/ascii
+    dump / gmv /file_name.gmv/mo_name/
+    dump / gmv /file_name.gmv/mo_name/ascii
 
-    dump / file_name.gmv / cmo_name
+    dump / file_name.gmv / mo_name
 
-    dump / tecplot /file_name.plt/cmo_name
+    dump / tecplot /file_name.plt/mo_name
 
     dump / lagrit /file_name.lg/-all-/binary
 
-    dump/file_name.inp/cmo_name
-    dump / avs /file_name.inp/cmo_name
-    dump / avs /file_name.inp/cmo_name/1 0 0 0 (output only node coordinates)
-    dump / avs /file_name.inp/cmo_name/1 1 0 0 (output node coordinates and element connectivity)
-    dump / avs /file_name.inp/cmo_name/0 0 0 1 (output element attributes)
-    dump / avs /file_name.inp/cmo_name/0 0 2 2 (output node and element attributes without node numbers as first column of output)
-    dump / avs2 /file_name.inp/cmo_name/1 1 1 0 (output node coordinates, element connectivity and node attributes, 13 digits)
-    dump / avs3 /file_name.inp/cmo_name (the same as dump / avs: 17 digits)
+    dump/file_name.inp/mo_name
+    dump / avs /file_name.inp/mo_name
+    dump / avs /file_name.inp/mo_name/1 0 0 0 (output only node coordinates)
+    dump / avs /file_name.inp/mo_name/1 1 0 0 (output node coordinates and element connectivity)
+    dump / avs /file_name.inp/mo_name/0 0 0 1 (output element attributes)
+    dump / avs /file_name.inp/mo_name/0 0 2 2 (output node and element attributes without node numbers as first column of output)
+    dump / avs2 /file_name.inp/mo_name/1 1 1 0 (output node coordinates, element connectivity and node attributes, 13 digits)
+    dump / avs3 /file_name.inp/mo_name (the same as dump / avs: 17 digits)
 
-    dump / vtu /file_name.vtu/cmo_name (binary file for ParaView: mesh, attributes, LaGriT's vertex and cell numbers)
-    dump / file_name.vtu / cmo_name (the same)
-    dump / vtu /file_name.vtu/cmo_name/vtu_format,ascii/vertex_att,off (as text, no vertex attributes)
+    dump / vtu /file_name.vtu/mo_name (binary file for ParaView: mesh, attributes, LaGriT's vertex and cell numbers)
+    dump / file_name.vtu / mo_name (the same)
+    dump / vtu /file_name.vtu/mo_name/vtu_format,ascii/vertex_att,off (as text, no vertex attributes)
 
-    dump / fehm /file_root/cmo_name/ (write ascii compressed STOR file and full set of fehm input files)
-    dump / stor /file_root/cmo_name/ (write ascii compressed STOR file)
-    dump / stor /file_root/cmo_name/ binary (write unformatted compressed STOR file - platform dependent)
-    dump / stor /file_name/cmo_name/ascii/area_scalar
+    dump / fehm /file_root/mo_name/ (write ascii compressed STOR file and full set of fehm input files)
+    dump / stor /file_root/mo_name/ (write ascii compressed STOR file)
+    dump / stor /file_root/mo_name/ binary (write unformatted compressed STOR file - platform dependent)
+    dump / stor /file_name/mo_name/ascii/area_scalar
 
-    dump / zone_outside /file_root/cmo_name/keepatt (write outside node zones and voronoi areas, keep outside attributes)
-    dump / zone_outside /file_root/cmo_name/keepatt_voronoi (write outside node zones and keep Voronoi area attributes)
-    dump / zone_outside_minmax /file_root/cmo_name (write outside nodes at minmax extent of each column)
+    dump / zone_outside /file_root/mo_name/keepatt (write outside node zones and voronoi areas, keep outside attributes)
+    dump / zone_outside /file_root/mo_name/keepatt_voronoi (write outside node zones and keep Voronoi area attributes)
+    dump / zone_outside_minmax /file_root/mo_name (write outside nodes at minmax extent of each column)
 
-    dump / zone /file_root/cmo_name/ delatt keepatt_voronoi (write all FEHM zone and area files, delete the outside attributes and keep the voronoi area attributes)
+    dump / zone /file_root/mo_name/ delatt keepatt_voronoi (write all FEHM zone and area files, delete the outside attributes and keep the voronoi area attributes)
 
-    dump/ exo / file_name / cmo_name
+    dump/ exo / file_name / mo_name
     
 Write generic exodus output without any sets.
 
-    dump/ exo / file_name / cmo_name / psets
+    dump/ exo / file_name / mo_name / psets
 
 Write exodus output with point sets only.
 
-    dump/ exo / file_name / cmo_name / / eltsets
+    dump/ exo / file_name / mo_name / / eltsets
 
 Write exodus output with element sets only.
 
-    dump/ exo / file_name / cmo_name / / / facesets
+    dump/ exo / file_name / mo_name / / / facesets
 
 Write exodus output with face sets only. The facesets are internally calculated and defined. Note that the algorithm is computationally expensive and can take a long time to finish.
 
-    dump/ exo / file_name / cmo_name / / / facesets file1,file2,...,filen
+    dump/ exo / file_name / mo_name / / / facesets file1,file2,...,filen
 
 Write exodus output with face sets only. The face sets are imported from file1, file2, ..., filen.
     
-    dump/ exo / file_name / cmo_name / psets / eltsets / facesets file1,file2,...,filen
+    dump/ exo / file_name / mo_name / psets / eltsets / facesets file1,file2,...,filen
 
 Write exodus output with all psets, element sets, and face sets. The face sets are imported from file1, file2, ..., filen.
 

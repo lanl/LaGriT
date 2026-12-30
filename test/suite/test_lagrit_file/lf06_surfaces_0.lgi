@@ -1,0 +1,35 @@
+######################################################################
+#  lf06_surfaces_0.lgi
+#
+#  One surface of each type but sheet, and regions made of them. pset /
+#  region must find the same vertices after the restart. After the dumps the
+#  run goes on, and the result is written to lf06_0m.lg.
+######################################################################
+cmo / create / a
+surface / box / reflect / box / -1.1 -1 -1 / 1 1 1
+surface / pl / intrface / plane / 0 0 .1 / 1 0 .1 / 1 1 .1
+surface / sp / intrface / sphere / 0 0 0 / .33333
+surface / cy / intrface / cylinder / 0 0 -1 / 0 0 1 / .2
+surface / co / intrface / cone / 0 0 0 / 0 0 1 / .5
+surface / el / intrface / ellipse / 0 0 0 / 1 0 0 / 0 1 0 / .5 .3 .2
+surface / pp / free / parallel / -1 -1 -1 / 1 -1 -1 / -1 1 -1 / -1 -1 1
+region / r1 / le box and lt pl
+region / r2 / le box and ge pl and gt sp
+region / r3 / lt sp or lt cy
+region / r4 / ( le el or lt co ) and le box
+mregion / m1 / le box and lt pl
+createpts / xyz / 9 9 9 / -1 -1 -1 / 1 1 1 / 1 1 1
+pset / q1 / region / r1 / 1 0 0
+pset / q2 / region / r2 / 1 0 0
+pset / q3 / region / r3 / 1 0 0
+pset / q4 / region / r4 / 1 0 0
+dump / lagrit / lf06_0a.lg / -all- / ascii
+dump / lagrit / lf06_0b.lg / -all- / binary
+cmo / select / a
+pset / n1 / region / r1 / 1 0 0
+pset / n2 / region / r2 / 1 0 0
+pset / n3 / region / r3 / 1 0 0
+pset / n4 / region / r4 / 1 0 0
+setpts
+dump / lagrit / lf06_0m.lg / -all- / ascii
+finish
