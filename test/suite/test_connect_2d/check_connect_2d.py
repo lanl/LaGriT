@@ -43,6 +43,8 @@ DECKS["cd11_rings"] = {"nv": 571, "nt": 1036, "ref": None, "pts": True}
 DECKS["cd12_old_order"] = {"nv": 400, "nt": None, "ref": "cd08_graded",
                            "pts": True}
 DECKS["cd13_dyadic"] = {"nv": 961, "nt": None, "ref": None, "pts": True}
+DECKS["cd14_materials"] = {"nv": 400, "nt": None, "ref": "cd08_graded",
+                           "pts": True}
 HULL_GAP_MAX = 1e-6
 
 

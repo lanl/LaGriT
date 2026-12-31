@@ -18,8 +18,8 @@ C #####################################################################
       character*(*) cmo
       integer ierror
 C
-      pointer (ipitp1,itp1)
-      integer itp1(*)
+      pointer (ipitp1,itp1),(ipimt1,imt1)
+      integer itp1(*),imt1(*)
       pointer (ipxic,xic),(ipyic,yic),(ipzic,zic)
       real*8 xic(*),yic(*),zic(*)
       pointer (ipitet,itet1),(ipjtet,jtet1)
@@ -43,6 +43,7 @@ C
       if (npoints.lt.3 .or. ntets.lt.1) return
       call cmo_get_info('mbndry',cmo,mbndry,leni,itype,ier)
       call cmo_get_info('itp1',cmo,ipitp1,leni,itype,ier)
+      call cmo_get_info('imt1',cmo,ipimt1,leni,itype,ier)
       call mmgetblk('isint',isubname,ipisint,npoints,1,icscode)
       do i=1,npoints
          isint(i)=0
@@ -68,7 +69,7 @@ C     (Nov 4 2026: macOS failures with the 3D fill).
       ntri=ntets
       iflip=1
       call lg_connect2d_hull(npoints,ntri,maxtri,itet1,itetclr,jtet1,
-     *   mbndry,isint,xic,yic,zic,iflip,nadded,nflips,ierror)
+     *   imt1,mbndry,isint,xic,yic,zic,iflip,nadded,nflips,ierror)
       do it=ntets+1,ntri
          itettyp(it)=ifelmtri
          itetoff(it)=3*(it-1)
