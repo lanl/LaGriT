@@ -1,0 +1,9 @@
+# test_plc_labels cases: name | what it does
+pl01_fault        | The fault and the block of test_plc_check, three materials, without its labels and with half of the triangles turned over: three regions, each side of every triangle in the right one.
+pl02_blocks       | Random blocks, six models. Three of 6 x 6 x 6 blocks of 4 materials and empty ones, with about 90 regions that touch along faces, edges or at a corner only. Three of 8 x 8 x 8 blocks, mostly one material, with islands and hollows in it, many of them pieces of surface of their own. The regions are the ones that a flood fill of the blocks finds, and a hollow is a region.
+pl03_pieces       | Separate pieces of surface: spheres inside each other three deep with two more beside the innermost one; two rings that go through each other like links of a chain, in a box; two cubes that touch at one vertex.
+pl04_utm          | pl01 at UTM coordinates: the same labels, volumes and centers.
+pl05_order        | The numbers go up with the height of the centers; at the same height with x, then y: a row of 2 x 2 x 2 blocks.
+pl06_attributes   | Labels that are there are replaced; other attributes stay as they were; the current mesh object stays current; after an ERROR the labels that were there have not changed.
+pl07_errors       | Commands that must fail, each with its own message and its places: an open edge, a triangle of zero area, a triangle twice, a seam (vertices at the same place), quads, hexes, no such mesh object, a word too many, an itetclr0 of the wrong kind. LaGriT goes on, and the correct command after them works.
+pl08_mesh         | The whole way from a bare surface: plc_labels, plc_check, createpts / conforming_voronoi, connect, cv_check, all GOOD, and each volume right. Before it plc_check of the bare surface: no open edges where three triangles meet, and it says what sets the labels. Then a region gets another number.

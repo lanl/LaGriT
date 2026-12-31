@@ -15,7 +15,8 @@
 ! mo_plc     the surfaces (a PLC, piecewise linear complex): triangles
 !            with the cell attributes itetclr0 (the material on the side
 !            the normal points to) and itetclr1 (the other side), 0
-!            outside, as extract / surfmesh makes them. They must close
+!            outside, as extract / surfmesh or compute / plc_labels
+!            makes them. They must close
 !            around every material.
 !            2D: line cells in a plane of constant z, also with itetclr0
 !            (the material on the right, from the line's first vertex to
@@ -1498,7 +1499,8 @@ contains
       ier = 1
       if (.not. s%labels) then
          call fail(trim(mo_plc)//' has no itetclr0 and itetclr1')
-         call to_writloga('  (extract / surfmesh makes surfaces with them)')
+         call to_writloga('  Try: compute / plc_labels / '//trim(mo_plc)// &
+                          ' sets them in a closed surface')
          return
       end if
       if (min(minval(s%c0), minval(s%c1)) < 0) then

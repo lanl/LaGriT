@@ -1,6 +1,6 @@
 ---
 title: COMPUTE 
-tags: compute, signed_distance_field, distance_field, medial_axis, cv_check, plc_check
+tags: compute, signed_distance_field, distance_field, medial_axis, cv_check, plc_check, plc_labels
 ---
 
 <a name="top" style="scroll-margin-top: 90px;"></a>
@@ -24,6 +24,7 @@ Jump to a command:
 | [`medial_axis`](#medial_axis) | the medial axis of a surface, and the thickness | [example](#medial_axis_example) |
 | [`cv_check`](#cv_check) | how well control volumes follow the surface they were made for | [example](#cv_check_example) |
 | [`plc_check`](#plc_check) | whether a surface is fit to mesh from; its patches, lines and corners | [example](#plc_check_example) |
+| [`plc_labels`](#plc_labels) | which material is on each side of every triangle of a surface that has no labels | [example](#plc_labels_example) |
 
 ## SYNTAX
 
@@ -41,6 +42,8 @@ Jump to a command:
 
 <b><a href="#plc_check">compute/plc_check</a></b>/mo_plc/[<b>lines</b>, mo_lines]/[<b>corners</b>, mo_corners]/
                   [<b>patch</b>, patch_name]/[<b>sharp_angle</b>, angle]/[<b>t_min</b>, distance]/[<b>thin</b>, mo_thin]
+
+<b><a href="#plc_labels">compute/plc_labels</a></b>/mo_plc
 </pre>
 
 
@@ -379,7 +382,8 @@ that connects the seeds and checks them takes about 3 s.
 - `mo_plc`: triangles that share their vertices (convert quads with
   `grid2grid / quadtotri2`), with the cell attributes `itetclr0` (the
   material on the side the normal points to) and `itetclr1` (the other
-  side), 0 for outside, as `extract / surfmesh` makes them. Without them
+  side), 0 for outside, as `extract / surfmesh` or
+  [`compute / plc_labels`](#plc_labels) makes them. Without them
   the materials are not checked. `mo_plc` is changed only by `patch`.
 - `lines`, mo_lines: the feature lines as a new mesh object of line cells
   (replaced if it exists).
@@ -403,7 +407,7 @@ that connects the seeds and checks them takes about 3 s.
    vertices on no triangle.
 2. *Closed*: around every material, an even number of its triangles meets
    at every edge. An edge where this fails is an open edge. Without
-   materials, an edge on an odd number of triangles is.
+   materials, an edge on one triangle only is.
 3. *Materials*: going around an edge from one triangle to the next, both
    must have the same material between them. This finds triangles whose
    two materials are swapped, which leave everything closed. A material
@@ -491,6 +495,68 @@ current. The table of the thickness takes most of the time: about 7 s for
 
 [Example](#plc_check_example) &nbsp;|&nbsp; [Return to the top](#top)
 
+<a name="plc_labels" style="scroll-margin-top: 90px;"></a>
+
+<hr style="border: 0; border-top: 4px solid #32383e; margin: 40px 0 24px 0;">
+
+## compute / plc_labels
+
+**`plc_labels`** is the keyword for giving a surface its materials. A surface
+  that was not made with `extract / surfmesh`, for example one from a CAD or
+  geology program, often has triangles only. `plc_labels` finds the regions of
+  space that the triangles enclose, numbers them, and writes the numbers on
+  both sides of every triangle. Then
+  [`createpts / conforming_voronoi`](createpts/createpts_conforming_voronoi.md),
+  [`plc_check`](#plc_check) and [`cv_check`](#cv_check) can use the surface.
+  It needs no tets and no points inside the regions.
+
+- `mo_plc`: triangles that share their vertices (convert quads with
+  `grid2grid / quadtotri2`). Any number of triangles can meet at an edge, they
+  can be turned either way, and pieces of the surface can lie inside each other
+  without touching, like a lens in a layer.
+
+| cell attribute of `mo_plc` | what it holds |
+|---|---|
+| `itetclr0` | the region on the side the normal points to (right-hand rule over the three vertices) |
+| `itetclr1` | the region on the other side |
+
+The two attributes are made if they are not there, and replaced if they are.
+Nothing else in `mo_plc` is changed, and the current mesh object stays current.
+
+**The numbers.** 0 is outside. The regions are 1, 2, 3, ..., from the one with
+the lowest center up; at the same height by x, then y. The report shows the
+volume and the center of each region, so that you can see which one is which.
+The numbers mean nothing else. [The example](#plc_labels_example) shows how to
+change them.
+
+**A hollow is a region too.** A closed piece of surface inside another one can be
+a lens of another material or a cave: the triangles are the same. It gets a
+number like the others. Change it to 0 if it is empty.
+
+**How it works.** Every triangle has two sides. Around each edge the triangles
+are sorted by their angle, and two sides that face each other there, with no
+triangle between them, are in the same region. Going on from edge to edge gives
+the regions of each connected piece of the surface. A piece is inside a region
+of another one if that region is all around it. No distance or tolerance
+decides anything.
+
+![Left: an edge seen from its end, with three triangles; the sides that face each other are joined, and there are three regions. Right: a section through a box with two layers, a lens and a hollow in the lower one, with their numbers](figures/plc_labels_sides.svg)
+
+**What stops it.** These are ERRORs. The message shows the first three places,
+and `itetclr0` and `itetclr1` are not changed:
+
+| ERROR | what to do |
+|---|---|
+| `not closed, open edges: n` | An edge with one triangle on it: a hole, or a surface that ends inside a region. The region goes through there. Close it, or remove the surface that ends |
+| `vertices at the same place as another: n` | The triangles beside them do not share their edges. `filter / 1 0 0` and `rmpoint / compress` join the vertices |
+| `triangles of zero area: n`, `edges with two triangles on top of each other: n` | [`plc_check`](#plc_check) shows more. Two bodies that touch often have the wall between them twice |
+
+Surfaces that cross each other without common vertices are not found here;
+`createpts / conforming_voronoi` stops there. A surface of 1,300,000 triangles
+takes about 1 s, and one with 2,000 separate pieces and 2,500,000 triangles 2 s.
+
+[Example](#plc_labels_example) &nbsp;|&nbsp; [Return to the top](#top)
+
 <hr style="border: 0; border-top: 4px solid #32383e; margin: 40px 0 24px 0;">
 
 ## Other commands that compute mesh attributes
@@ -521,6 +587,7 @@ LaGriT test suite on GitHub:
 | `medial_axis` | [test/suite/test_medial_axis](https://github.com/lanl/LaGriT/tree/master/test/suite/test_medial_axis) | [ma05_sawtooth.lgi](https://github.com/lanl/LaGriT/blob/master/test/suite/test_medial_axis/ma05_sawtooth.lgi): the 2D teeth; [ma07_wedge.lgi](https://github.com/lanl/LaGriT/blob/master/test/suite/test_medial_axis/ma07_wedge.lgi): the 3D pinch-out; [ma10_biglayer.lgi](https://github.com/lanl/LaGriT/blob/master/test/suite/test_medial_axis/ma10_biglayer.lgi): a layer |
 | `cv_check` | [test/suite/test_cv_check](https://github.com/lanl/LaGriT/tree/master/test/suite/test_cv_check) | case cc05_fault in [make_cv_check.py](https://github.com/lanl/LaGriT/blob/master/test/suite/test_cv_check/make_cv_check.py) |
 | `plc_check` | [test/suite/test_plc_check](https://github.com/lanl/LaGriT/tree/master/test/suite/test_plc_check) | cases pc02_fault, pc05_holes and pc06_materials, and for `t_min` pc13_t_min and pc14_t_min_fault, in [make_plc_check.py](https://github.com/lanl/LaGriT/blob/master/test/suite/test_plc_check/make_plc_check.py) |
+| `plc_labels` | [test/suite/test_plc_labels](https://github.com/lanl/LaGriT/tree/master/test/suite/test_plc_labels) | case pl08_mesh in [make_plc_labels.py](https://github.com/lanl/LaGriT/blob/master/test/suite/test_plc_labels/make_plc_labels.py): from a bare surface to the Voronoi cells |
 
 In the suite directories a Python script (its name starts with `make_`) writes
 the mesh files, so they are not on GitHub themselves. To run one test by hand,
@@ -536,8 +603,8 @@ from its directory in a copy of the LaGriT repository:
 
 The scripts are `make_distance_inputs.py` for `distance_field`,
 `make_medial_inputs.py` for `medial_axis`, `make_inputs.py` for
-`signed_distance_field`, and `make_cv_check.py` and `make_plc_check.py`, which
-also write the `.lgi` files. The 00README in each directory tells how to run all
+`signed_distance_field`, and `make_cv_check.py`, `make_plc_check.py` and
+`make_plc_labels.py`, which also write the `.lgi` files. The 00README in each directory tells how to run all
 its tests at once. The `linear_transform` test needs no script: run `input.lgi`.
 
 [Return to the top](#top)
@@ -854,5 +921,66 @@ The figures and the input files are made by
 [figures/make_plc_check_figure.py](https://github.com/lanl/LaGriT/blob/master/docs/pages/docs/commands/figures/make_plc_check_figure.py). The test suite [test/suite/test_plc_check](https://github.com/lanl/LaGriT/tree/master/test/suite/test_plc_check)
 analyzes good and broken surfaces again with separate code and compares
 everything.
+
+[Return to the top](#top)
+
+<a name="plc_labels_example" style="scroll-margin-top: 90px;"></a>
+
+<hr>
+
+### Example: plc_labels
+
+A box of 4 x 2 x 3 with two layers. In the lower one there are a lens and a
+small block. The surface is triangles only, half of them turned over:
+
+```
+ read / avs / surface.inp / mo_plc
+ compute / plc_labels / mo_plc
+```
+
+LaGriT prints:
+
+```
+plc_labels: the surface mo_plc, 7104 triangles, 3535 vertices
+  closed: 0 open edges                                              OK
+  separate pieces of surface: 3, regions: 4
+    material          volume          center x             y             z
+           1    1.875000E-01     2.87500E+00   1.00000E+00   7.50000E-01
+           2    1.499327E+01     2.02731E+00   1.00000E+00   9.92198E-01
+           3    8.192288E-01     1.30000E+00   1.00000E+00   1.20000E+00
+           4    8.000000E+00     2.00000E+00   1.00000E+00   2.50000E+00
+         all    2.400000E+01
+  itetclr0 and itetclr1 of mo_plc set; 0 is outside
+COMPUTE plc_labels: Done.
+```
+
+Region 1 is the small block (volume 0.1875). In this model it is a hollow, so its
+number becomes 0, on both kinds of sides:
+
+```
+ eltset / e_normal / itetclr0 / eq / 1
+ cmo / setatt / mo_plc / itetclr0 / eltset, get, e_normal / 0
+ eltset / e_other / itetclr1 / eq / 1
+ cmo / setatt / mo_plc / itetclr1 / eltset, get, e_other / 0
+```
+
+Any other number is changed the same way. Give two regions the same number only
+if they are one material; if they touch, the triangles between them then have
+that material on both sides. Now the surface is ready:
+
+```
+ compute / plc_check / mo_plc
+ createpts / conforming_voronoi / mo_vor / mo_plc / h_ceiling, 0.2 / &
+   imt_id_ghost, 99
+ connect / exact / noadd
+ compute / cv_check / mo_vor / mo_plc / exclude, 99
+```
+
+Both checks say `RESULT: GOOD`, `cv_check` with a note: the lens is round but made of
+flat triangles, and the volume of its cells is off by 1.4%. The figure in the
+[description](#plc_labels) is a section through this model. It and the input files are
+made by [figures/make_plc_labels_figure.py](https://github.com/lanl/LaGriT/blob/master/docs/pages/docs/commands/figures/make_plc_labels_figure.py).
+The test suite [test/suite/test_plc_labels](https://github.com/lanl/LaGriT/tree/master/test/suite/test_plc_labels)
+compares the regions with ones that are known from how the surfaces were made.
 
 [Return to the top](#top)

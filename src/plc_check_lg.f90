@@ -13,12 +13,13 @@
 ! mo_plc     triangles that share their vertices, with the cell
 !            attributes itetclr0 (the material on the side the normal
 !            points to) and itetclr1 (the other side), 0 outside, as
-!            extract / surfmesh makes them. Without them the materials
-!            are not checked.
+!            extract / surfmesh or compute / plc_labels makes them.
+!            Without them the materials are not checked.
 !
 ! What is checked
 !   1. Closed: around every material, an even number of its triangles
-!      meets at every edge.
+!      meets at every edge. Without materials: no edge is on one
+!      triangle only.
 !   2. Materials: going around an edge, two neighboring triangles have
 !      the same material between them; and no material is turned inside
 !      out (a negative volume). Without materials: two triangles that
@@ -371,6 +372,9 @@ contains
       if (.not. s%labels) then
          call to_writloga('  '//trim(plc)//' has no itetclr0 and '// &
                           'itetclr1: the materials are not checked')
+         if (nbad(1) + nbad(2) == 0) &
+            call to_writloga('  Try: compute / plc_labels / '// &
+                             trim(plc)//' sets them')
       else
          thick = allocated(thk)
          if (thick) call to_writloga(repeat(' ', 31)// &

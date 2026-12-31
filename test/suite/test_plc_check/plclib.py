@@ -89,7 +89,8 @@ def analyze(P, T, c0=None, c1=None, angle=30.0):
     opened = set()
     for e, ts in E.items():
         if not lab:
-            if len(ts) % 2:
+            # three triangles can meet where two regions touch
+            if len(ts) == 1:
                 opened.add(e)
             continue
         for m in mats:

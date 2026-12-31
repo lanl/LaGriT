@@ -144,15 +144,17 @@ def main(work):
     deck('pc08_utm', ALL.format(n='pc08', more=''))
 
     # pc09: no materials: a cube; a cube with some triangles turned over;
-    # a cube without its top
+    # a cube without its top; the fault
     rnd = random.Random(9)
     put('pc09_cube', (V, F))
     put('pc09_turned', (V, [(t[0], t[2], t[1]) if rnd.random() < 0.1 else t
                             for t in F]))
     put('pc09_open', (V, [t for t in F if not set(t) <= top]))
+    # three triangles meet where the interface touches the outside
+    put('pc09_contact', fault()[:2])
     deck('pc09_no_materials', ''.join(
         ALL.format(n='pc09_' + s, more='')
-        for s in ('cube', 'turned', 'open')))
+        for s in ('cube', 'turned', 'open', 'contact')))
 
     # pc10: the options alone and in any order; what changes and what
     # does not

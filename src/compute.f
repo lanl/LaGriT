@@ -94,6 +94,13 @@ C
 C       plc_check writes its last line (Done) itself
         return
 
+      elseif(cmsgin(2) .eq. 'plc_labels')then
+
+        call plc_labels
+     &   (imsgin,xmsgin,cmsgin,msgtype,nwds,ierror)
+C       plc_labels writes its last line (Done) itself
+        return
+
       elseif(cmsgin(2) .eq. 'cv_check')then
 
         call cv_check
