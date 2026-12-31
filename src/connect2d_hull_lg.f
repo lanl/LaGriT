@@ -80,10 +80,10 @@ C     (Nov 4 2026: macOS failures with the 3D fill).
 C
       write(logmess,'(a,i10,a)') ' connect: added',nadded,
      *   ' triangles to reach the convex hull'
-      call writloga('default',0,logmess,0,ier)
+      call log_detail(logmess)
       write(logmess,'(a,i10,a)') ' connect: flipped',nflips,
      *   ' edges to make the triangulation Delaunay'
-      call writloga('default',0,logmess,0,ier)
+      call log_detail(logmess)
       if (ierror.eq.1) then
          write(logmess,'(a)') ' WARNING: connect: the boundary is'//
      *      ' not one simple loop; hull not filled'

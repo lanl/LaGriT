@@ -1195,7 +1195,8 @@ subroutine createpts_cvor(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
                              sample_outline, max_balls, turn
    use plc_surface_lg, only: surface_t, surface_read, surface_edges, &
                              surface_features
-   use dump_control_volume_lg, only: to_writloga
+   use dump_control_volume_lg, only: to_writloga, num_short, &
+                                     clock_now, done_line
    use ball_size_lg, only: ball_sizes, ball_spread, no_ball
    implicit none
    integer :: nwds, ierror
@@ -1219,7 +1220,7 @@ subroutine createpts_cvor(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    type(sample_t) :: t
    character(len=32) :: mo_seeds, mo_plc, field
    character(len=132) :: ln, why
-   real*8 :: h, angle, hlow, hgrow
+   real*8 :: h, angle, hlow, hgrow, t0
    ! cells_across and t_min, 0: not given
    real*8 :: across, tmin
    real*8 :: hmean
@@ -1254,6 +1255,7 @@ subroutine createpts_cvor(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    if (bad /= 0) return
    call right_way(bad)
    if (bad /= 0) return
+   t0 = clock_now()
    call to_writloga(' ')
    if (flat) then
       call to_writloga('createpts / conforming_voronoi: the lines '// &
@@ -1295,7 +1297,7 @@ subroutine createpts_cvor(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    call cvor_free()
    call cvor_octree_free()
    if (ierror == 0) &
-      call to_writloga('CREATEPTS conforming_voronoi: Done.')
+      call done_line('CREATEPTS conforming_voronoi', t0)
 
 contains
 
@@ -1749,9 +1751,9 @@ contains
       end if
       ball = min(t0, t1)
       if (any(ball < no_ball)) then
-         write (ln, '(a,f0.2,a,es10.3,a,es10.3)') '  cells_across ', &
-            across, ': the largest balls that fit: from', &
-            minval(ball), ' to', maxval(ball, mask=ball < no_ball)
+         ln = '  the largest balls that fit in the materials: '// &
+              trim(num_short(minval(ball), 4))//' to '// &
+              trim(num_short(maxval(ball, mask=ball < no_ball), 4))
          call to_writloga(ln)
       else
          call to_writloga('WARNING createpts / conforming_voronoi: '// &
@@ -1839,12 +1841,17 @@ contains
          call to_writloga('  '//trim(why))
          return
       end if
-      why = '  hfield '//trim(field)//': h'
-      if (across > 0.0d0) why = '  size of the cells:'
-      write (ln, '(a,es10.3,a,es10.3,a,i0,a)') trim(why)// &
-         ' from', h1, ' to', h2, ', on an octree of ', &
-         leaves, ' leaves'
+      if (across > 0.0d0) then
+         ln = '  size of the cells, '//trim(num_short(across, 3))// &
+              ' across a material: '
+      else
+         ln = '  size of the cells, from hfield '//trim(field)//': '
+      end if
+      ln = trim(ln)//' '//trim(num_short(h1, 4))//' to '// &
+           trim(num_short(h2, 4))
       call to_writloga(ln)
+      write (ln, '(a,i0,a)') '  (on an octree of ', leaves, ' leaves)'
+      call log_detail(ln)
    end subroutine make_octree
 
    ! So many balls, or such a small one, that something must be wrong:
@@ -1910,42 +1917,45 @@ contains
    end subroutine fill
 
    subroutine report()
-      integer :: m, k
+      integer :: m, k, inside
+      call report_details()
+      write (ln, '(a)') '  smallest ball: radius '// &
+         trim(num_short(t%rmin, 4))//', at  '// &
+         trim(num_short(t%xmin(1), 8))//'  '// &
+         trim(num_short(t%xmin(2), 8))
       if (flat) then
-         write (ln, '(a,i0,a,i0)') '  lines: ', t%nline, &
-            ', corners: ', t%ncorner
-         call to_writloga(ln)
-         write (ln, '(a,i0,a,i0)') '  disks on corners: ', &
-            t%nball(0), ', on lines: ', t%nball(1)
+         ln = '  smallest disk'//ln(16:)
       else
-         write (ln, '(a,i0,a,i0,a,i0)') '  patches: ', s%npatch, &
-            ', feature lines: ', t%nline, ', corners: ', t%ncorner
-         call to_writloga(ln)
-         write (ln, '(a,i0,a,i0,a,i0)') '  balls on corners: ', &
-            t%nball(0), ', on lines: ', t%nball(1), ', on surfaces: ', &
-            t%nball(2)
+         ln = trim(ln)//'  '//trim(num_short(t%xmin(3), 8))
       end if
       call to_writloga(ln)
-      write (ln, '(a,es10.3,a,3es14.6)') '  smallest radius', t%rmin, &
-         ', at', t%xmin
+      if (flat) then
+         write (ln, '(a,i0,a,i0)') '  vertices at the lines: ', t%n, &
+            ', inside: ', nfill
+      else
+         write (ln, '(a,i0,a,i0)') '  vertices at the surfaces: ', t%n, &
+            ', inside: ', nfill
+      end if
       call to_writloga(ln)
-      write (ln, '(a,es10.3,a,i0)') '  largest radius ', t%rmax, &
-         ', rounds of repair: ', t%nround
-      call to_writloga(ln)
-      write (ln, '(a,i0,a,i0,a,i0)') '  seeds at the surfaces: ', t%n, &
-         ', without a partner: ', t%nlone, ', pairs half covered: ', &
-         t%nhalf
-      call to_writloga(ln)
-      write (ln, '(a,i0)') '  seeds inside: ', nfill
-      call to_writloga(ln)
-      call to_writloga('    material       seeds')
+      if (t%nlone > 0) then
+         write (ln, '(a,i0,a,i0,a)') '  ', t%nlone, ' of ', t%n, &
+            ' have no partner on the other side'
+         if (.not. flat) ln = trim(ln)//' (cv_check shows the effect)'
+         call to_writloga(ln)
+      end if
+      call to_writloga('    material       cells     share')
+      inside = count(t%m /= 0) + nfill
       do k = 1, size(mats)
          m = mats(k)
-         write (ln, '(i12,i12)') m, count(t%m == m) + count(mf == m)
+         i = count(t%m == m) + count(mf == m)
+         write (ln, '(i12,i12,f9.1,a)') m, i, &
+            100.0d0*dble(i)/dble(max(inside, 1)), '%'
          call to_writloga(ln)
       end do
-      write (ln, '(i12,i12,a)') ghost, count(t%m == 0), &
-         '   (ghosts, outside)'
+      write (ln, '(a12,i12)') 'Total', inside
+      call to_writloga(ln)
+      write (ln, '(a12,i12,a,i0,a)') 'ghosts', count(t%m == 0), &
+         '            (imt ', ghost, ', outside the model)'
       call to_writloga(ln)
       ! on a coarse curved surface a few pairs are both on one side; many:
       ! the materials are wrong
@@ -1961,6 +1971,38 @@ contains
                           '/ plc_check finds out)')
       end if
    end subroutine report
+
+   ! What only mode / verbose / on shows: lines and corners, how many
+   ! balls on each kind of place, rounds of repair, pairs half covered.
+   subroutine report_details()
+      if (flat) then
+         write (ln, '(a,i0,a,i0)') '  lines: ', t%nline, &
+            ', corners: ', t%ncorner
+         call log_detail(ln)
+         write (ln, '(a,i0,a,i0)') '  disks on corners: ', &
+            t%nball(0), ', on lines: ', t%nball(1)
+      else
+         write (ln, '(a,i0,a,i0,a,i0)') '  patches: ', s%npatch, &
+            ', feature lines: ', t%nline, ', corners: ', t%ncorner
+         call log_detail(ln)
+         write (ln, '(a,i0,a,i0,a,i0)') '  balls on corners: ', &
+            t%nball(0), ', on lines: ', t%nball(1), ', on surfaces: ', &
+            t%nball(2)
+      end if
+      call log_detail(ln)
+      write (ln, '(a,es10.3,a,3es14.6)') '  smallest radius', t%rmin, &
+         ', at', t%xmin
+      call log_detail(ln)
+      write (ln, '(a,es10.3,a,i0)') '  largest radius ', t%rmax, &
+         ', rounds of repair: ', t%nround
+      call log_detail(ln)
+      write (ln, '(a,i0,a,i0,a,i0)') '  seeds at the surfaces: ', t%n, &
+         ', without a partner: ', t%nlone, ', pairs half covered: ', &
+         t%nhalf
+      call log_detail(ln)
+      write (ln, '(a,i0)') '  seeds inside: ', nfill
+      call log_detail(ln)
+   end subroutine report_details
 
    ! The new mesh object; it becomes the current one.
    subroutine make_out()

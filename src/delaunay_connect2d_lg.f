@@ -177,7 +177,7 @@ C
             do  i=1,nlstfail,10
                write(logmess,6400) (lstfail(j),j=i,min(i+9,nlstfail))
  6400          format(2x,10i7)
-               call writloga('bat',0,logmess,0,ierr)
+               call log_detail(logmess)
             enddo
             if (ifailr+ifailv.ne.0) then
               write(logmess,6501) ifailr,ifailv
@@ -220,8 +220,14 @@ C
                k=lstfail(i)
                write(logmess,7700) k,xic(k),yic(k),zic(k)
  7700          format(x,i10,x,3e15.7)
-               call writloga('default',0,logmess,0,ierr)
+C              the first ten; all of them with mode / verbose / on
+               if(i.le.10) then
+                  call writloga('default',0,logmess,0,ierr)
+               else
+                  call log_detail(logmess)
+               endif
             enddo
+            if(nlstfail.gt.10) call log_rest_note(nlstfail-10)
             do i=1,nlstfail
                itp1(lstfail(i))=itp1(lstfail(i))+1000
             enddo

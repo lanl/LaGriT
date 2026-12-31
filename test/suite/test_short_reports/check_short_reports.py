@@ -16,10 +16,15 @@ DETAIL = ('cv_dual summary', 'histogram', 'WHOLE MESH', 'COMPUTATIONAL MESH',
           'log/tty', 'cvx_', 'Material  ', 'faces paired', 'local feature')
 
 
+# the echo of the next command
+NEXT = re.compile(r'\n(?:(?:compute|dump|connect|mode|createpts|cmo|perturb|'
+                  r'read|extract|pset|hextotet)/[^:\n]*|finish)(?=\n)')
+
+
 def blocks(text, start):
     """The parts of the output that begin with the echo of a command."""
-    out = text.split('\n' + start)[1:]
-    return [b.split('\n Enter a command')[0] for b in out]
+    out = text.replace('\n Enter a command', '').split('\n' + start)[1:]
+    return [NEXT.split(b)[0] for b in out]
 
 
 def value(blk, what):
@@ -201,6 +206,58 @@ def sr08(ck, work, out):
        'triangle edge length' in b and 'the triangles' in b)
     ck('GOOD', 'RESULT: GOOD' in b, 'RESULT: GOOD' in b)
     files(ck, work, b, fehm('h'))
+
+
+def sr09(ck, work, out):
+    b = blocks(out, 'condition/')[0]
+    ck('condition: all units, the thin one gone', len(volumes2(b)),
+       len(volumes2(b)) == 3 and 'gone   (' in b and
+       '% of the model changed its unit.' in b)
+    p = blocks(out, 'compute/plc_check')
+    ck('plc_check before: NOT fit, with the numbers', 'Try' in p[0],
+       'NOT fit to mesh: thin' in p[0] and 'Try: condition' in p[0] and
+       'places that are too close' in p[0] and
+       word(p[0], 'condition: nothing is thinner') == 'LOOK')
+    ck('after: GOOD, no numbers', 'fit to mesh' in p[1],
+       'RESULT: GOOD, fit to mesh' in p[1] and
+       'open edges:' not in p[1] and 'places that' not in p[1])
+    c = blocks(out, 'createpts/conforming')[0]
+    rows = re.findall(r'^ +(\d+) +(\d+) +([\d.]+)%$', c, re.M)
+    total = int(re.search(r'Total +(\d+)', c)[1])
+    ghosts = int(re.search(r'ghosts +(\d+)', c)[1])
+    n = int(re.search(r'mo_v: (\d+) vertices', c)[1])
+    ck('createpts: the table adds up', '%d + %d = %d' % (total, ghosts, n),
+       sum(int(r[1]) for r in rows) == total and total + ghosts == n)
+    k = blocks(out, 'connect/')[0]
+    m = re.search(r'mo_v: (\d+) tets, all (\d+) vertices connected', k)
+    ck('connect: all vertices', m[2], int(m[2]) == n)
+    v = blocks(out, 'compute/cv_check')[0]
+    ck('cv_check: as many cells', '%g' % value(v, 'cells'),
+       value(v, 'cells') == total and 'RESULT: GOOD, all 5' in v)
+    ck('no commands of LaGriT itself, no prompt', out.count('\nfinish'),
+       out.count('\nfinish') == 1 and 'Enter a command' not in out)
+    s = out.split(' SUMMARY')[1]
+    ck('SUMMARY', 'plc_check LOOK, plc_check GOOD, cv_check GOOD',
+       'plc_check LOOK, plc_check GOOD, cv_check GOOD' in s)
+
+
+def volumes2(blk):
+    """condition's table: the units"""
+    return re.findall(r'^ +(\d+) +(\S+E\S+) +(\S+E\S+) +(\S+%|gone)', blk,
+                      re.M)
+
+
+def sr10(ck, work, out):
+    k = blocks(out, 'connect/')[0]
+    m = re.search(r'(\d+) of (\d+) vertices are NOT connected', k)
+    ck('connect: vertices left out', m and m[0], m is not None)
+    ck('connect: a short list', len(k.split('\n')), len(k.split('\n')) < 60)
+    b = blocks(out, 'dump/stor/')[0]
+    ck('dump / stor: not GOOD', 'vertices in no cell' in b,
+       'vertices in no cell' in b and 'checks to look at' in b and
+       'RESULT: GOOD, all files' not in b)
+    ck('the summary says LOOK', 'dump / stor LOOK' in out,
+       'dump / stor LOOK' in out)
 
 
 class Checks:

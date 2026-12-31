@@ -46,7 +46,9 @@ python3 -I make_condition.py "$WORK" || exit 1
 for path in "$WORK"/co[0-9]*.lgi; do
     deck=$(basename "$path")
     name=${deck%.lgi}
-    ( cd "$WORK" && "$LAGRIT" < "$deck" > "$name.out" 2>&1 )
+    # every line of the reports is checked: mode / verbose / on
+    ( cd "$WORK" && { echo 'mode / verbose / on'; cat "$deck"; } |
+        "$LAGRIT" > "$name.out" 2>&1 )
     cp "$WORK/$name.out" "$LOGDIR/$name.stdout"
 done
 python3 -I check_condition.py "$WORK" "$LOGDIR"

@@ -111,7 +111,18 @@ The connect command will report if it is successful, check to see if there are a
  The mesh is complete but could not include all points.                         
  Number of points that could not be connected:       7181                       
  
-LaGriT FINISH: connect        
+  mo_tet: ... tets; 7181 of ... vertices are NOT connected
+LaGriT FINISH: connect
+```
+
+The first ten of these points are listed; [**`mode/verbose/on`**](MODE.md) lists them all, and what the last steps did (hull, flips, slivers). If all is well, the end of the report is, for example *(new after V3.4.0)*:
+
+```
+ The mesh is now complete!
+
+  mo_vor: 1056233 tets, all 150925 vertices connected
+  6842 flat tets are left; they do not change the Voronoi cells (normal)
+LaGriT FINISH: connect, 5.2 s
 ```
 
 ## EXAMPLES ##

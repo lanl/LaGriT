@@ -6,7 +6,7 @@
 *               *    Compiler Name: GNU                       *
 *               *    Compiler Version: 14.2.0                 *
 *               *    Date Compile: 2026/12/31                 *
-*               *    Run Time: 2026/Dec 31  17:30:50          *
+*               *    Run Time: 2026/Dec 31  18:04:20          *
 *               *                                             *
 *               * * * * * * * * * * * * * * * * * * * * * * * *
 
@@ -35,7 +35,6 @@ Command log file: logx3dgen
 # seven triangles with materials set
 cmo/create/mo///triplane
 read/avs/input_fan.inp/mo
-cmo/status/brief
 
 The current-mesh-object(CMO) is: mo
 
@@ -46,7 +45,6 @@ The current-mesh-object(CMO) is: mo
     boundary flag =        16000000        status =                   active
 
 
-finish
 cmo/setatt/mo/imt/1 0 0/1
 Warning: nelements = 0
          7 values reset for attribute imt1
@@ -65,13 +63,10 @@ connect
 
  The mesh is now complete!
 
- connect: added         0 triangles to reach the convex hull
- connect: flipped         0 edges to make the triangulation Delaunay
+  mo: 5 triangles, all 7 vertices connected
 LaGriT FINISH: connect
 
 resetpts/itp
-geniee
-finish
 cmo setatt mo itetclr 1
          5 values reset for attribute itetclr
 
@@ -120,13 +115,9 @@ Attribute: imt1
 
 # set node imt1 based on element color
 resetpts/itp
-geniee
-finish
 settets color_points
  Adding        13 interface-coupled points.
 resetpts/itp
-geniee
-finish
 cmo printatt mo itetclr
 Attribute: itetclr
          1          5
@@ -159,8 +150,6 @@ Attribute: imt1
         20          5
 
 dump/avs/output_fan_connect.inp/mo
-cmo/modatt/-def-/-def-/ioflag/x
-finish
 quality
 
 epsilonl, epsilonaspect:   3.5108335E-13  4.3274364E-38
@@ -204,13 +193,11 @@ Edge-refined tris: before=         8 after=        14
 nlist =              5 sink nnodes =             25 mmgetlen =           1020
  refine_edge_2d: new nnodes and nelements:            25            14
  calling mmverify to check new lengths:
-settets/parents
  SETTETS required ITMAT step 2 for          9 tets
  SETTETS required ITMAT step 4 for          9 tets
 Interface node converted to interior         23
  Adding         6 interface-coupled points.
 nlist =              6 sink nnodes =             25 mmgetlen =           1020
-finish
 matbl0tri idebug set to:     1
 Matbld0tri: total neg       24 mincoef=  -9.4058732E+00 maxcoef=   9.2457396E+00
 Negative coeff2d:          1        47 -9.4058732E+00        18        10
@@ -269,12 +256,10 @@ Edge-refined tris: before=        14 after=        27
 nlist =              8 sink nnodes =             39 mmgetlen =           1020
  refine_edge_2d: new nnodes and nelements:            39            27
  calling mmverify to check new lengths:
-settets/parents
  SETTETS required ITMAT step 2 for         10 tets
  SETTETS required ITMAT step 4 for         10 tets
  Adding        10 interface-coupled points.
 nlist =             10 sink nnodes =             39 mmgetlen =           1020
-finish
 matbl0tri idebug set to:     1
 Matbld0tri: total neg       36 mincoef=  -1.4174036E+01 maxcoef=   8.6977008E+00
 Negative coeff2d:          1        69 -1.4174036E+01        23        10
@@ -368,12 +353,10 @@ Edge-refined tris: before=        51 after=        53
 nlist =             15 sink nnodes =             64 mmgetlen =           1020
  refine_edge_2d: new nnodes and nelements:            64            53
  calling mmverify to check new lengths:
-settets/parents
  SETTETS required ITMAT step 2 for         21 tets
  SETTETS required ITMAT step 4 for         21 tets
  Adding        22 interface-coupled points.
 nlist =             22 sink nnodes =             64 mmgetlen =           1020
-finish
 matbl0tri idebug set to:     1
 Matbld0tri: total neg       54 mincoef=  -1.3500000E+00 maxcoef=   1.6643421E+00
 Negative coeff2d:          1       123 -1.3500000E+00        39         8
@@ -499,12 +482,10 @@ Edge-refined tris: before=        53 after=        92
 nlist =             23 sink nnodes =            109 mmgetlen =           1020
  refine_edge_2d: new nnodes and nelements:           109            92
  calling mmverify to check new lengths:
-settets/parents
  SETTETS required ITMAT step 2 for         37 tets
  SETTETS required ITMAT step 4 for         37 tets
  Adding        32 interface-coupled points.
 nlist =             32 sink nnodes =            109 mmgetlen =           1020
-finish
 matbl0tri idebug set to:     1
 Matbld0tri: total neg       60 mincoef=  -2.2728871E+00 maxcoef=   2.2793269E+00
 Negative coeff2d:          1        27 -2.2728871E+00        12        36
@@ -621,12 +602,10 @@ Edge-refined tris: before=        92 after=       109
 nlist =             10 sink nnodes =            151 mmgetlen =           1020
  refine_edge_2d: new nnodes and nelements:           151           109
  calling mmverify to check new lengths:
-settets/parents
  SETTETS required ITMAT step 2 for         44 tets
  SETTETS required ITMAT step 4 for         44 tets
  Adding        14 interface-coupled points.
 nlist =             14 sink nnodes =            151 mmgetlen =           1020
-finish
 matbl0tri idebug set to:     1
 Matbld0tri: total neg       52 mincoef=  -8.6320713E-01 maxcoef=   8.7483445E-01
 Negative coeff2d:          1       160 -8.6320713E-01        46        10
@@ -733,12 +712,10 @@ Edge-refined tris: before=       109 after=       123
 nlist =              8 sink nnodes =            173 mmgetlen =           1020
  refine_edge_2d: new nnodes and nelements:           173           123
  calling mmverify to check new lengths:
-settets/parents
  SETTETS required ITMAT step 2 for         50 tets
  SETTETS required ITMAT step 4 for         50 tets
  Adding        12 interface-coupled points.
 nlist =             12 sink nnodes =            173 mmgetlen =           1020
-finish
 matbl0tri idebug set to:     1
 Matbld0tri: total neg       50 mincoef=  -7.0971803E-01 maxcoef=   7.2775674E-01
 Negative coeff2d:          1        18 -7.0971803E-01         9        84
@@ -840,12 +817,10 @@ Edge-refined tris: before=       123 after=       133
 nlist =              5 sink nnodes =            190 mmgetlen =           1020
  refine_edge_2d: new nnodes and nelements:           190           133
  calling mmverify to check new lengths:
-settets/parents
  SETTETS required ITMAT step 2 for         55 tets
  SETTETS required ITMAT step 4 for         55 tets
  Adding        10 interface-coupled points.
 nlist =             10 sink nnodes =            190 mmgetlen =           1020
-finish
 matbl0tri idebug set to:     1
 Matbld0tri: total neg       46 mincoef=  -5.7731408E-01 maxcoef=   5.9920193E-01
 Negative coeff2d:          1       369 -5.7731408E-01       108         8
@@ -1130,8 +1105,6 @@ min volume =   4.5287178E-04  max volume =   5.6590524E-03
        138 total elements evaluated.
 
 dump/avs/output_fan_recon1.inp/mo
-cmo/modatt/-def-/-def-/ioflag/x
-finish
 cmo/delete/mo
      Released Mesh Object: mo
 ##############################################
@@ -1139,7 +1112,6 @@ cmo/delete/mo
 # should output 2 elements and 4 points
 cmo/create/mo///triplane
 read/avs/input_tri1a.inp/mo
-cmo/status/brief
 
 The current-mesh-object(CMO) is: mo
 
@@ -1150,7 +1122,6 @@ The current-mesh-object(CMO) is: mo
     boundary flag =        16000000        status =                   active
 
 
-finish
 cmo/setatt/mo/imt/1 0 0/1
 Warning: nelements = 0
          3 values reset for attribute imt1
@@ -1169,13 +1140,10 @@ connect
 
  The mesh is now complete!
 
- connect: added         0 triangles to reach the convex hull
- connect: flipped         0 edges to make the triangulation Delaunay
+  mo: 1 triangles, all 3 vertices connected
 LaGriT FINISH: connect
 
 resetpts/itp
-geniee
-finish
 quality
 
 epsilonl, epsilonaspect:   3.4542034E-13  4.1213901E-38
@@ -1196,8 +1164,6 @@ All elements have volume  4.9500000E-01
          1 total elements evaluated.
 
 dump/avs/output_tri1a_connect.inp/mo
-cmo/modatt/-def-/-def-/ioflag/x
-finish
 cmo setatt mo idebug 1
          1 values reset for attribute idebug
 
@@ -1300,8 +1266,6 @@ The current-mesh-object(CMO) is: mo
  64       fsetnames VCHA     scalar max_number_sets const perma   l
  65 number_of_fsets  INT     scalar          scalar const perma   l  0.000E+00
 dump/avs/output_tri1a_recon1.inp/mo
-cmo/modatt/-def-/-def-/ioflag/x
-finish
 cmo select mo
 quality
 
@@ -1329,7 +1293,6 @@ cmo/delete/mo
 # should output 3 elements and 5 points
 cmo/create/mo///triplane
 read/avs/input_tri1b.inp/mo
-cmo/status/brief
 
 The current-mesh-object(CMO) is: mo
 
@@ -1340,7 +1303,6 @@ The current-mesh-object(CMO) is: mo
     boundary flag =        16000000        status =                   active
 
 
-finish
 cmo/setatt/mo/imt/1 0 0/1
 Warning: nelements = 0
          3 values reset for attribute imt1
@@ -1359,16 +1321,11 @@ connect
 
  The mesh is now complete!
 
- connect: added         0 triangles to reach the convex hull
- connect: flipped         0 edges to make the triangulation Delaunay
+  mo: 1 triangles, all 3 vertices connected
 LaGriT FINISH: connect
 
 resetpts/itp
-geniee
-finish
 dump/avs/output_tri1b_connect.inp/mo
-cmo/modatt/-def-/-def-/ioflag/x
-finish
 quality
 
 epsilonl, epsilonaspect:   2.2757135E-12  1.1785628E-35
@@ -1498,8 +1455,6 @@ The current-mesh-object(CMO) is: mo
  64       fsetnames VCHA     scalar max_number_sets const perma   l
  65 number_of_fsets  INT     scalar          scalar const perma   l  0.000E+00
 dump/avs/output_tri1b_recon1.inp/mo
-cmo/modatt/-def-/-def-/ioflag/x
-finish
 cmo select mo
 quality
 
@@ -1531,15 +1486,6 @@ cmo/delete/mo
 # read dfn triangulation with 2956 elements
 # this mesh was causing recon 1 to seg fault
 read/avs/input_tri_dfn.inp/mo
-cmo/addatt/mo/dfield/VDOUBLE/scalar/nnodes/linear/permanent/gxaf/0.0
-finish
-cmo/addatt/mo/a_b/VINT/scalar/nnodes/linear/permanent/gxaf/0.0
-finish
-cmo/addatt/mo/b_a/VINT/scalar/nnodes/linear/permanent/gxaf/0.0
-finish
-geniee
-finish
-cmo/status/brief
 
 The current-mesh-object(CMO) is: mo
 
@@ -1550,13 +1496,8 @@ The current-mesh-object(CMO) is: mo
     boundary flag =        16000000        status =                   active
 
 
-finish
 resetpts/itp
-geniee
-finish
 quality/aspect/y
-cmo/addatt//aratio/VDOUBLE/scalar/nelements
-finish
 
 epsilonl, epsilonaspect:   1.6715512E-12  4.6704537E-36
 --------------------------------------------
@@ -1730,12 +1671,8 @@ d(ij): distance between vertices i and j (triangle edge length)
   RESULT: GOOD, all files written
 DUMP stor: Done.
 dump/avs/output_dfn_recon1.inp/mo
-cmo/modatt/-def-/-def-/ioflag/x
-finish
 cmo DELATT mo aratio
 quality/aspect/y
-cmo/addatt//aratio/VDOUBLE/scalar/nelements
-finish
 
 epsilonl, epsilonaspect:   1.6715512E-12  4.6704537E-36
 --------------------------------------------
@@ -1776,4 +1713,12 @@ min volume =   6.0286186E-04  max volume =   6.8831195E-02
 
 ### input file done ######
 finish
+
+======================================================================
+ SUMMARY
+   mesh       mo: 2966 cells, 5783 triangles
+   checks     dump / stor LOOK, dump / stor GOOD
+   warnings   0
+   time       0 s
+======================================================================
 LaGriT successfully completed

@@ -12,14 +12,15 @@
 ! over their counts with dump_count and dump_count_face (below).
 !-----------------------------------------------------------------------
 module cv_report_lg
-   use dump_control_volume_lg, only: to_writloga, cv_file, cv_nfile
+   use dump_control_volume_lg, only: to_writloga, cv_file, cv_nfile, &
+                                     clock_now, done_line
    use cv_dual_run, only: last_model
    implicit none
    private
    public :: cv_header, cv_checks, cv_checks_line, cv_tables, &
              cv_files, cv_add_file, cv_result, line_ok, clock_now, &
              done_line, counts_clear, count_ghosts, cv_first_files, &
-             cv_advice, cv_advice_stop
+             cv_advice, cv_advice_stop, cv_summary
    public :: nmat, mat_id, mat_n, ncon, con_id, con_n, nside, &
              side_name, side_n, maxmat
 
@@ -40,28 +41,6 @@ contains
       ncon = 0
       nside = 0
    end subroutine counts_clear
-
-   ! seconds since some moment
-   real*8 function clock_now()
-      integer*8 :: c, r
-      call system_clock(c, r)
-      clock_now = dble(c)/dble(r)
-   end function clock_now
-
-   ! "DUMP fehm: Done, 16.1 s"; no time under one second
-   subroutine done_line(what, t0)
-      character(len=*), intent(in) :: what
-      real*8, intent(in) :: t0
-      character(len=80) :: ln
-      real*8 :: t
-      t = clock_now() - t0
-      if (t < 1.0d0) then
-         ln = what//': Done.'
-      else
-         write (ln, '(a,f0.1,a)') what//': Done, ', t, ' s'
-      end if
-      call to_writloga(ln)
-   end subroutine done_line
 
    ! the vertices of mo whose material is in gx: how many, and the
    ! materials as text
@@ -94,8 +73,12 @@ contains
    subroutine line_ok(text, word)
       character(len=*), intent(in) :: text, word
       character(len=80) :: ln
-      ln = text
-      ln(vcol:) = word
+      if (len_trim(text) < vcol - 1) then
+         ln = text
+         ln(vcol:) = word
+      else
+         ln = trim(text)//'  '//word
+      end if
       call to_writloga(ln)
    end subroutine line_ok
 
@@ -163,6 +146,8 @@ contains
                   'Delaunay')
       call one(last_model%nnegv == 0, 'negative volumes', 'volumes')
       call one(last_model%nneg == 0, 'negative A(ij)', 'coefficients')
+      if (last_model%nunused > 0) &
+         call one(.false., 'vertices in no cell', 'all vertices')
       if (last_model%npiece >= 0) &
          call one(last_model%nopen == 0, 'boundary of the model', &
                   'closed boundary')
@@ -182,6 +167,24 @@ contains
          look = adjustl(trim(look)//' '//what)
       end subroutine one
    end subroutine cv_checks
+
+   ! for the summary at the end of the run: this mesh, this check
+   subroutine cv_summary(mo, nghost, nen, what, good)
+      use run_summary_lg, only: summary_add, summary_mesh
+      character(len=*), intent(in) :: mo, what
+      integer, intent(in) :: nghost, nen
+      logical, intent(in) :: good
+      character(len=120) :: ln
+      integer :: ne, ilen, ityp, e
+      call cmo_get_info('nelements', mo, ne, ilen, ityp, e)
+      write (ln, '(a,i0,a)') trim(mo)//': ', last_model%nkept, ' cells'
+      if (nghost > 0) write (ln(len_trim(ln) + 1:), '(a,i0,a)') ', ', &
+         nghost, ' ghosts'
+      write (ln(len_trim(ln) + 1:), '(a,i0,a)') ', ', ne, &
+         merge(' triangles', ' tets     ', nen == 3)
+      call summary_mesh(trim(ln))
+      call summary_add(what, good)
+   end subroutine cv_summary
 
    ! the number of cells, and one line for all checks
    subroutine cv_checks_line(nchecks, nbad, look)
@@ -280,6 +283,13 @@ contains
       integer :: imt1(*)
       character(len=80) :: ln
       integer :: nn, ilen, ityp, ierr
+      if (last_model%nunused > 0) then
+         write (ln, '(a,i0,a)') '  ', last_model%nunused, &
+            ' vertices are in no cell: connect left them out. Its lines'
+         call to_writloga(ln)
+         call to_writloga('  say where. Try: larger cells there, or '// &
+                          'rmpoint / compress if they were dudded')
+      end if
       if (last_model%asked .and. nghost == 0) then
          ! exclude names a material that is not there
          call cmo_get_info('nnodes', mo, nn, ilen, ityp, ierr)

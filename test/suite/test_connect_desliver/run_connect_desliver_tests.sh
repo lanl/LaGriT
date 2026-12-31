@@ -55,7 +55,9 @@ for path in "$WORK"/cd[0-9]*.lgi; do
     deck=$(basename "$path")
     name=${deck%.lgi}
     t0=$(now)
-    ( cd "$WORK" && "$LAGRIT" < "$deck" > "$name.out" 2>&1 )
+    # every line of the reports is checked: mode / verbose / on
+    ( cd "$WORK" && { echo 'mode / verbose / on'; cat "$deck"; } |
+        "$LAGRIT" > "$name.out" 2>&1 )
     t1=$(now)
     echo "$name $(python3 -I -c "print('%.3f' % ($t1 - $t0))")" >> "$WORK/times.txt"
     cp "$WORK/$name.out" "$LOGDIR/$name.stdout"

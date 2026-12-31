@@ -410,10 +410,10 @@ that connects the seeds and checks them takes about 3 s.
    with a negative volume is inside out. Without materials: two triangles
    that share an edge must be turned the same way.
 
-The first three places of each problem are printed, and one PROBLEM line
-for each kind; a surface with none has `no problem found` (with **t_min** and places that are too thin: `no problem in the surfaces themselves, but they are NOT fit to mesh`). A problem is
-not an ERROR: LaGriT goes on. Triangles that cut through each other are
-not looked for.
+The report has one line for each check, with OK or LOOK, then the volume and
+thickness of each material, and `RESULT: GOOD` or `NOT fit to mesh`. Only if a
+check is not OK all the numbers follow: the first three places of each problem,
+and one PROBLEM line for each kind. [`mode / verbose / on`](MODE.md) prints them always.
 
 **How thick is each material?** If no problem was found, a table gives the
 thickness of every material: the diameter of the largest ball that fits into
@@ -751,40 +751,43 @@ and the two materials of another are swapped.
 LaGriT prints, for the good surface:
 
 ```
-plc_check: the surface mo_plc
-  triangles: 740, vertices: 360, mean edge length 5.468E-01
-  geometry
-    triangles of zero area: 0
-    triangles that are there twice: 0
-    vertices at the same place as another: 0
-    vertices on no triangle: 0
-  edges
-    on two triangles: 1065, on one: 0, on three or more: 30
-    open edges: 0
-  materials
-    edges where the materials do not agree: 0
-    material   volume            open edges
-           1   1.35000000E+01           0
-           2   2.15000000E+01           0
-           3   1.00000000E+00           0
-  thickness of the materials (the largest ball that fits)
-    material      least         5%     median        95%    largest
-           1  1.000E+00  1.000E+00  1.000E+00  1.250E+00  1.250E+00
-           2  2.500E-01  2.500E-01  5.000E-01  2.000E+00  2.000E+00
-           3  1.000E+00  1.000E+00  1.000E+00  1.000E+00  1.000E+00
-  features, turns of more than  30.00 degrees
-    patches: 19, feature lines: 38 (150 edges), corners: 24
-    smallest angle between triangles at a feature line:  90.00 degrees
-      at  0.000000E+00  2.500000E-01  0.000000E+00, vertices 1 and 2
-  no problem found
+plc_check (Piecewise Linear Complex)
+plc_check: the surface mo_plc, 740 triangles, 360 vertices
+  no flat or double triangles, no loose or double vertices          OK
+  closed around every material: 0 open edges                        OK
+  the materials on both sides of the triangles agree                OK
+                               thickness (the largest ball that fits)
+    material          volume       least      median     largest
+           1    1.350000E+01           1           1        1.25
+           2    2.150000E+01        0.25         0.5           2
+           3    1.000000E+00           1           1           1
+  turns of more than 30 degrees: 38 feature lines, 24 corners
+
+  RESULT: GOOD, no problem found
   mo_lines: 150 line cells, the feature edges
   mo_corners: 24 points, the corners
   mo_plc id_patch: 19 patches
+COMPUTE plc_check: Done.
 ```
 
 and for the one with two mistakes:
 
 ```
+plc_check (Piecewise Linear Complex)
+plc_check: the surface mo_broken, 739 triangles, 360 vertices
+  no flat or double triangles, no loose or double vertices          OK
+  closed around every material: 3 open edges                        LOOK
+  the materials on both sides of the triangles agree                LOOK
+    material          volume
+           1      not closed
+           2      not closed
+           3    1.000000E+00
+  turns of more than 30 degrees: 42 feature lines, 27 corners
+
+  RESULT: NOT fit to mesh: open edges, materials that do not agree
+COMPUTE plc_check: Done.
+All the numbers of the checks:
+
 plc_check: the surface mo_broken
   triangles: 739, vertices: 360, mean edge length 5.468E-01
   geometry
@@ -825,7 +828,7 @@ by 0.25, and the block is 0.25 under the top:
  dump / avs / thin.inp / mo_thin
 ```
 
-After the report above, LaGriT prints:
+LaGriT says `NOT fit to mesh`, and among the numbers below the report:
 
 ```
   is anything thinner, closer or shorter than 3.0000E-01

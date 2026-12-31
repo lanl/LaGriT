@@ -1097,9 +1097,8 @@ C           End loop
          endif
       enddo
       if (jtet_cycle_max.gt.2 .or. local_debug.ne.0) then
-         write(cbuf,*)
-     &    'geniee: mesh has ',n_cycles,' jtet loops, max cycle length='
-     &    ,jtet_cycle_max
+         write(cbuf,'(a,i10,a,i0)') '  mesh has ',n_cycles,
+     &    '  jtet loops, max cycle length = ',jtet_cycle_max
          call writloga('default',0,cbuf,0,ierr)
       endif
       if (n_self_degen.gt.0.or.local_debug.ne.0) then

@@ -414,6 +414,7 @@ contains
       ! last, what is left on the screen: the numbers that matter
       call report_model(ndim, model)
       last_model = model
+      last_model%nunused = vst%nunused
       return
 
       ! every error: its message, the report file closed, no volumes

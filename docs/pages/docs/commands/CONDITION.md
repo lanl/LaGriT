@@ -208,17 +208,17 @@ dump / avs / out.inp / mo_out
 The report of `condition`:
 
 ```
-condition / thin_units: mo_tet, t_min 2.6500E-01, over 1.600
-  tets: 4608 -> 4672, vertices: 1232 -> 1242
-      unit   volume before    volume after    change
-         2    7.200000E+00    5.418595E+00   -24.74%
-         3    2.480000E+01    2.658141E+01     7.18%
-  the other units are as they were. What went:
-    2 -> 3: volume 1.781405E+00,  24.74% of 2
-  mo_out: 4672 tets, 1242 vertices; now the current mesh object
+condition / thin_units: mo_tet, parts thinner than 0.265 go to a neighbor
+    unit   volume before    volume after    change
+       1    1.600000E+01    1.600000E+01      0.00%
+       2    7.200000E+00    5.418517E+00    -24.74%   (all to 3)
+       3    2.480000E+01    2.658148E+01      7.18%
+  3.7% of the model changed its unit.
+  mo_out: 4704 tets, 1252 vertices; now the current mesh object
+CONDITION thin_units: Done.
 ```
 
-and `compute / plc_check` ends with `Fit to mesh.`
+and `compute / plc_check` ends with `RESULT: GOOD, fit to mesh`.
 
 <img width="760" src="figures/condition_thin_units.svg" alt="A cut through the three units before and after: the thin left part of the middle unit belongs to the upper unit afterward, and the middle unit ends in a straight wall">
 

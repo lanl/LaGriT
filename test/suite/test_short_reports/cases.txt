@@ -7,3 +7,5 @@ sr05_thin      | Cells larger than a thin layer: LOOK, and the reason. As sugges
 sr06_round     | A sphere of 200 triangles with large cells: NOTE, the mesh can be used. As suggested, smaller cells: all is good.
 sr07_errors    | Vertices moved after connect: refused, and every held line is shown. As suggested, connect again: all is good. The errors of mode / verbose.
 sr08_2d        | Triangles: the words for areas and lengths, and the files.
+sr09_steps     | Every step from a model with a thin layer: condition, extract, plc_check (before: NOT fit, after: fit), createpts, connect, cv_check. The counts agree from step to step; no prompt and no command of LaGriT itself; the SUMMARY.
+sr10_left_out  | A spike of 0.05 degrees: connect leaves vertices out, says how many, and the dump is not GOOD.

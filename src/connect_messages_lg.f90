@@ -3,6 +3,9 @@
 !
 ! connect_type_ok     can connect work in this mesh object?
 ! connect_progress    a few lines while a large mesh is made
+! hextotet_report     the new mesh object of hextotet
+! connect_begin, connect_left, connect_flat, connect_report
+!                     what came out of it
 !-----------------------------------------------------------------------
 
 ! connect makes tets (3D) or triangles (2D) in the mesh object itself, so
@@ -107,3 +110,145 @@ subroutine connect_progress(done, all, ncell, nfail, ntopo)
    call to_writloga(trim(ln(1:80)))
    flush (6)
 end subroutine connect_progress
+
+!-----------------------------------------------------------------------
+! The end of connect: how many cells and vertices, the vertices left out,
+! the flat tets that are left, and the time. connect_begin: before it.
+! connect_left(n): n vertices could not be connected. connect_flat(n): n
+! flat tets are left (connect / exact / desliver).
+!-----------------------------------------------------------------------
+module connect_report_lg
+   implicit none
+   real*8, save :: t0 = 0.0d0
+   integer, save :: nleft = 0, nflat = 0
+end module connect_report_lg
+
+subroutine connect_begin()
+   use connect_report_lg, only: t0, nleft, nflat
+   use dump_control_volume_lg, only: clock_now
+   implicit none
+   t0 = clock_now()
+   nleft = 0
+   nflat = 0
+end subroutine connect_begin
+
+subroutine connect_left(n)
+   use connect_report_lg, only: nleft
+   implicit none
+   integer :: n
+   nleft = n
+end subroutine connect_left
+
+subroutine connect_flat(n)
+   use connect_report_lg, only: nflat
+   implicit none
+   integer :: n
+   nflat = n
+end subroutine connect_flat
+
+! ntopo 3: tets, 2: triangles. msgtype(nwds): the kinds of the words of
+! the command; a number in it: only some of the vertices
+subroutine connect_report(ntopo, msgtype, nwds)
+   use connect_report_lg, only: t0, nleft, nflat
+   use dump_control_volume_lg, only: to_writloga, clock_now
+   implicit none
+   integer :: ntopo, nwds
+   integer :: msgtype(nwds)
+   character(len=32) :: cmo
+   character(len=132) :: ln
+   character(len=10) :: kind
+   integer :: nn, ne, ilen, ityp, e
+   real*8 :: t
+   call cmo_get_name(cmo, e)
+   call cmo_get_info('nnodes', cmo, nn, ilen, ityp, e)
+   call cmo_get_info('nelements', cmo, ne, ilen, ityp, e)
+   kind = 'tets'
+   if (ntopo == 2) kind = 'triangles'
+   if (nleft > 0) then
+      write (ln, '(a,i0,a,i0,a,i0,a)') '  '//trim(cmo)//': ', ne, &
+         ' '//trim(kind)//'; ', nleft, ' of ', nn, &
+         ' vertices are NOT connected'
+   else if (any(msgtype(2:nwds) == 1)) then
+      write (ln, '(a,i0,a,i0,a)') '  '//trim(cmo)//': ', ne, &
+         ' '//trim(kind)//', ', nn, ' vertices'
+   else
+      write (ln, '(a,i0,a,i0,a)') '  '//trim(cmo)//': ', ne, &
+         ' '//trim(kind)//', all ', nn, ' vertices connected'
+   end if
+   call to_writloga(ln)
+   if (nflat > 0) then
+      write (ln, '(a,i0,a)') '  ', nflat, ' flat tets are left; '// &
+         'they do not change the Voronoi cells (normal)'
+      call to_writloga(ln)
+   end if
+   t = clock_now() - t0
+   if (t < 1.0d0) then
+      ln = 'LaGriT FINISH: connect'
+   else
+      write (ln, '(a,f0.1,a)') 'LaGriT FINISH: connect, ', t, ' s'
+   end if
+   call to_writloga(ln)
+   call to_writloga(' ')
+end subroutine connect_report
+
+!-----------------------------------------------------------------------
+! hextotet: the new mesh object cmo has nc cells with nen vertices each,
+! and nn vertices. nflat of the cells have no volume; idone 1: they are
+! already taken out.
+!-----------------------------------------------------------------------
+subroutine hextotet_report(cmo, nc, nn, nen, nflat, idone)
+   use dump_control_volume_lg, only: to_writloga
+   implicit none
+   character(len=*) :: cmo
+   integer :: nc, nn, nen, nflat, idone
+   character(len=132) :: ln
+   character(len=10) :: kind, size
+   kind = 'tets'
+   size = 'volume'
+   if (nen == 3) kind = 'triangles'
+   if (nen == 3) size = 'area'
+   write (ln, '(a,i0,a,i0,a)') '  '//trim(cmo)//': ', nc, ' '// &
+      trim(kind)//', ', nn, ' vertices'
+   call to_writloga(ln)
+   if (nflat > 0 .and. idone /= 1 .and. nen == 4) then
+      write (ln, '(a,i0,a)') '  ', nflat, ' of the '//trim(kind)// &
+         ' have no '//trim(size)//': use filter and rmpoint / '// &
+         'zero_volume (normal'
+      call to_writloga(ln)
+      call to_writloga('  where a unit has no thickness)')
+   end if
+end subroutine hextotet_report
+
+! stack / layers: a line of the table of the surfaces
+subroutine stack_line(name, layer, imat, z)
+   use dump_control_volume_lg, only: to_writloga, num_short
+   implicit none
+   character(len=*) :: name
+   integer :: layer, imat
+   real*8 :: z
+   character(len=80) :: ln
+   character(len=24) :: t
+   t = num_short(z, 8)
+   write (ln, '(2x,a21,i7,i10,a28)') name, layer, imat, adjustr(t)
+   call to_writloga(ln)
+end subroutine stack_line
+
+! extract / surfmesh: the new mesh object
+subroutine surfmesh_report(cmo)
+   use dump_control_volume_lg, only: to_writloga
+   implicit none
+   character(len=*) :: cmo
+   character(len=132) :: ln
+   character(len=10) :: kind
+   integer :: nn, ne, nen, ilen, ityp, e
+   call cmo_get_info('nnodes', cmo, nn, ilen, ityp, e)
+   call cmo_get_info('nelements', cmo, ne, ilen, ityp, e)
+   call cmo_get_info('nodes_per_element', cmo, nen, ilen, ityp, e)
+   if (e /= 0) return
+   kind = 'cells'
+   if (nen == 3) kind = 'triangles'
+   if (nen == 2) kind = 'lines'
+   write (ln, '(a,i0,a,i0,a)') '  '//trim(cmo)//': ', ne, ' '// &
+      trim(kind)//', ', nn, ' vertices'
+   call to_writloga(ln)
+end subroutine surfmesh_report

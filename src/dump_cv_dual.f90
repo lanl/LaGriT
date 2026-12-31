@@ -57,7 +57,8 @@ subroutine dump_cv_dual(imsgin, xmsgin, cmsgin, msgtype, nwds, ifirst, &
    use cv_report_lg, only: cv_header, cv_checks_line, cv_tables, &
                            cv_files, cv_first_files, cv_result, &
                            cv_advice, cv_advice_stop, count_ghosts, &
-                           counts_clear, clock_now, done_line
+                           counts_clear, clock_now, done_line, &
+                           cv_summary
    use cv_dual_run, only: want_ghost_faces, nghost_face, &
                           ghost_face_v, ghost_face_vec
    implicit none
@@ -493,6 +494,8 @@ contains
       if (nbad > 0 .and. .not. is_verbose()) &
          call to_writloga('All the numbers of the checks:')
       call hold_end(nbad > 0)
+      call cv_summary(mo, nghost, nen, 'dump / '//trim(cmd(6:)), &
+                      nbad == 0)
    end subroutine short_report
 
    ! exclude: the geometry and zone files written from a copy of the

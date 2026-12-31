@@ -74,7 +74,11 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    use cv_check_lg, only: tree_t, tree_make, tree_near, tree_free
    use plc_thin_lg, only: thin_t, thin_find
    use ball_size_lg, only: ball_sizes, no_ball
-   use dump_control_volume_lg, only: to_writloga
+   use dump_control_volume_lg, only: to_writloga, num_short, &
+                                     clock_now, done_line
+   use log_hold_lg, only: hold_begin, hold_speak, hold_end, is_verbose
+   use cv_report_lg, only: line_ok
+   use run_summary_lg, only: summary_add
    implicit none
    integer :: nwds, ierror
    integer :: imsgin(nwds), msgtype(nwds)
@@ -98,7 +102,13 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    type(thin_t) :: th
    character(len=32) :: plc, lines, corners, patch, thin, current
    character(len=132) :: ln, why
-   real*8 :: angle, tmin, pi
+   real*8 :: angle, tmin, pi, t0
+   ! for the short report: problems of the triangles, of open edges and
+   ! of the materials; per material: volume, is it there, and its least,
+   ! median and largest thickness (-1: no ball)
+   integer :: nbad(3)
+   real*8, allocatable :: volm(:), thk(:, :)
+   logical, allocatable :: havem(:)
    ! per triangle: it has no area
    logical, allocatable :: noarea(:)
    ! per feature edge: the smallest angle there, the number of its
@@ -127,15 +137,26 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    call surface_features(s, angle)
 
    ! the report, one part after another
+   ! (held back; the short report comes first)
    nprob = 0
+   t0 = clock_now()
+   call to_writloga(' ')
+   call to_writloga('plc_check (Piecewise Linear Complex)')
+   write (ln, '(a,i0,a,i0,a)') 'plc_check: the surface '//trim(plc)// &
+      ', ', s%nf, ' triangles, ', s%nn, ' vertices'
+   call to_writloga(ln)
+   call hold_begin()
    call to_writloga(' ')
    call to_writloga('plc_check: the surface '//trim(plc))
    write (ln, '(a,i0,a,i0,a,es10.3)') '  triangles: ', s%nf, &
       ', vertices: ', s%nn, ', mean edge length', s%hmean
    call to_writloga(ln)
    call check_geometry()
+   nbad(1) = nprob
    call check_closed()
+   nbad(2) = nprob - nbad(1)
    call check_materials()
+   nbad(3) = nprob - nbad(1) - nbad(2)
    if (s%labels .and. nprob == 0) call report_thickness()
    call find_lines()
    call report_features()
@@ -159,16 +180,25 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
       call to_writloga('  PROBLEM: '//trim(problems(i)))
    end do
 
+   call hold_speak()
+   call short_report()
    if (lines /= ' ') call make_lines()
    if (corners /= ' ') call make_corners()
    if (patch /= ' ') call make_patch()
    if (thin /= ' ') call make_thin()
+   call done_line('COMPUTE plc_check', t0)
+   if ((nprob > 0 .or. notfit) .and. .not. is_verbose()) &
+      call to_writloga('All the numbers of the checks:')
+   call hold_end(nprob > 0 .or. notfit)
+   call summary_add('plc_check', nprob == 0 .and. .not. notfit)
    ierror = 0
 
 contains
 
    subroutine fail(text)
       character(len=*), intent(in) :: text
+      call hold_speak()
+      call hold_end(.true.)
       call to_writloga('ERROR compute / plc_check: '//text)
    end subroutine fail
 
@@ -309,6 +339,101 @@ contains
    ! ---- the parts of the report
 
    ! One more kind of problem, for the end of the report.
+   ! The short report: each check with OK or LOOK, the materials, the
+   ! feature lines. The numbers and places follow only if a check is not
+   ! OK (or with mode / verbose / on).
+   subroutine short_report()
+      integer :: m, k, no
+      character(len=24) :: w(3)
+      logical :: thick
+      no = count(s%eopen)
+      call verdict('  no flat or double triangles, no loose or double '// &
+                   'vertices', nbad(1))
+      if (s%labels) then
+         write (ln, '(a,i0,a)') '  closed around every material: ', no, &
+            ' open edges'
+      else
+         write (ln, '(a,i0,a)') '  closed: ', no, ' open edges'
+      end if
+      call verdict(ln, nbad(2))
+      if (s%labels) then
+         call verdict('  the materials on both sides of the triangles '// &
+                      'agree', nbad(3))
+      else
+         call verdict('  the triangles are turned the same way', nbad(3))
+      end if
+      if (tmin > 0.0d0) then
+         k = 0
+         if (notfit) k = 1
+         call verdict('  condition: nothing is thinner, closer, or '// &
+                      'shorter than t_min, '//trim(num_short(tmin, 6)), k)
+      end if
+      if (.not. s%labels) then
+         call to_writloga('  '//trim(plc)//' has no itetclr0 and '// &
+                          'itetclr1: the materials are not checked')
+      else
+         thick = allocated(thk)
+         if (thick) call to_writloga(repeat(' ', 31)// &
+                                 'thickness (the largest ball that fits)')
+         ln = '    material          volume'
+         if (thick) ln(29:) = '       least      median     largest'
+         call to_writloga(ln)
+         do m = 1, ubound(volm, 1)
+            if (.not. havem(m)) cycle
+            if (s%nopen(m) > 0) then
+               write (ln, '(i12,a16)') m, 'not closed'
+            else
+               write (ln, '(i12,es16.6)') m, volm(m)
+               if (volm(m) < 0.0d0) ln = trim(ln)//'  inside out'
+            end if
+            if (thick) then
+               w = '-'
+               if (thk(1, m) >= 0.0d0) &
+                  w = [(num_short(thk(k, m), 4), k=1, 3)]
+               write (ln(29:), '(3a12)') (adjustr(w(k)(1:12)), k=1, 3)
+            end if
+            call to_writloga(ln)
+         end do
+      end if
+      write (ln, '(a,i0,a,i0,a)') '  turns of more than '// &
+         trim(num_short(angle, 4))//' degrees: ', nline, &
+         ' feature lines, ', ncorner, ' corners'
+      call to_writloga(ln)
+      call to_writloga(' ')
+      if (nprob == 0 .and. .not. notfit) then
+         if (tmin > 0.0d0) then
+            call to_writloga('  RESULT: GOOD, fit to mesh')
+         else
+            call to_writloga('  RESULT: GOOD, no problem found')
+         end if
+         return
+      end if
+      ln = ' '
+      do k = 1, nprob
+         if (k > 1) ln = trim(ln)//','
+         ln = trim(ln)//' '//trim(problems(k))
+      end do
+      if (notfit) then
+         if (nprob > 0) ln = trim(ln)//','
+         ln = trim(ln)//' thin or close places'
+      end if
+      call to_writloga('  RESULT: NOT fit to mesh:'//trim(ln))
+      if (nprob == 0) then
+         call to_writloga('  Try: condition / thin_units with this '// &
+                          't_min on the model, or a smaller t_min')
+      end if
+   end subroutine short_report
+
+   subroutine verdict(text, bad)
+      character(len=*), intent(in) :: text
+      integer, intent(in) :: bad
+      if (bad == 0) then
+         call line_ok(text, 'OK')
+      else
+         call line_ok(text, 'LOOK')
+      end if
+   end subroutine verdict
+
    subroutine problem(text)
       character(len=*), intent(in) :: text
       nprob = nprob + 1
@@ -545,6 +670,8 @@ contains
       end do
       call to_writloga('    material   volume            open edges')
       n = 0
+      volm = vol
+      havem = there
       do m = 1, mx
          if (.not. there(m)) cycle
          if (s%nopen(m) > 0) then
@@ -575,6 +702,8 @@ contains
       if (e /= 0) return
       mx = max(maxval(s%c0), maxval(s%c1))
       allocate (t(s%nn), w(s%nn), there(0:mx))
+      allocate (thk(3, mx))
+      thk = -1.0d0
       there = .false.
       there(s%c0) = .true.
       there(s%c1) = .true.
@@ -628,6 +757,7 @@ contains
          end do
          write (ln, '(i12,5es11.3)') m, val(at(1)), q, val(at(n))
          call to_writloga(ln)
+         thk(:, m) = [val(at(1)), q(2), val(at(n))]
       end do
    end subroutine report_thickness
 

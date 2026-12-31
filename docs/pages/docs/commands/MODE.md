@@ -71,9 +71,9 @@ If this mode is set, optimization operations will be based on
 
 **`verbose`**/**`on`** | **`off`**
 
-Some commands end with a short report: one line for each check, and every number only if a check is not OK. With **`mode/verbose/on`** they print every line, and LaGriT's own commands inside them. The default is **`off`**. It holds from that line of the input on, for the screen and for the file lagrit.out, which always say the same. The files that a command writes are the same either way.
+Many commands end with a short report: what came out, one line for each check, and every number only if a check is not OK. With **`mode/verbose/on`** they print every line, and LaGriT's own commands inside them. The prompt `Enter a command` is for a person who types; with an input file it is printed only with **`on`**. The default is **`off`**. It holds from that line of the input on, for the screen and for the file lagrit.out, which always say the same. The files that a command writes are the same either way.
 
-The commands are [**`compute/cv_check`**](COMPUTE.md#cv_check), [**`dump/fehm`**, **`dump/stor`**, **`dump/pflotran`**](dump/DUMP3.md) and [**`dump/control_volume`**](dump/DUMP_CONTROL_VOLUME.md).
+The commands with a short report are **`stack/layers`**, **`hextotet`**, [**`condition/thin_units`**](CONDITION.md), **`extract/surfmesh`**, [**`compute/plc_check`**](COMPUTE.md#plc_check), [**`createpts/conforming_voronoi`**](createpts/createpts_conforming_voronoi.md), [**`connect`**](CONNECT1.md), [**`compute/cv_check`**](COMPUTE.md#cv_check), [**`dump/fehm`**, **`dump/stor`**, **`dump/pflotran`**](dump/DUMP3.md) and [**`dump/control_volume`**](dump/DUMP_CONTROL_VOLUME.md).
 
 If something goes wrong and the reason is not clear, put this line in front of the command and run again:
 

@@ -210,6 +210,9 @@ C     *****************************************************************
 C
 C     SET ON/OFF STATUS OF LOG FILES.
 C
+      call log_silent(0)
+      call summary_start()
+      if(mode(1:3).eq.'sil') call log_silent(1)
       if(mode(1:3).ne.'sil') then
          call writset('stat','tty','on',ierr1)
       else

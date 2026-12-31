@@ -34,6 +34,8 @@ module log_hold_lg
    integer, save :: depth = 0
    logical, save :: holding = .false., trouble = .false.
    logical, save :: verbose = .false.
+   ! LaGriT was started with -mode silent
+   logical, save, public :: silent = .false.
    ! verbose as it was at the outermost begin
    logical, save :: open_run = .false.
 
@@ -129,6 +131,108 @@ contains
 end module log_hold_lg
 
 !-----------------------------------------------------------------------
+! run_summary_lg: the block at the end of a run that made checks: the
+! last mesh, the result of each check, the warnings and errors, the time.
+!-----------------------------------------------------------------------
+module run_summary_lg
+   implicit none
+   integer, parameter :: maxres = 12
+   ! nres: how many checks there were; the first maxres by name
+   integer, save :: nres = 0, ngood = 0, nwarn = 0, nerr = 0
+   character(len=60), save :: res(maxres)
+   character(len=120), save :: mesh = ' '
+   integer*8, save :: started = 0
+
+contains
+
+   ! a check is done: its name, and is it good
+   subroutine summary_add(what, good)
+      character(len=*), intent(in) :: what
+      logical, intent(in) :: good
+      nres = nres + 1
+      if (good) ngood = ngood + 1
+      if (nres > maxres) return
+      res(nres) = what//' LOOK'
+      if (good) res(nres) = what//' GOOD'
+   end subroutine summary_add
+
+   subroutine summary_mesh(text)
+      character(len=*), intent(in) :: text
+      mesh = text
+   end subroutine summary_mesh
+
+end module run_summary_lg
+
+! LaGriT starts: the time runs
+subroutine summary_start()
+   use run_summary_lg, only: started
+   implicit none
+   call system_clock(started)
+end subroutine summary_start
+
+! A line that goes to the screen: count warnings and commands that failed
+subroutine summary_count(msg)
+   use run_summary_lg, only: nwarn, nerr
+   implicit none
+   character(len=*) :: msg
+   if (index(msg, 'WARNING') > 0) nwarn = nwarn + 1
+   if (index(msg, 'error in command') > 0) nerr = nerr + 1
+end subroutine summary_count
+
+! LaGriT ends. Nothing is written if there were no checks.
+subroutine summary_write()
+   use run_summary_lg, only: nres, ngood, nwarn, nerr, res, mesh, &
+                             started, maxres
+   implicit none
+   character(len=132) :: ln
+   integer*8 :: now, rate
+   integer :: i, ierr, nw
+   if (nres == 0) return
+   nw = nwarn
+   call put(' ')
+   call put(repeat('=', 70))
+   call put(' SUMMARY')
+   if (len_trim(mesh) > 0) call put('   mesh       '//trim(mesh))
+   if (nres > maxres) then
+      write (ln, '(a,i0,a,i0,a)') '   checks     ', ngood, ' of ', nres, &
+         ' GOOD'
+      call put(ln)
+   else
+      ln = '   checks    '
+      do i = 1, nres
+         if (len_trim(ln) + len_trim(res(i)) + 2 > 78) then
+            call put(trim(ln)//',')
+            ln = repeat(' ', 14)//trim(res(i))
+         else if (i == 1) then
+            ln = '   checks     '//trim(res(i))
+         else
+            ln = trim(ln)//', '//trim(res(i))
+         end if
+      end do
+      call put(ln)
+   end if
+   write (ln, '(a,i0)') '   warnings   ', nw
+   call put(ln)
+   if (nerr > 0) then
+      write (ln, '(a,i0,a)') '   errors     ', nerr, &
+         ' commands did not work: see the lines with ERROR'
+      call put(ln)
+   end if
+   call system_clock(now, rate)
+   write (ln, '(a,i0,a)') '   time       ', &
+      nint(dble(now - started)/dble(rate)), ' s'
+   call put(ln)
+   call put(repeat('=', 70))
+contains
+   subroutine put(msg)
+      character(len=*), intent(in) :: msg
+      character(len=132) :: buf
+      buf = msg
+      call writloga('default', 0, buf, 0, ierr)
+   end subroutine put
+end subroutine summary_write
+
+!-----------------------------------------------------------------------
 ! For the fixed-form files. log_hold_line: iheld in -1: the same line
 ! came just before (for the other log); out 1 if the line is held.
 ! log_hold_flush: LaGriT stops: write what is held. log_verbose: the
@@ -151,9 +255,117 @@ subroutine log_hold_flush()
    call hold_end(.true.)
 end subroutine log_hold_flush
 
+! log_detail: a line that only mode / verbose / on shows.
+subroutine log_detail(msg)
+   use log_hold_lg, only: is_verbose
+   implicit none
+   character(len=*) :: msg
+   integer :: ierr
+   if (is_verbose()) call writloga('default', 0, msg, 0, ierr)
+end subroutine log_detail
+
+! log_rest_note: n more lines of a long list are not shown (they went to
+! log_detail).
+subroutine log_rest_note(n)
+   use log_hold_lg, only: is_verbose
+   implicit none
+   integer :: n, ierr
+   character(len=80) :: ln
+   if (is_verbose()) return
+   write (ln, '(a,i0,a)') '  ... and ', n, &
+      ' more (mode / verbose / on shows them all)'
+   call writloga('default', 0, ln, 0, ierr)
+end subroutine log_rest_note
+
 subroutine log_verbose(ion)
    use log_hold_lg, only: set_verbose
    implicit none
    integer :: ion
    call set_verbose(ion == 1)
 end subroutine log_verbose
+
+! LaGriT was started with -mode silent (ion 1): nothing on the screen,
+! everything in lagrit.out.
+subroutine log_silent(ion)
+   use log_hold_lg, only: silent
+   implicit none
+   integer :: ion
+   silent = ion == 1
+end subroutine log_silent
+
+! A line while a command has turned the screen off: ihide 1, it is not
+! written to lagrit.out either.
+subroutine log_hidden(msg, ihide)
+   use log_hold_lg, only: silent, is_verbose
+   implicit none
+   character(len=*) :: msg
+   integer :: ihide
+   ihide = 0
+   if (silent .or. is_verbose()) return
+   if (index(msg, 'ERROR') > 0 .or. index(msg, 'WARNING') > 0) return
+   ihide = 1
+end subroutine log_hidden
+
+! iprompt 1: a person types the commands (or mode / verbose / on), so
+! "Enter a command" is written. PyLaGriT waits for it: it runs LaGriT in
+! a terminal of its own, which counts as a person.
+subroutine log_prompt(iprompt)
+   use, intrinsic :: iso_c_binding, only: c_int
+   use log_hold_lg, only: is_verbose
+   implicit none
+   integer :: iprompt
+   interface
+      function c_isatty(fd) bind(c, name='isatty') result(r)
+         import :: c_int
+         integer(c_int), value :: fd
+         integer(c_int) :: r
+      end function c_isatty
+   end interface
+   iprompt = 0
+   if (is_verbose()) iprompt = 1
+   if (c_isatty(0_c_int) == 1_c_int) iprompt = 1
+end subroutine log_prompt
+
+! The echo of a command. iuser 1: of the input, 0: one that LaGriT gives
+! itself, shown only with mode / verbose / on. Over 80 characters it goes
+! on in the next line, after a slash if possible, with & as in an input file, so
+! lagrit.log can be run again.
+subroutine echo_command_lg(command, iuser)
+   use log_hold_lg, only: is_verbose
+   implicit none
+   character(len=*) :: command
+   integer :: iuser
+   character(len=132) :: ln
+   character(len=2) :: ahead
+   integer :: a, b, n, ierr
+   if (iuser /= 1 .and. .not. is_verbose()) return
+   n = len_trim(command)
+   a = 1
+   ahead = ' '
+   do
+      if (n - a + 1 <= 80 - merge(0, 2, a == 1)) then
+         b = n
+      else
+         ! after the last slash that fits; if that is far from the end,
+         ! after the last comma or blank (a blank stays before the &: at
+         ! the begin of the next line LaGriT would drop it); none of
+         ! them: a long word is cut
+         b = a - 1 + index(command(a:a + 76), '/', back=.true.)
+         if (b < a + 49) then
+            b = max(b, a - 1 + index(command(a:a + 76), ',', &
+                                     back=.true.))
+            b = max(b, a - 1 + index(command(a:a + 76), ' ', &
+                                     back=.true.))
+         end if
+         if (b < a) b = a + 76
+      end if
+      ln = command(a:b)
+      if (b < n) ln = command(a:b)//'&'
+      if (iuser == 1) call writloga('log', 0, ln, 0, ierr)
+      if (a > 1) ln = ahead//ln
+      call writloga('tty', 0, ln, 0, ierr)
+      call writloga('bat', 0, ln, 0, ierr)
+      a = b + 1
+      if (a > n) exit
+   end do
+end subroutine echo_command_lg
