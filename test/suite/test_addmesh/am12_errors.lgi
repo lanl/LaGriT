@@ -38,7 +38,7 @@ addmesh / intersect / c / a / e
 addmesh / amr / c / p / b
 addmesh / pyramid / c / h / b
 addmesh / excavate / c / a / b
-addmesh / excavate / c / s / s
+addmesh / excavate / c / s / s / connect
 addmesh / excavate / c / a / s / foo
 addmesh / match / c / a / b
 addmesh / match / c / a / b / 1 2

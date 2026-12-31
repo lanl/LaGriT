@@ -348,7 +348,7 @@ C     internal names, see below; cmos is a name in between
       character*32 cmotmp1, cmotmp2, cmos, cname1, cname2
 C     la, lb - mesh1, mesh2 exist and have vertices
 C     pa, pb - three points of mesh1 and of mesh2, for match
-      logical la, lb, lbad, lmerge, lmatch, lconnect
+      logical la, lb, lbad, lmerge, lmatch, lconnect, l2d
       logical lselect
       real*8 pa(3,3), pb(3,3)
       integer irank1, irank3
@@ -536,16 +536,22 @@ C
       if(coperator(1:8).eq.'excavate') then
          call cmo_get_info('itettyp',cmoa,ipitettyp1,len,icmotp,ier)
          call cmo_get_info('itettyp',cmob,ipitettyp2,len,icmotp,ier)
+C        mesh1 can also be a 2D mesh of triangles or quads: dfnWorks
+C        makes room for the lines of intersection in each fracture so.
+C        connect makes tets, so with that word mesh1 must be 3D
          lbad=.false.
+         l2d=.false.
          do it=1,numtet1
-            if(itettyp1(it).lt.ifelmtet) lbad=.true.
+            if(itettyp1(it).lt.ifelmtri) lbad=.true.
+            if(itettyp1(it).lt.ifelmtet) l2d=.true.
          enddo
          do it=1,numtet2
             if(itettyp2(it).ne.ifelmtri) lbad=.true.
          enddo
          if(lbad) then
             write(logmess,'(a)')
-     *      'ERROR ADDMESH: excavate needs a 3D mesh1, triangles mesh2'
+     *      'ERROR ADDMESH: excavate needs a 2D or 3D mesh1, '//
+     *      'triangles mesh2'
             call writloga('default',0,logmess,1,ierr)
             ierror=-3
             goto 9999
@@ -573,6 +579,13 @@ C        now because the commands started below write over cmsgin
                endif
             endif
          enddo
+         if(lconnect.and.l2d) then
+            write(logmess,'(a)')
+     *      'ERROR ADDMESH: excavate / connect needs a 3D mesh1'
+            call writloga('default',0,logmess,1,ierr)
+            ierror=-3
+            goto 9999
+         endif
       endif
 C
 C     add: number of refinements and the word tet or edge; the word can

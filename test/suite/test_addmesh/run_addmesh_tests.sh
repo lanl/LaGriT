@@ -44,7 +44,7 @@ LOGDIR=${LOGS:-logs}
 mkdir -p "$WORK" "$LOGDIR"
 rm -rf "${WORK:?}"/* "${LOGDIR:?}"/*
 
-cp mixed.inp surf.inp "$WORK"/
+cp mixed.inp surf.inp lines.inp "$WORK"/
 echo "lagrit : $LAGRIT"
 for deck in am[0-9]*.lgi; do
     name=${deck%.lgi}

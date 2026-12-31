@@ -22,6 +22,7 @@ THE DECKS
   am11_reflect     x, y, z; bleed, nobleed
   am12_errors      refused input; nothing is made or changed
   am13_delete_turned  delete, mesh2 is turned: boxes, needle, plate, surfaces
+  am14_excavate_2d  mesh1 of triangles or quads in a plane, as dfnWorks uses it
 
 check_addmesh.py works out from the coordinates and cells of mesh1 and
 mesh2 what mesh3 must be, and compares every vertex and cell.

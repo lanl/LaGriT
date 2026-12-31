@@ -107,7 +107,9 @@ joins mesh1, of tets, and mesh2, of hexes. The common surface must have matching
 
 ### **`excavate`** <a name="excavate"></a>
 
-makes room in mesh1, a 3D mesh of any cells, for mesh2, a surface of triangles, such as a fault. The circumscribed sphere of each triangle is computed. All vertices of mesh1 inside a sphere are removed, with all cells that use them. mesh3 is what is left of mesh1. mesh2 is not in it, unless **connect** is given.
+makes room in mesh1, a 2D or 3D mesh of any cells, for mesh2, a surface of triangles, such as a fault. The circumscribed sphere of each triangle is computed. All vertices of mesh1 inside a sphere are removed, with all cells that use them. mesh3 is what is left of mesh1. mesh2 is not in it, unless **connect** is given, which needs a 3D mesh1.
+
+With a 2D mesh1 it makes room for lines: extrude the lines to a narrow strip of triangles that stands on them, use the strip as mesh2, then add the vertices of the lines with [**`copypts`**](COPYPTS.md) and [**`connect`**](CONNECT1.md). dfnWorks puts the lines of intersection into each fracture this way: [am14_excavate_2d.lgi](https://github.com/lanl/LaGriT/blob/master/test/suite/test_addmesh/am14_excavate_2d.lgi).
 
 **connect** adds mesh2 as **`append`** does, and connects all vertices to tets with [**`connect`**](CONNECT1.md). Because the spheres are empty, the triangles of mesh2 are faces of the new tets, if the surface is a Delaunay triangulation and its parts are not too close to each other. The new `itetclr` come from **connect**, not from the cells of mesh1.
 
