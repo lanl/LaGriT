@@ -535,9 +535,14 @@ subroutine cv_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    use plc_surface_lg, only: surface_t, surface_read, surface_edges, &
                              surface_features, surface_volumes
    use dump_control_volume_lg, only: to_writloga, cv_dual_mo_run
+   use log_hold_lg, only: hold_begin, hold_speak, hold_quiet, &
+                          hold_end, is_verbose
+   use cv_report_lg, only: line_ok, cv_checks, cv_result, cv_advice, &
+                           cv_advice_stop, &
+                           count_ghosts, clock_now, done_line
    use cv_dual_run, only: want_cv_faces, cvf_n, cvf_i, cvf_j, &
                           cvf_off, cvf_conn, cvf_xyz, cvf_vol, &
-                          cvf_zero
+                          cvf_zero, last_model
    implicit none
    integer :: nwds, ierror
    integer :: imsgin(nwds), msgtype(nwds)
@@ -561,8 +566,18 @@ subroutine cv_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    real*8, allocatable :: pw(:, :), vin(:), vcv(:)
    integer :: i, k, n, q, ierr, nnodes, nx, it, a, b, no_skip(1), nv, &
               mx, mlow, mhigh
-   real*8 :: d, p(3), sz, limit
+   real*8 :: d, p(3), sz, limit, t0
    logical :: quads
+   ! the short report: the largest error of a volume and its material
+   ! (0: none compared), the ghosts, checks that are not OK
+   real*8 :: vworst
+   integer :: mworst, nghost, nbad
+   ! a face farther off than this part of its cell's size, a volume
+   ! more wrong than this: a NOTE (the mesh is not wrong for it)
+   real*8, parameter :: face_note = 0.10d0, vol_note = 0.01d0
+   ! more than this part of the faces that far off, or a volume more
+   ! wrong than this: the cells do not follow the surfaces: LOOK
+   real*8, parameter :: share_look = 0.01d0, vol_look = 0.05d0
 
    ierror = 1
 
@@ -665,6 +680,24 @@ subroutine cv_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    call read_materials(ierr)
    if (ierr /= 0) return
 
+   ! ---- what comes now; then the work, its lines held back
+   t0 = clock_now()
+   call count_ghosts(mo, gx(1:nx), nghost, why)
+   call to_writloga(' ')
+   call to_writloga('Check how well the Voronoi cells of '//trim(mo)// &
+                    ' conform to the')
+   call to_writloga('Piecewise Linear Complex '//trim(plc))
+   if (nghost > 0) then
+      write (ln, '(a,i0,a)') 'cv_check: the cells of '//trim(mo)// &
+         ' against the surfaces '//trim(plc)//', without ', nghost, &
+         ' ghosts'
+   else
+      ln = 'cv_check: the cells of '//trim(mo)//' against the '// &
+           'surfaces '//trim(plc)
+   end if
+   call to_writloga(ln)
+   call hold_begin()
+
    ! ---- the control volumes and their interface faces
    want_cv_faces = .true.
    call cv_dual_mo_run(mo, trim(options), 'compute / cv_check', 1_8, &
@@ -672,6 +705,7 @@ subroutine cv_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    want_cv_faces = .false.
    if (ierr /= 0) then
       call fail('no control volumes: see the lines above')
+      call cv_advice_stop(4_8)
       return
    end if
 
@@ -736,7 +770,13 @@ subroutine cv_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
          rf(k) = dist(k)/fs(it)
    end do
    call report()
+   call hold_speak()
+   call short_report(nbad)
    if (bad /= ' ') call bad_faces(ierr)
+   call done_line('COMPUTE cv_check', t0)
+   if (nbad > 0 .and. .not. is_verbose()) &
+      call to_writloga('All the numbers of the checks:')
+   call hold_end(nbad > 0)
    call tree_free(tf)
    call tree_free(tv)
    deallocate (cvf_i, cvf_j, cvf_off, cvf_conn, cvf_xyz, cvf_vol, &
@@ -747,6 +787,8 @@ contains
 
    subroutine fail(why)
       character(len=*), intent(in) :: why
+      call hold_speak()
+      call hold_end(.true.)
       call to_writloga('ERROR compute / cv_check: '//why)
       ierror = 1
    end subroutine fail
@@ -963,6 +1005,8 @@ contains
       allocate (vcv(0:mx), vin(0:mx))
       vcv = 0.0d0
       vin = 0.0d0
+      mworst = 0
+      vworst = 0.0d0
       do j = 1, nnodes
          if (.not. ghost(imt(j)) .and. imt(j) >= 0) &
             vcv(imt(j)) = vcv(imt(j)) + cvf_vol(j)
@@ -986,8 +1030,13 @@ contains
             write (ln, '(i10,2x,es16.8,2x,a)') m, vcv(m), &
                'surface not closed: not compared'
          else if (vin(m) /= 0.0d0) then
+            d = (vcv(m) - vin(m))/vin(m)
             write (ln, '(i10,2x,es16.8,2x,es16.8,2x,es10.2)') m, &
-               vcv(m), vin(m), (vcv(m) - vin(m))/vin(m)
+               vcv(m), vin(m), d
+            if (mworst == 0 .or. abs(d) > abs(vworst)) then
+               mworst = m
+               vworst = d
+            end if
          else
             write (ln, '(i10,2x,es16.8,2x,a)') m, vcv(m), &
                'not in the surface'
@@ -995,6 +1044,180 @@ contains
          call to_writloga(ln)
       end do
    end subroutine report
+
+   ! The short report: each check with its number and OK; the volumes
+   ! of the materials. NOTE: a number to look at, the mesh is not wrong
+   ! for it. bad: how many checks are not OK.
+   subroutine short_report(bad)
+      integer, intent(out) :: bad
+      character(len=200) :: look
+      character(len=160) :: words
+      character(len=4) :: w
+      integer :: nchecks, nnote, j, m, nfar, narea, kw
+      logical :: comp
+      real*8 :: worst, c(3), wide, thin
+      call cv_checks(nchecks, bad, look, words)
+      nnote = 0
+      write (ln, '(a,t31,i12)') '  cells', last_model%nkept
+      call to_writloga(ln)
+      call number('Delaunay violations', last_model%nfatal)
+      if (last_model%nfatal == 0 .and. last_model%nviol > 0) &
+         call to_writloga('    (tiny ones, from round-off: '// &
+                          'mode / verbose / on shows them)')
+      call number('negative volumes', last_model%nnegv)
+      call number('negative coefficients', last_model%nneg)
+      if (last_model%asked .and. nghost == 0) &
+         call line_ok('  exclude, '//trim(last_model%asked_for)// &
+                      ': no vertex has this imt', 'LOOK')
+
+      ! the faces with area
+      kw = 0
+      worst = 0.0d0
+      nfar = 0
+      narea = count(.not. cvf_zero)
+      do j = 1, n
+         if (cvf_zero(j)) cycle
+         if (rc(j) > face_note) nfar = nfar + 1
+         if (rc(j) > worst .or. kw == 0) then
+            worst = rc(j)
+            kw = j
+         end if
+      end do
+      if (kw == 0) then
+         call to_writloga('  no faces between materials')
+      else
+         nchecks = nchecks + 1
+         w = 'OK'
+         if (dble(nfar) > share_look*dble(narea)) then
+            w = 'LOOK'
+            call one_bad(bad, look, 'faces off the surfaces')
+         else if (nfar > 0) then
+            w = 'NOTE'
+            nnote = nnote + 1
+         end if
+         write (ln, '(a,t31,f12.1,a)') '  worst face off its surface', &
+            100.0d0*worst, ' % (of its cell)'
+         call line_ok(ln, w)
+      end if
+      if (mworst > 0) then
+         nchecks = nchecks + 1
+         w = 'OK'
+         if (abs(vworst) > vol_look) then
+            w = 'LOOK'
+            call one_bad(bad, look, 'volumes of materials')
+         else if (abs(vworst) > vol_note) then
+            w = 'NOTE'
+            nnote = nnote + 1
+         end if
+         write (ln, '(a,t31,f12.3,a,i0,a)') &
+            '  largest error of a volume', 100.0d0*abs(vworst), &
+            ' % (material ', mworst, ')'
+         call line_ok(ln, w)
+      end if
+
+      ! the materials
+      if (.not. s%labels) then
+         call to_writloga('  volumes: '//trim(plc)//' has no '// &
+                          'itetclr0 and itetclr1: not compared')
+      else
+         call to_writloga('    material           cells          '// &
+                          'surfaces     difference')
+         do m = 1, mx
+            if (vcv(m) == 0.0d0 .and. vin(m) == 0.0d0) cycle
+            if (ghost(m)) cycle
+            comp = vin(m) /= 0.0d0
+            if (open_material(m)) then
+               write (ln, '(i12,es16.6,2x,a)') m, vcv(m), &
+                  'surface not closed: not compared'
+            else if (comp) then
+               write (ln, '(i12,es16.6,es18.6,f13.4,a)') m, vcv(m), &
+                  vin(m), 100.0d0*(vcv(m) - vin(m))/vin(m), ' %'
+            else
+               write (ln, '(i12,es16.6,2x,a)') m, vcv(m), &
+                  'not in the surface'
+            end if
+            call to_writloga(ln)
+         end do
+      end if
+
+      write (words, '(a,i0,a)') 'all ', nchecks, ' checks passed'
+      if (nnote > 0) words = 'the mesh can be used'
+      call cv_result(nchecks, bad, look, nnote, trim(words))
+      if (last_model%nnegv > 0 .or. last_model%nneg > 0 .or. &
+          last_model%asked) call cv_advice(mo, nghost)
+
+      ! the faces far off: how many, where, and what the numbers say
+      ! about the reason
+      if (nfar > 0) then
+         c = center(kw)
+         write (ln, '(a,i0,a,i0,a)') '  ', nfar, ' of ', narea, &
+            ' faces are off by more than 10 % of their cell''s size.'
+         call to_writloga(ln)
+         write (ln, '(a,3(1x,es14.7))') '  The worst is at', c
+         call to_writloga(ln)
+         ! the size of the cells there, and the model's own size there:
+         ! dist/rc and dist/rf
+         wide = 0.0d0
+         thin = 0.0d0
+         m = 0
+         do j = 1, n
+            if (cvf_zero(j) .or. .not. rc(j) > face_note) cycle
+            wide = dist(j)/rc(j)
+            thin = huge(1.0d0)
+            if (rf(j) > 0.0d0) thin = dist(j)/rf(j)
+            if (wide > thin) m = m + 1
+         end do
+         if (2*m > nfar) then
+            call to_writloga('  The cells there are larger than the '// &
+                             'model''s own size (a thin part, or two')
+            call to_writloga('  surfaces that are close).')
+            call to_writloga('  Try: smaller cells there '// &
+                             '(createpts: cells_across with t_min),')
+            call to_writloga('       or no thin parts (condition / '// &
+                             'thin_units with a larger t_min)')
+         else
+            call to_writloga('  Nothing is thin there. Often the '// &
+                             'cells cut across small bends of the')
+            call to_writloga('  surface.')
+            call to_writloga('  Try: smaller cells there (h_ceiling, '// &
+                             'or h_factor of an hfield)')
+         end if
+      else if (abs(vworst) > vol_note .and. mworst > 0) then
+         call to_writloga('  No single face is far off, but '// &
+                          'the errors add up.')
+         call to_writloga('  Try: smaller cells there (h_ceiling, '// &
+                          'or h_factor of an hfield)')
+      end if
+
+   end subroutine short_report
+
+   ! one more check that is not OK
+   subroutine one_bad(bad, look, what)
+      integer, intent(inout) :: bad
+      character(len=*), intent(inout) :: look
+      character(len=*), intent(in) :: what
+      bad = bad + 1
+      if (bad > 1) look = trim(look)//','
+      look = adjustl(trim(look)//' '//what)
+   end subroutine one_bad
+
+   subroutine number(what, k)
+      character(len=*), intent(in) :: what
+      integer, intent(in) :: k
+      write (ln, '(a,t31,i12)') '  '//what, k
+      if (k == 0) then
+         call line_ok(ln, 'OK')
+      else
+         call line_ok(ln, 'LOOK')
+      end if
+   end subroutine number
+
+   ! does the surface of material m not close?
+   logical function open_material(m)
+      integer, intent(in) :: m
+      open_material = .false.
+      if (m <= ubound(s%nopen, 1)) open_material = s%nopen(m) > 0
+   end function open_material
 
    ! the block of the faces marked in use: both ratios, and the
    ! distance of their corners from the surface

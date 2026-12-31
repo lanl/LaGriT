@@ -9,7 +9,7 @@
 !   cv_dual (default) the .stor (stor, fehm) or .uge (pflotran) and the
 !                     boundary areas (fehm, zone_outside) by cv_dual on
 !                     the current mesh object, through cv_dual_mo_run
-!                     (dump_control_volume.f90); the zone and geometry
+!                     (cv_dual_call_lg.f90); the zone and geometry
 !                     files as dumpfehm writes them. The control
 !                     volumes: voronoi (default), median or hybrid
 !                     (here cv_dual's hybrid). The .stor's second line
@@ -52,7 +52,12 @@ subroutine dump_cv_dual(imsgin, xmsgin, cmsgin, msgtype, nwds, ifirst, &
                         write_opt, attrib_option, area_option, &
                         hybrid_option, ihandled, ierror_return)
    use dump_control_volume_lg, only: say, num_text, cv_barea, cv_tag, &
-                                     cv_dual_mo_run
+                                     cv_dual_mo_run, to_writloga
+   use log_hold_lg, only: hold_begin, hold_speak, hold_end, is_verbose
+   use cv_report_lg, only: cv_header, cv_checks_line, cv_tables, &
+                           cv_files, cv_first_files, cv_result, &
+                           cv_advice, cv_advice_stop, count_ghosts, &
+                           counts_clear, clock_now, done_line
    use cv_dual_run, only: want_ghost_faces, nghost_face, &
                           ghost_face_v, ghost_face_vec
    implicit none
@@ -80,6 +85,12 @@ subroutine dump_cv_dual(imsgin, xmsgin, cmsgin, msgtype, nwds, ifirst, &
    ! paraview, root and paraview_mesh, on | off, for cv_dual
    character(len=512) :: view
    character(len=8) :: tets
+   ! the short report: kinds of files, the code they are for, ghosts
+   character(len=80) :: kinds
+   character(len=8) :: code
+   integer :: nghost
+   logical :: quiet
+   real*8 :: t0
    logical :: dump_fehm_word
    external dump_fehm_word
 
@@ -361,20 +372,51 @@ subroutine dump_cv_dual(imsgin, xmsgin, cmsgin, msgtype, nwds, ifirst, &
    end do
 
    call cmo_get_name(mo, ierr)
+   ! ---- the short report: what comes now, then the work with its
+   ! lines held back (log_hold_lg), then the checks, tables and files.
+   ! hybrid: every line as it comes, the table of its steps matters
+   quiet = trim(pol) /= 'hybrid' .and. .not. is_zone
+   t0 = clock_now()
+   call counts_clear()
+   call count_ghosts(mo, iexcl(1:nexcl), nghost, why)
+   call cmo_get_info('nodes_per_element', mo, nen, ilen, ityp, ierr)
+   if (quiet) then
+      if (is_fehm) then
+         kinds = '*.fehmn, *.stor, *.zone, *.area'
+      else if (is_stor) then
+         kinds = '*.stor'
+      else
+         kinds = '*.uge'
+      end if
+      if (len_trim(view) > 0) then
+         kinds = trim(kinds)//', *_cells.vtu'
+         if (tets /= 'off') kinds = trim(kinds)//', *_mesh.vtu'
+      end if
+      code = 'FEHM'
+      if (is_pflo) code = 'PFLOTRAN'
+      call cv_header('dump / '//trim(cmd(6:)), mo, nghost, why, code, &
+                     trim(kinds), nen, pol)
+      call hold_begin()
+   end if
    if (nexcl > 0 .and. is_fehm) then
       if (has_parents()) then
+         if (quiet) call hold_end(.false.)
          call fail(trim(cmd)//': exclude with parent/child vertices '// &
                    'is not done; nothing written')
          return
       end if
    end if
-   call say(trim(cmd)//': control volumes by cv_dual ('//trim(pol)//')')
+   if (.not. quiet .or. is_verbose()) &
+      call say(trim(cmd)//': control volumes by cv_dual ('// &
+               trim(pol)//')')
    want_ghost_faces = nexcl > 0 .and. is_fehm
    nghost_face = 0
    call cv_dual_mo_run(mo, trim(options), trim(command), want_area, &
                        nnodes, ierr)
    want_ghost_faces = .false.
    if (ierr /= 0) then
+      if (quiet) call hold_end(.true.)
+      if (nnodes > 0) call cv_advice_stop(nen)
       if (nnodes == 0) then
          call fail(trim(cmd)//': mesh object '//mo(1:icharlnf(mo))// &
                    ' has no vertices or no cells; nothing written')
@@ -394,6 +436,7 @@ subroutine dump_cv_dual(imsgin, xmsgin, cmsgin, msgtype, nwds, ifirst, &
       if (allocated(cv_barea)) deallocate (cv_barea)
       if (allocated(ghost_face_v)) deallocate (ghost_face_v)
       if (allocated(ghost_face_vec)) deallocate (ghost_face_vec)
+      if (quiet) call short_report()
       return
    end if
 
@@ -416,8 +459,41 @@ subroutine dump_cv_dual(imsgin, xmsgin, cmsgin, msgtype, nwds, ifirst, &
       if (allocated(cv_barea)) deallocate (cv_barea)
    end if
    if (is_fehm) call dump_parent_list(ifile)
+   if (quiet) call short_report()
 
 contains
+
+   ! The checks, the tables and the files; below them every line that
+   ! was held back if a check is not OK.
+   subroutine short_report()
+      integer :: nchecks, nbad
+      character(len=200) :: look
+      character(len=24), parameter :: tail(7) = [character(len=24) :: &
+         '.fehmn', '.stor', '_material.zone', '_multi_mat.zone', &
+         '_interface.zone', '_outside.zone', '_parent_child.list']
+      character(len=256) :: names(8)
+      integer :: j, n
+      call hold_speak()
+      call cv_checks_line(nchecks, nbad, look)
+      call to_writloga(' ')
+      if (is_fehm) then
+         call cv_tables()
+         ! this dump's files in a fixed order, then ParaView's
+         n = icharlnf(ifile)
+         do j = 1, 7
+            names(j) = ifile(1:n)//tail(j)
+         end do
+         names(8) = ifile(1:n)//'_outside_'//cv_tag_of(pol)//'.area'
+         call cv_first_files(names([1, 2, 3, 4, 5, 6, 8, 7]))
+      end if
+      call cv_files(code, nen)
+      call cv_result(nchecks, nbad, look, 0, 'all files written')
+      if (nbad > 0) call cv_advice(mo, nghost)
+      call done_line('DUMP '//trim(cmd(6:)), t0)
+      if (nbad > 0 .and. .not. is_verbose()) &
+         call to_writloga('All the numbers of the checks:')
+      call hold_end(nbad > 0)
+   end subroutine short_report
 
    ! exclude: the geometry and zone files written from a copy of the
    ! mesh object without the ghosts (their vertices and every cell
@@ -550,6 +626,7 @@ contains
          write (logmess, '(a,a10,a,i9,a)') 'Face ', side(s), &
             ' has ', icount, ' nodes (faces shared with ghosts).'
          call writloga('default', 0, logmess, 0, ierr2)
+         call dump_count_face(side(s), icount)
       end do
       write (iu, '(a)') ' '
       write (iu2, '(a)') ' '

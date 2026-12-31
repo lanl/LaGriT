@@ -101,10 +101,7 @@ C
 
         call cv_check
      &   (imsgin,xmsgin,cmsgin,msgtype,nwds,ierror)
-        if (ierror .eq. 0) then
-          write(logmess,'(a)')'COMPUTE cv_check: Done.'
-          call writloga('default',0,logmess,0,ierrw)
-        endif
+C       cv_check writes its last line (Done) itself, with the time
         return
 
       else

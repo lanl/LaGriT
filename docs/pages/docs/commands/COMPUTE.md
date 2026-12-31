@@ -315,7 +315,17 @@ corner from the nearest point of `mo_plc`. It is divided by
   surface. No direction, layer or box is assumed. A surface with no
   other part nearby has no feature size there, and the ratio is 0.
 
-**The report** gives, for each of the two ratios, how many faces are
+**The report** has one line for each check:
+
+| line | OK | NOTE | LOOK |
+|---|---|---|---|
+| Delaunay violations, negative volumes, negative coefficients | 0 | | more than 0: wrong for a flow code |
+| worst face off its surface, over the size of its cell | up to 10% | above 10%, for at most 1% of the faces | above 10%, for more of the faces |
+| largest error of a volume, against the surface | up to 1% | up to 5% | above 5% |
+
+A NOTE does not make the mesh wrong. For NOTE and LOOK the report says how many faces are off, where the worst is, and what to try: smaller cells, or no thin parts, whichever the numbers point to. The faces with zero area are not in these lines. If a check says LOOK, all the numbers follow; [`mode / verbose / on`](MODE.md) shows them always.
+
+**All the numbers** are, for each of the two ratios, how many faces are
 beyond 5% and beyond 10%, and the worst; where the worst is; the same
 for every pair of materials; and each material's volume, from the
 control volumes and from the surface. Many faces can have **zero area**
@@ -342,9 +352,8 @@ it. A ridge that the mesh cuts off shows in the volumes.
 face is bad and `mo_bad` is empty). The current mesh object stays
 current.
 
-**Good to know.** The check runs the same code as `dump / control_volume`: its lines come
-first, a mesh that is not Delaunay is an ERROR, and it writes
-violations.vtu. With 9,200 cells and 38,000 surface triangles, a run
+**Good to know.** The check runs the same code as `dump / control_volume`: a mesh
+that is not Delaunay is an ERROR, and the places are in violations.vtu. With 9,200 cells and 38,000 surface triangles, a run
 that connects the seeds and checks them takes about 3 s.
 
 [Example](#cv_check_example) &nbsp;|&nbsp; [Return to the top](#top)
@@ -656,6 +665,32 @@ moved by up to 0.04, which bends their faces:
 LaGriT prints:
 
 ```
+Check how well the Voronoi cells of mo_mesh conform to the
+Piecewise Linear Complex mo_plc
+cv_check: the cells of mo_mesh against the surfaces mo_plc, without 776 ghosts
+  cells                               1024
+  Delaunay violations                    0                          OK
+  negative volumes                       0                          OK
+  negative coefficients                  0                          OK
+  worst face off its surface          29.3 % (of its cell)          LOOK
+  largest error of a volume          0.057 % (material 2)           OK
+    material           cells          surfaces     difference
+           1    9.004003E+00      9.000000E+00       0.0445 %
+           2    6.995997E+00      7.000000E+00      -0.0572 %
+
+  RESULT: 1 of 5 checks to look at:
+    faces off the surfaces
+  62 of 890 faces are off by more than 10 % of their cell's size.
+  The worst is at  2.1797441E+00  5.8930112E-01  1.2379494E+00
+  Nothing is thin there. Often the cells cut across small bends of the
+  surface.
+  Try: smaller cells there (h_ceiling, or h_factor of an hfield)
+  mo_bad: 93 points, the faces beyond  0.0500 of the feature size
+```
+
+The faces beside the fault were bent on purpose, so one check is not OK. Because of it all the numbers follow below the short report, among them:
+
+```
 cv_check: the control volumes of mo_mesh against the surface mo_plc
   faces between materials: 2900, 2010 of them with zero area
   each face's largest distance   beyond 5%         beyond 10%        worst
@@ -679,7 +714,6 @@ cv_check: the control volumes of mo_mesh against the surface mo_plc
   material   control volumes   surface           difference
          1    9.00400326E+00    9.00000000E+00    4.45E-04
          2    6.99599674E+00    7.00000000E+00   -5.72E-04
-  mo_bad: 93 points, the faces beyond  0.0500 of the feature size
 ```
 
 ![The fault, the interface between materials 1 and 2, and the 93 points of mo_bad along the fault, colored by rel_feature](figures/cv_check_example.svg)

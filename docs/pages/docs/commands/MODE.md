@@ -8,7 +8,7 @@ tags: mode
 ----------------------
 
 
-The MODE Command  sets up several optimization options.
+The MODE Command  sets up several optimization options, and chooses between short and full reports.
 
 
 # SYNTAX
@@ -19,6 +19,8 @@ The MODE Command  sets up several optimization options.
 <b>mode/adaption_field</b>/field_name
 
 <b>mode/recon/geom</b> <b>delaunay adaption</b>
+
+<b>mode/verbose</b>/<b>on</b> | <b>off</b>
 </pre>
   
 
@@ -64,6 +66,20 @@ If this mode is set, optimization operations will be based on
    **`mode/adaption_field`** command.
 
  
+
+### Verbose
+
+**`verbose`**/**`on`** | **`off`**
+
+Some commands end with a short report: one line for each check, and every number only if a check is not OK. With **`mode/verbose/on`** they print every line, and LaGriT's own commands inside them. The default is **`off`**. It holds from that line of the input on, for the screen and for the file lagrit.out, which always say the same. The files that a command writes are the same either way.
+
+The commands are [**`compute/cv_check`**](COMPUTE.md#cv_check), [**`dump/fehm`**, **`dump/stor`**, **`dump/pflotran`**](dump/DUMP3.md) and [**`dump/control_volume`**](dump/DUMP_CONTROL_VOLUME.md).
+
+If something goes wrong and the reason is not clear, put this line in front of the command and run again:
+
+```
+mode/verbose/on
+```
 
 ## EXAMPLES
 

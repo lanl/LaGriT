@@ -41,8 +41,10 @@ def run(exe, work, n, files):
     for name, text in files.items():
         with open(os.path.join(d, name), 'w') as f:
             f.write(text)
+    # the checks read the details of the reports: mode / verbose / on
     with open(d + '/input.lgi') as i, open(d + '/screen.txt', 'w') as o:
-        subprocess.run([exe], stdin=i, stdout=o, stderr=o, cwd=d, check=True)
+        subprocess.run([exe], input='mode / verbose / on\n' + i.read(),
+                       text=True, stdout=o, stderr=o, cwd=d, check=True)
     s = open(d + '/screen.txt').read()
     if 'successfully completed' not in s or re.search(
             r'^ *(ERROR|error in command)', s, re.M):

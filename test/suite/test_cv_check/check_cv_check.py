@@ -27,7 +27,10 @@ def reports(text):
     """Every cv_check report in a LaGriT output, as a dictionary."""
     out = []
     for blk in text.split('cv_check: the control volumes')[1:]:
-        blk = blk.split('COMPUTE cv_check: Done.')[0]
+        blk = blk.split('COMPUTE cv_check: Done')[0]
+        # the details end where the short report begins
+        whole = blk
+        blk = re.split(r'\n  cells  +\d', blk)[0]
         r = {'text': '\n'.join(x.rstrip() for x in blk.split('\n')),
              'pairs': {}, 'vol': {}}
         m = re.search(r'between materials: (\d+), (\d+) of', blk)
@@ -54,7 +57,7 @@ def reports(text):
                                                 for x in m[3].split()]
         for m in re.finditer(r'^ +(\d+) +(\S+E\S+) +(.*?) *$', blk, re.M):
             r['vol'][int(m[1])] = [m[2]] + m[3].split()
-        m = re.search(r'(\w+): (\d+) points, the faces beyond', blk)
+        m = re.search(r'(\w+): (\d+) points, the faces beyond', whole)
         if m:
             r['bad'] = int(m[2])
         out.append(r)

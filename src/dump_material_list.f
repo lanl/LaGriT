@@ -237,6 +237,8 @@ C     User may select just one material
   930       format('Material   ',i9, ' has ',i9, ' nodes.',
      >              ' #nodes/nnodes is ', g20.12)
             call writloga('default',0,log_io,0,ierror)
+C           for the short report of dump / fehm (cv_report_lg.f90)
+            call dump_count(1,imaterial,icount)
             write(iunit,65)
      >              imaterial
 C*****     >  (1:icharlnf(material_name(imaterial)))

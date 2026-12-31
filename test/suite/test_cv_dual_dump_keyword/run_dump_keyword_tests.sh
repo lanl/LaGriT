@@ -67,7 +67,9 @@ grep -v '^#' cases.txt | grep '|' | while IFS='|' read -r name runs rest; do
     mkdir -p "$d"
     cp "$name.lgi" "$d"/
     for f in $INPUTS; do cp "$f" "$d"/; done
-    ( cd "$d" && "$LAGRIT" < "$name.lgi" > run.out 2>&1
+    # every line of the reports is checked: mode / verbose / on
+    ( cd "$d" && { echo 'mode / verbose / on'; cat "$name.lgi"; } |
+        "$LAGRIT" > run.out 2>&1
       echo $? > run.rc )
     # the program runs: argument lists separated by ;;
     k=0

@@ -20,6 +20,16 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   then exact to round-off. See
   [CREATEPTS/CONFORMING_VORONOI](../docs/commands/createpts/createpts_conforming_voronoi.md),
   with two examples in 2D and one in 3D. New suite test_conforming_voronoi.
+- **Short reports, and mode / verbose / on | off:** `compute / cv_check`,
+  `dump / fehm`, `stor`, `pflotran` and `control_volume` print what they
+  compute, one line for each check, a table of the materials and the files
+  with their sizes. If a check is not OK (LOOK), every number follows as
+  before, and a line that begins with "Try:" where the numbers point to the
+  reason: smaller cells, no thin parts, ghosts and `exclude`, or `connect`
+  again. `mode / verbose / on` prints every line always. The screen and
+  lagrit.out say the same, and the files are unchanged, but with `exclude`
+  a violations file is written only if there are violations. See
+  [MODE](../docs/commands/MODE.md). New suite test_short_reports.
 - **cmo / addatt / mo / circumradius / att_name:** a cell attribute with
   the radius of the circle through the vertices of each triangle, or of
   the sphere through the vertices of each tet, for example to select or
@@ -936,3 +946,4 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-30 | | dump / avs, dump / att_node, att_elem, cmo / printatt: numbers below 1e-99 or from 1e100 on keep their E (1.25E-150, not 1.25-150); test_avs_io av20, test_cmo_commands cc09 |
 | 2026-12-30 | | compute / plc_check / t_min: no "no problem found" after "NOT fit to mesh"; README: conforming Voronoi meshes are part of LaGriT |
 | 2026-12-31 | | connect in 2D: an edge between triangles of different materials is flipped too where that makes the mesh Delaunay, unless both its vertices are interface points. In a 2D conforming Voronoi mesh one to three edges outside the model could stay, and dump / fehm refused the mesh; test_connect_2d cd14 |
+| 2026-12-31 | | compute / cv_check, dump / fehm, stor, pflotran, control_volume: a short report, every number if a check is not OK, and what to try; `mode / verbose / on` prints every line; new suite test_short_reports |

@@ -146,6 +146,7 @@ test_cv_dual_entry:run_entry_tests.sh:7:cv_dual,errors,stor,2d,3d,dfn
 test_cv_dual_control_volume:run_control_volume_tests.sh:2:cv_dual,stor,errors,2d,3d,dfn
 test_cv_dual_dump_keyword:run_dump_keyword_tests.sh:2:cv_dual,stor,fehm,errors,2d,3d,dfn
 test_cv_check:run_cv_check_tests.sh:6:cv_dual,interpolate,errors,3d
+test_short_reports:run_short_reports_tests.sh:8:cv_dual,stor,fehm,errors,2d,3d
 test_plc_check:run_plc_check_tests.sh:3:extract,errors,3d
 test_condition:run_condition_tests.sh:8:condition,extract,errors,2d,3d
 test_conforming_voronoi:run_conforming_voronoi_tests.sh:35:createpts,connect,cv_dual,fehm,errors,2d,3d,slow

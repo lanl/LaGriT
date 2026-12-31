@@ -59,10 +59,15 @@ module cv_dual_run
    private
    public :: run_start, run_mesh, run_finish, run_abandon, &
              log_options, want_vertex_stats, vertex_stats
+   ! the numbers of the last run that ended well (report_model), for
+   ! LaGriT's short reports
+   public :: last_model, model_t
    public :: want_ghost_faces, nghost_face, ghost_face_v, &
              ghost_face_vec
    public :: want_cv_faces, cvf_n, cvf_i, cvf_j, cvf_off, cvf_conn, &
              cvf_xyz, cvf_vol, cvf_zero
+
+   type(model_t), save :: last_model
 
    ! For LaGriT's dump / fehm ... / exclude: with want_ghost_faces set
    ! and exclude given, exclude_reduce lists every face between a kept
@@ -207,6 +212,8 @@ contains
       errmsg = ' '
       ndim = 3
       if (m%nen == 3) ndim = 2
+      last_model = model_t()
+      last_model%nkept = -1      ! no numbers yet
 
       ! parent/child chains (split control volumes): not yet
       npar = count(m%itp1(1:m%nnodes) == itp_parent)
@@ -246,7 +253,10 @@ contains
                           opt%delaunay_tol, opt%delaunay_fatal, dst)
       call report_delaunay(m%nen, dst, m%itetclr, not_delaunay)
       call timer_stop()
-      if (dst%rec%n > 0) then
+      ! boundary facets are flagged too; with exclude they are at the
+      ! ghosts and do not matter: no file for them alone
+      if (sum(dst%nviol) > 0 .or. &
+          (dst%rec%n > 0 .and. opt%nexclude == 0)) then
          call timer_start('violations file')
          call write_violations_vtu(opt%violations, m%nen, m%nnodes, &
                                    m%xic, m%yic, m%zic, dst%rec, ierr)
@@ -403,6 +413,7 @@ contains
 
       ! last, what is left on the screen: the numbers that matter
       call report_model(ndim, model)
+      last_model = model
       return
 
       ! every error: its message, the report file closed, no volumes

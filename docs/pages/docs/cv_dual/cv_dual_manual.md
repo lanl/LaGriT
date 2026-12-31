@@ -483,7 +483,9 @@ file and the report.
 When the Delaunay check flags any facet (a violation, or a boundary
 circumcenter outside), cv_dual writes the flagged facets to
 `violations.vtu` (or the file given by `-violations`), whether or not
-the run goes on. With nothing flagged, no file is written.
+the run goes on. With nothing flagged, no file is written. With
+`exclude`, boundary facets alone do not make a file: they are at the
+ghosts.
 
 It is a VTK XML unstructured grid, in ASCII, which ParaView opens
 directly. Open the mesh `.inp` in the same ParaView window (ParaView
@@ -892,7 +894,9 @@ is a fork within one fracture, not an intersection.
 
 ## 12. The report
 
-Everything cv_dual prints goes to the screen. `-report FILE` writes a
+This is the report of the program, and in LaGriT with `mode / verbose / on`;
+without it LaGriT prints a short report, and this one below it if a check
+is not OK. Everything cv_dual prints goes to the screen. `-report FILE` writes a
 copy of it, line for line, to FILE, which is useful for scripts and
 for runs whose screen output is lost. A run prints, in order:
 

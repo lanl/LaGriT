@@ -348,7 +348,9 @@ with **dump/fehm** not the geometry and zone files either. Without
 either word the message also names **matbld** (the file matbld wrote
 before) and, for a mesh that is not Delaunay, **median**. The facets the Delaunay check flags (beyond its tolerance,
 and the few slightly off that it accepts with a WARNING) go to
-file\_name\_violations.vtu, beside the dump's files, for ParaView.
+file\_name\_violations.vtu, beside the dump's files, for ParaView. With **exclude** this file is written only if there are violations.
+
+**The report** on the screen and in lagrit.out is short: what is computed, one line for the checks (Delaunay, volumes, coefficients, closed boundary), with **dump/fehm** the cells of each material and of each outside face, and the files with their sizes. If a check is not OK, it says LOOK, what to try if the numbers point to a reason, and then every number. [**mode/verbose/on**](../MODE.md) shows every number always. With **hybrid** every line is printed as well.
 
 The kind of control volumes, with **cv_dual**:
 

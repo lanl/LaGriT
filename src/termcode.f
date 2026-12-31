@@ -36,5 +36,7 @@ C
        implicit real*8 (a-h,o-z)
       idebug=0
       if(idebug.eq.1) print *,"In stub routine: termcode"
+C     detail lines that are held back are written before the stop
+      call log_hold_flush()
       stop
       end
