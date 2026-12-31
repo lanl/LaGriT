@@ -277,8 +277,8 @@ the cells of the kept vertices only (whole cells, computed on the
 whole mesh, so the cells next to the ghosts end on the conforming
 faces), ROOT_faces.vtu their faces, ROOT_negative.vtu the negative
 coefficients between two kept vertices (the summary's counts are of
-the whole mesh, ghosts too; the last block of the report,
-COMPUTATIONAL MESH, gives those that are written and those that are
+the whole mesh, ghosts too; the last block of the full report
+(`mode / verbose / on`), COMPUTATIONAL MESH, gives those that are written and those that are
 excluded: on a conforming Voronoi mesh all negative ones are on the hull
 of the ghosts and excluded), and ROOT_mesh.vtu the input
 cells with at least one kept vertex; the vertex numbers in them are
@@ -356,6 +356,8 @@ For a boundary facet, a cell whose circumcenter lies outside the mesh
 and written to the violations file but does not stop the command; a
 negative coefficient at that edge is likely.
 
+**The report** on the screen and in lagrit.out is short: what is computed, one line for the checks (Delaunay, volumes, coefficients, closed boundary), and the files with their sizes. If a check is not OK, it says LOOK, what to try if the numbers point to a reason, and then every number. [**`mode/verbose/on`**](../MODE.md) shows every number always. With **`cv, hybrid`**, **`cv, blend`**, **`matrix`**, **`check_only`** and **`timing`** every line is printed as well.
+
 **`violations`**, file_name
 
 the facets the Delaunay check flags (violations and boundary
@@ -364,7 +366,8 @@ facet, with cell data **kind** (1 violation, 2 violation across a
 material interface, 3 boundary circumcenter outside),
 **delta_over_L**, **cell1**, **cell2**, **itetclr1**, **itetclr2**
 and **ratio** (circumradius / shortest edge; large means a sliver).
-Default `violations.vtu`; written only when a facet is flagged.
+Default `violations.vtu`; written only when a facet is flagged, and with
+**`exclude`** only for violations (the boundary is then at the ghosts).
 
 **`check_only`**, **`on`** | **`off`**
 

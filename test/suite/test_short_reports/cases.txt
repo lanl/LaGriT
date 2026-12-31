@@ -1,0 +1,9 @@
+# test_short_reports cases: name | what it does
+sr01_good      | A box with two layers, conforming cells and ghosts. Every check is OK: each command prints its short report and no detail line; the tables, the volumes and the list of files are right.
+sr02_verbose   | The same with mode / verbose / on: every detail line, and the same short reports. After mode / verbose / off the details are gone again.
+sr03_ghosts    | The ghosts are not left out, or exclude names a material that no vertex has: LOOK, all the numbers below the report, and what to try. The first model shows that it helps.
+sr04_no_ghosts | Random vertices in a box, without ghosts: negative volumes at the outside. As suggested, hybrid has none.
+sr05_thin      | Cells larger than a thin layer: LOOK, and the reason. As suggested, cells_across with t_min: all is good.
+sr06_round     | A sphere of 200 triangles with large cells: NOTE, the mesh can be used. As suggested, smaller cells: all is good.
+sr07_errors    | Vertices moved after connect: refused, and every held line is shown. As suggested, connect again: all is good. The errors of mode / verbose.
+sr08_2d        | Triangles: the words for areas and lengths, and the files.

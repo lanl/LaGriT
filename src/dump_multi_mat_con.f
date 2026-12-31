@@ -186,6 +186,8 @@ C
   900    format
      >   ('Material ',i9, ' has ',i9, ' multi-material connections.')
          call writloga('default',0,log_io,0,ierror)
+C        for the short report of dump / fehm (cv_report_lg.f90)
+         call dump_count(2,imaterial,icount)
          write(iunit,265) imaterial, ' multi-material connections'
   265    format(i5.5,2x,a)
          write(iunit,270) 'nnum'

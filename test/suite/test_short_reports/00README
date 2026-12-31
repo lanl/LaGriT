@@ -1,0 +1,30 @@
+test_short_reports -- the short reports, mode / verbose (Dec 2026)
+=======================================================================
+
+QUICK START
+
+  sh run_short_reports_tests.sh [path-to-lagrit]     8 decks, about 8 s
+  open summary.html
+
+WHAT IT TESTS
+
+  compute / cv_check, dump / fehm, dump / stor and dump / control_volume
+  end with a short report: one line for each check, the cells of each
+  material, the files with their sizes. If a check is not OK, every
+  number follows, and what to try. mode / verbose / on prints every line.
+
+  sr01, sr02         all is good: the short reports, and with verbose
+  sr03 to sr07       something is wrong: the report says LOOK or NOTE,
+                     the numbers follow, the suggestion is right (each
+                     one is followed, and the result is good)
+  sr08               triangles
+  cases.txt says more about each.
+
+WHAT IS CHECKED (check_short_reports.py)
+
+  The tables against the zone files, the sizes against the disk, no
+  detail line when all is good, every one when not. In every case the
+  screen and lagrit.out say the same (but for the prompts), and no line
+  of the reports is longer than 80 characters.
+
+The other suites that read the detail lines run with mode / verbose / on.

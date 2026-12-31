@@ -78,7 +78,7 @@ C
 C
 C#######################################################################
 C
-      integer i, iunit, jname
+      integer i, iunit, jname, iheld
 C
       character*32 iname
 C
@@ -113,6 +113,29 @@ C
       else
 C
 C        _______________________________________________________________
+C
+C        DETAIL LINES OF A COMMAND WITH A SHORT REPORT ARE HELD BACK
+C        (log_hold_lg.f90): 'default', AND THE ECHO OF COMMANDS, WHICH
+C        COMES TWICE, FOR 'tty' AND FOR 'bat' (ONE OF THEM IS KEPT).
+C        NOT WHEN BOTH LOGS ARE HIDDEN (hf_quiet) OR OFF: THEN THE LINE
+C        IS WRITTEN NOWHERE, AS BEFORE. 'log', THE COMMANDS IN
+C        lagrit.log, IS NEVER HELD.
+C
+         if(iopt.eq.'default'.or.iopt.eq.'tty'.or.iopt.eq.'bat') then
+            jname=0
+            do i=1,numlogs
+               if(logstat(i)(1:2).eq.'on') then
+                  if(logtype(i)(1:3).eq.'tty') jname=jname+1
+                  if(logtype(i)(1:3).eq.'bat') jname=jname+2
+               endif
+            enddo
+            if(jname.gt.0) then
+               iheld=0
+               if(iopt.eq.'bat'.and.jname.eq.3) iheld=-1
+               call log_hold_line(isbefore,imess,isafter,iheld)
+               if(iheld.eq.1) goto 9999
+            endif
+         endif
 C
 C        SEND MESSAGE TO OUTPUT LOGS ACCORDING TO iopt.
 C

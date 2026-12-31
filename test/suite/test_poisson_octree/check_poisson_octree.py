@@ -671,8 +671,12 @@ def run_deck(lagrit, work, deck):
     """Run one deck in work; write its output to <deck>.out and its time
     (s) and peak memory (bytes) to <deck>.rusage."""
     name = deck[:-4]
+    # the checks read every line of the reports: mode / verbose / on
+    full = os.path.join(work, name + ".verbose.lgi")
+    with open(os.path.join(work, deck)) as fin, open(full, "w") as fout:
+        fout.write("mode / verbose / on\n" + fin.read())
     t0 = time.time()
-    with open(os.path.join(work, deck)) as fin, open(os.path.join(work, name + ".out"), "w") as fout:
+    with open(full) as fin, open(os.path.join(work, name + ".out"), "w") as fout:
         p = subprocess.Popen([lagrit], stdin=fin, stdout=fout, stderr=subprocess.STDOUT, cwd=work)
         _, status, ru = os.wait4(p.pid, 0)
     peak = ru.ru_maxrss * (1 if sys.platform == "darwin" else 1024)

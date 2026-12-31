@@ -122,37 +122,45 @@ Note: A node can occur in multiple zones. For instance, a node located on a top 
 
 
 The output from the `dump/fehm` command generates output that is useful for checking the final mesh and to share in reports.
-The following is a table reporting the node count for each material. In this case the bottom layer material 1 has the most nodes and the fault material 4 has the fewest as expected. 
+LaGriT reports what it computes, the checks, the cells of each material and the files. In this case the bottom layer material 1 has the most nodes and the fault material 4 has the fewest as expected.
 
 <pre class="lg-output">
-*********dump_material_lists********
-Minimum material ID value =      1
-Maximum material ID value =      4
-Total possible materials  =      4
-Material      1 has       468 nodes. #nodes/nnodes is   0.417112290859
-Material      2 has       270 nodes. #nodes/nnodes is   0.240641713142
-Material      3 has       204 nodes. #nodes/nnodes is   0.181818187237
-Material      4 has       180 nodes. #nodes/nnodes is   0.160427808762
+dump / fehm: mo_tet
+FEHM OUTPUT: *.fehmn, *.stor, *.zone, *.area
+Compute FEHM geometric coefficients V(i), A(ij)/d(ij)
+V(i):  volume of the Voronoi cell around vertex i
+A(ij): area of the Voronoi face between vertices i and j
+d(ij): distance between vertices i and j (tet edge length)
+
+  cells                               1122
+  Delaunay, volumes, coefficients                                   OK
+
+    material       cells     share   connections to other materials
+           1         468     41.7%           351
+           2         270     24.1%           626
+           3         204     18.2%           357
+           4         180     16.0%           688
+    outside        cells
+    top               66
+    bottom            66
+    left_w           102
+    right_e          102
+    back_n           187
+    front_s          187
+  files for FEHM
+    tet.fehmn                   0.4 MB   the mesh
+    tet.stor                    0.2 MB   volumes and coefficients
+    tet_material.zone          12.5 KB   the cells of each material
+    tet_multi_mat.zone         32.6 KB   connections between materials
+    tet_interface.zone          0.0 KB   empty
+    tet_outside.zone            8.1 KB   the cells at each outside face
+    tet_outside_vor.area       45.7 KB   their areas
+
+  RESULT: GOOD, all files written
+DUMP fehm: Done.
 </pre>
 
-The control volumes and coefficients come from cv_dual (the default of **`dump/fehm`** since LaGriT V3.4.0; [cv_dual OR matbld](../../docs/commands/dump/DUMP3.md#cv_dual-or-matbld)). It first checks the mesh and its Delaunay property, then prints a summary of the control volumes and coefficients. On this mesh the control volumes add up to the mesh volume exactly, and no coefficient is negative. The 3490 zero-area connections (edges whose control volumes only touch, as in a lattice) are left out of the `.stor`.
-
-<pre class="lg-output">
-cv_dual summary
-  vertices                     1122
-  tets                         4800
-  edges                        6501
-  positive tets                4800
-  negative tets                   0
-  mesh volume   4.000000000000E+05
-  sum of control volume   4.000000000000E+05
-  relative difference  0.00E+00
-  negative volumes                0
-  zero-area edges              3490  (zero_tol 1.0E-12)
-  zero_area remove: left out of the output files
-  negative A(ij)                  0
-  minimum A(ij)/d(ij)  1.250000000000E+00
-</pre>
+The control volumes and coefficients come from cv_dual (the default of **`dump/fehm`** since LaGriT V3.4.0; [cv_dual OR matbld](../../docs/commands/dump/DUMP3.md#cv_dual-or-matbld)). It checks the mesh and its Delaunay property, the volumes and the coefficients. All are OK here: no volume and no coefficient is negative. To see every number of the checks, put [**`mode/verbose/on`**](../../docs/commands/MODE.md) in front of the command. The 3490 zero-area connections (edges whose control volumes only touch, as in a lattice) are left out of the `.stor`.
 
 Negative coefficients can occur on non-convex boundaries or with unstructured complex meshes. To find them, [**`dump/control_volume`**](../../docs/commands/dump/DUMP_CONTROL_VOLUME.md) can put each vertex's smallest coefficient A(ij)/d(ij) in the attribute `ccoef_areabydist_min`, and the vertex at the other end of that connection in `ccoef_ij_areabydist_min`. Viewing these attributes can help find areas of the mesh that need adjustment. It is possible that a mesh has values at or very close to zero, in which case they can be ignored. The following pset commands find the interior vertices with a negative coefficient. (Before V3.4.0, **`dump/fehm`** made a similar attribute, `ccoef`; it still does with the keyword **`matbld`**.)
 

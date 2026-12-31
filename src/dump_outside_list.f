@@ -767,6 +767,8 @@ c
             write(log_io,910)ibndflag_name(ntests), ntests, icount
   910       format('Face ',a10,i5,' has ',i9, ' nodes.')
             call writloga('default',0,log_io,0,ierror)
+c           for the short report of dump / fehm (cv_report_lg.f90)
+            call dump_count_face(ibndflag_name(ntests),icount)
 c
             write(iunit,165)
      >        ntests,

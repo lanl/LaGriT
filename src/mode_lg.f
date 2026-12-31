@@ -310,7 +310,26 @@ c
          nwdsout=5
          msgout(5)=1
          call cmo_setatt(imsgout,xmsgout,cmsgout,msgout,nwdsout,ierr)
-C
+c
+c  mode/verbose/on|off: every detail line, or short reports
+c  (log_hold_lg.f90)
+c
+      elseif (cmsgin(2).eq.'verbose') then
+         ier=1
+         if(nwds.ge.3) then
+            if(msgtype(3).eq.3) then
+               if(cmsgin(3).eq.'on'.or.cmsgin(3).eq.'off') ier=0
+            endif
+         endif
+         if(ier.ne.0) then
+            logmess='ERROR mode/verbose needs on or off'
+            call writloga('default',0,logmess,0,ierr)
+         elseif(cmsgin(3).eq.'on') then
+            call log_verbose(1)
+         else
+            call log_verbose(0)
+         endif
+c
 c  if get here illegal mode option
 c
       else
