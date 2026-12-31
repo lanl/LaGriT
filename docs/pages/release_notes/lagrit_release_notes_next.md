@@ -236,6 +236,22 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   The triangle that the ball is on no longer counts, and a vertex gets a ball
   where a triangle on its other side would limit the balls beside it. Meshes
   that worked before are the same, or nearly. New suite test_cvor_rough.
+- **connect in 2D left vertices out where triangles are very small:** a new
+  triangle was refused if its area was under a limit that comes from the size
+  of the whole mesh. In a conforming Voronoi mesh with an angle under about 1
+  degree thousands of vertices could be left out, and trying them again took
+  most of the time. In a coordinate plane a triangle is refused now only if it
+  is turned the wrong way, tested exactly. A box with 12 spikes, the last one
+  0.1 degrees: all 145,691 vertices in 7 s; before, 8,225 were left out after
+  32 s.
+- **connect in 2D, one vertex that replaces many triangles at once** (many
+  vertices on a circle and one inside): with more than 1152 triangles tested
+  LaGriT stopped (`MMVERIFY: Array epilog overwritten`), and with more than 64
+  new ones the areas of the others were wrong, so that the vertex was refused
+  at first. Both are fixed. New cases in test_connect_2d.
+- **connect in 2D, vertices at the same place as another:** connect still leaves
+  them out, and prints one list of the first ten, not three lists and a line
+  each time one is tried. `mode / verbose / on` prints all of it.
 - **addmesh / delete**. Cells of mesh1 were left that overlap mesh2, when only
   their edges or faces cut through it: a few in most meshes, all of them for a
   small turned hex in coarse hexes. They are removed now. Results without such
@@ -978,3 +994,4 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-31 | | createpts / conforming_voronoi: no stop on rough or steep closed surfaces; suite test_cvor_rough |
 | 2026-12-31 | | compute / plc_labels, a new command: itetclr0 and itetclr1 of a closed surface without materials; suite test_plc_labels |
 | 2026-12-31 | | compute / plc_check without itetclr0 and itetclr1: an edge where three triangles meet is no longer an open edge; it says that plc_labels sets them. Suite case pc09 |
+| 2026-12-31 | | connect in 2D: no vertices left out where triangles are very small; no stop where one vertex replaces more than 1152 triangles; suite cases cd15 to cd19, cv26 |

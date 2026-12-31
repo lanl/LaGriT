@@ -1,0 +1,16 @@
+#####################################################################
+# cd19_wheel_old.lgi   (test_connect_2d)
+#
+# WHAT:
+#   The same with old_order: the points come in another order.
+#
+# EXPECT:
+#   every point connected; exactly Delaunay; covers the convex hull.
+#####################################################################
+cmo / create / mo_tri / / / triplane
+read / avs / cd19_wheel_old.pts / mo_tri
+cmo / setatt / mo_tri / imt / 1 0 0 / 1
+cmo / setatt / mo_tri / itp / 1 0 0 / 0
+connect / noadd / old_order
+dump / avs / cd19_wheel_old.inp / mo_tri
+finish

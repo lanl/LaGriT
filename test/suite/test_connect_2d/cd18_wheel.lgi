@@ -1,0 +1,17 @@
+#####################################################################
+# cd18_wheel.lgi   (test_connect_2d)
+#
+# WHAT:
+#   3000 points on a circle and 40 near its center: a point inside
+#   replaces hundreds of triangles at once.
+#
+# EXPECT:
+#   every point connected; exactly Delaunay; covers the convex hull.
+#####################################################################
+cmo / create / mo_tri / / / triplane
+read / avs / cd18_wheel.pts / mo_tri
+cmo / setatt / mo_tri / imt / 1 0 0 / 1
+cmo / setatt / mo_tri / itp / 1 0 0 / 0
+connect / noadd
+dump / avs / cd18_wheel.inp / mo_tri
+finish

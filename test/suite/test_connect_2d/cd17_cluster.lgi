@@ -1,0 +1,17 @@
+#####################################################################
+# cd17_cluster.lgi   (test_connect_2d)
+#
+# WHAT:
+#   300 points in a box of 100 x 100 in the plane y = 7, and 300 in
+#   a spot of 1e-6 x 1e-6 in the middle. LaGriT left points out.
+#
+# EXPECT:
+#   every point connected; exactly Delaunay; covers the convex hull.
+#####################################################################
+cmo / create / mo_tri / / / triplane
+read / avs / cd17_cluster.pts / mo_tri
+cmo / setatt / mo_tri / imt / 1 0 0 / 1
+cmo / setatt / mo_tri / itp / 1 0 0 / 0
+connect / noadd
+dump / avs / cd17_cluster.inp / mo_tri
+finish

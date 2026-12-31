@@ -28,7 +28,7 @@ WHAT IT TESTS
   cv19           the ERRORs, and the WARNING
   cv20           3D, the third example of the manual page
   cv21           3D, ridges, and sharp_angle
-  cv22           sharp corners and edges
+  cv22, cv26     sharp corners and edges
   cv23           models that face the other way (right-hand rule)
   cases.txt says more about each.
 

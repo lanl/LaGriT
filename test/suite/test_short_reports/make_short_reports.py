@@ -108,6 +108,17 @@ def spike(name, deg):
             o.write('%d %d %d\n' % (i + 1, r, k))
 
 
+def twice(name):
+    """12 x 12 vertices, not on a lattice, and 60 of them once more."""
+    p = [(i + .3 * math.sin(3 * i + 7 * j), j + .3 * math.sin(5 * i + 2 * j))
+         for i in range(12) for j in range(12)]
+    p += p[40:100]
+    with open(os.path.join(WORK, name), 'w') as o:
+        o.write('%d 0 0 0 0\n' % len(p))
+        for i, q in enumerate(p):
+            o.write('%d %.17g %.17g 0\n' % ((i + 1,) + q))
+
+
 CHECK = 'compute / cv_check / mo_v / mo_plc'
 
 
@@ -162,13 +173,19 @@ D = {
        'extract / surfmesh / 1,0,0 / mo_plc / mo_c',
        'compute / plc_check / mo_plc / t_min, 0.2']
     + cells(0.3) + [CHECK + ' / exclude, 99'],
-    # so narrow that connect leaves vertices out
-    'sr10_left_out': ['read / avs / spike.inp / mo_plc',
+    # vertices at the same place as another: connect leaves them out. And
+    # a very narrow model, where it has to connect all of them
+    'sr10_left_out': ['cmo / create / mo_2 / / / triplane',
+                      'read / avs / twice.inp / mo_2',
+                      'cmo / setatt / mo_2 / imt / 1,0,0 / 1',
+                      'connect / noadd', 'dump / stor / xs / mo_2',
+                      'read / avs / spike.inp / mo_plc',
                       'createpts / conforming_voronoi / mo_v / mo_plc / '
                       'h_ceiling, 0.3 / imt_id_ghost, 99', 'connect / noadd',
-                      'dump / stor / xs / mo_v / exclude, 99'],
+                      'dump / stor / xt / mo_v / exclude, 99'],
 }
 spike('spike.inp', 0.05)
+twice('twice.inp')
 sphere('sphere.inp', 1.0, 5)
 for name, t in D.items():
     with open(os.path.join(WORK, name + '.lgi'), 'w') as o:

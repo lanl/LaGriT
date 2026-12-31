@@ -170,10 +170,12 @@ C
                lstptl(i)=lstfail(i)
             enddo
             nlstptl=nlstfail
+C           (the steps: only with mode / verbose / on; at the end connect
+C           says how many are left out)
             write(logmess,6200) nlstfail,istep
  6200       format(' There are',i7,
      $       ' points that failed step ',i7)
-            call writloga('default',1,logmess,0,ierr)
+            call log_detail(logmess)
             do  i=1,nlstfail,10
                write(logmess,6400) (lstfail(j),j=i,min(i+9,nlstfail))
  6400          format(2x,10i7)
@@ -183,13 +185,13 @@ C
               write(logmess,6501) ifailr,ifailv
  6501         format(i7,' Points failed volume ratio test ',i7,
      $        ' Points failed min volume test.')
-              call writloga('default',1,logmess,0,ierr)
+              call log_detail(logmess)
             endif
             if (ifailc.ne.0)then
               write(logmess,6502) ifailc
  6502         format( 'Circumsphere problems ',
      *        ' for ',i7,' points')
-              call writloga('default',1,logmess,0,ierr)
+              call log_detail(logmess)
             endif
             if (istep.eq.nstepdgn) then
                istep=1
@@ -215,19 +217,13 @@ C
             write(logmess,7600) nlstfail
  7600       format(i7,' points are being marked because they could',
      $       ' not be connected.')
-            call writloga('default',1,logmess,0,ierr)
+            call log_detail(logmess)
             do  i=1,nlstfail
                k=lstfail(i)
                write(logmess,7700) k,xic(k),yic(k),zic(k)
  7700          format(x,i10,x,3e15.7)
-C              the first ten; all of them with mode / verbose / on
-               if(i.le.10) then
-                  call writloga('default',0,logmess,0,ierr)
-               else
-                  call log_detail(logmess)
-               endif
+               call log_detail(logmess)
             enddo
-            if(nlstfail.gt.10) call log_rest_note(nlstfail-10)
             do i=1,nlstfail
                itp1(lstfail(i))=itp1(lstfail(i))+1000
             enddo
@@ -249,6 +245,8 @@ C
          call fix_small_triangles_lg(npoints,ntets,epsilon,
      *      nlsttts)
          if (nlsttts.ne.0) then
+C           (the name: it was read above only if points had failed)
+            call cmo_get_name(cmo,ierr)
             call cmo_set_info('nnodes',cmo,npoints,1,1,ierr)
             istep=1
             go to 90

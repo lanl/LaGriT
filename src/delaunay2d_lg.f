@@ -78,7 +78,7 @@ C
       integer lpath,itetuse,idx,ivertex,mpnt,markmin,
      *  nit,itetest,itetmin,npath,nstack,ntemp,lentemp,itemp11,
      *  icscode,itetnoo,nblocks,itethih,itetlow,jj,jk,iposo,ii,
-     *  it,nlstmov,ip1,ip2,iface,imove,
+     *  it,nlstmov,ip1,ip2,ip3,iface,imove,
      *  minp,maxp,next,last,
      *  leni,icmotype,ierror,ilstpt,i1,jtetlcl,n,ierr
 
@@ -128,7 +128,8 @@ C        *** POINTERS RELATED TO NEW TETRAHEDRA IN INSERTION POLYHEDRON.
 C     iplane: the plane of the points, for the exact in-circle test
 C     (lg_incircle2d): 3 = xy, 2 = xz, 1 = yz; 0 = a tilted plane,
 C     where the old test with tolerances is used. isgn: its answer.
-      integer iplane,isgn,iold_order,nclear,lenfl,lenvol,lenxic,lenioff
+      integer iplane,isgn,isgnold,igood
+      integer iold_order,nclear,lenfl,lenvol,lenxic,lenioff
       real*8 rr2
 C        *** POINTERS RELATED TO WALKING ALGORITHM
 C
@@ -402,10 +403,28 @@ C  Choose next tet on path by finding the neighbor that has been
 C  visited the fewest times (min of mark) that has the closest rtest.
 C
  102        lpath=lpath+1
+ 	    if(lpath.gt.ntets .and. iplane.gt.0) then
+C              The walk went by all of them: the quick test below can be
+C              wrong for a triangle with almost no area, whose center is
+C              not accurate. Ask every triangle, exactly.
+               lpath=lpath-1
+               do it=1,ntets
+                  idx=ibint(it)
+                  call delaunay2d_incirc(itet(1,idx),itet(2,idx),
+     *               itet(3,idx),mpnt,iplane,xic,yic,zic,isgn)
+                  if (isgn.gt.0) then
+                     itetuse=it
+                     go to 110
+                  endif
+               enddo
+               lpath=lpath+1
+            endif
  	    if(lpath.gt.ntets) then
  	        write(logmess,104) mpnt
  104            format('path longer that ntets for point ',i10)
- 	        call writloga ('default',0,logmess,0,icscode)
+C               (one for each vertex and each time it is tried: only
+C               with mode / verbose / on. connect says how many are left)
+ 	        call log_detail(logmess)
                 do npath=1,lpath-1
                    mark_path(ipath(npath))=0
                 enddo
@@ -438,12 +457,15 @@ C
      *                     (xic(mpnt)-xvor(idx))**2-
      *                     (yic(mpnt)-yvor(idx))**2-
      *                     (zic(mpnt)-zvor(idx))**2
+C                     (a triangle with no center: not a number)
+                      if (rtest(itetest).ne.rtest(itetest))
+     *                   rtest(itetest)=0.5d0*alargenumber
                       if (iplane.gt.0) then
 C                        the walk only needs some cell whose circle
 C                        holds mpnt: skip the exact test where the
 C                        quick one says clearly outside
                          isgn=-1
-                         if (rtest(itetest).gt.-1.0d-6*rr2)
+                         if (.not.(rtest(itetest).le.-1.0d-6*rr2))
      *                      call delaunay2d_incirc(itet(1,idx),
      *                      itet(2,idx),itet(3,idx),mpnt,iplane,
      *                      xic,yic,zic,isgn)
@@ -549,7 +571,10 @@ C
                    endif
                    if(mark_path(itetest).eq.0) then
                       mark_path(itetest)=1
-                      if((ntemp+1).gt.(2*lentemp-1)) then
+C                     (one 8-byte integer in each word; for two 4-byte
+C                     ones the test was 2*lentemp-1, and a cavity of
+C                     more than 1152 triangles was written past the end)
+                      if((ntemp+1).gt.lentemp) then
                          lentemp=ntemp+10000
                          call mmnewlen('temp',isubname,iptemp,
      *                                 lentemp,icscode)
@@ -793,19 +818,22 @@ C           ............................................................
 C           COMPUTE triangle VOLUMES AND VORONOI POINTS.
 C
             do  it=1,itethih-itetlow+1
-              call volume_tri(xic(itetnew(1,it)),yic(itetnew(1,it)),
-     *         zic(itetnew(1,it)),xic(itetnew(2,it)),yic(itetnew(2,it)),
-     *         zic(itetnew(2,it)),xic(itetnew(3,it)),yic(itetnew(3,it)),
-     *         zic(itetnew(3,it)),voltet(it))
-              call voronoi_center_2d(xic(itetnew(1,it)),
-     *         yic(itetnew(1,it)),
-     *         zic(itetnew(1,it)),xic(itetnew(2,it)),yic(itetnew(2,it)),
-     *         zic(itetnew(2,it)),xic(itetnew(3,it)),yic(itetnew(3,it)),
-     *         zic(itetnew(3,it)),rl(1,it),rl(2,it),rl(3,it))
-               volnew(itetlow+it-1)=voltet(it)
-               xvornew(itetlow+it-1)=rl(1,it)
-               yvornew(itetlow+it-1)=rl(2,it)
-               zvornew(itetlow+it-1)=rl(3,it)
+C              triangle jk of the new ones (it alone gave every block the
+C              areas and centers of the first one)
+               jk=itetlow+it-1
+               ip1=itetnew(1,jk)
+               ip2=itetnew(2,jk)
+               ip3=itetnew(3,jk)
+               call volume_tri(xic(ip1),yic(ip1),zic(ip1),
+     *            xic(ip2),yic(ip2),zic(ip2),
+     *            xic(ip3),yic(ip3),zic(ip3),voltet(it))
+               call voronoi_center_2d(xic(ip1),yic(ip1),zic(ip1),
+     *            xic(ip2),yic(ip2),zic(ip2),
+     *            xic(ip3),yic(ip3),zic(ip3),rl(1,it),rl(2,it),rl(3,it))
+               volnew(jk)=voltet(it)
+               xvornew(jk)=rl(1,it)
+               yvornew(jk)=rl(2,it)
+               zvornew(jk)=rl(3,it)
             enddo
 C
 C           ............................................................
@@ -826,6 +854,25 @@ C           INSERTION POLYHEDRON VOLUME.
 C
          vololdt=ssum(nlstold,volold(1),1)
          jj=ismin(nlstnew,volnew(1),1)
+         igood=0
+C        In a coordinate plane both conditions can be decided exactly:
+C        every new triangle must be turned like the old ones. The limits
+C        below come from the size of the whole mesh: they refused good
+C        triangles where the vertices are very close together (thin
+C        parts at angles under about 1 degree), and connect left those
+C        vertices out.
+         if (iplane.gt.0 .and. iabort.eq.0) then
+            igood=1
+            call delaunay2d_orient(iabs(itetold(1,1)),
+     *         iabs(itetold(2,1)),iabs(itetold(3,1)),iplane,
+     *         xic,yic,zic,isgnold)
+            do ii=1,nlstnew
+               call delaunay2d_orient(itetnew(1,ii),itetnew(2,ii),
+     *            itetnew(3,ii),iplane,xic,yic,zic,isgn)
+               if (isgn.eq.0 .or. isgn.ne.isgnold) igood=0
+            enddo
+         endif
+         if (igood.eq.1) go to 2110
          if(volnew(jj).le.epsilona) then
             do ii=1,nlstold
                do jk=1,3
@@ -859,6 +906,7 @@ C              *** RESET itetS BACK TO POSITIVE.
 C              *** RESET itetS BACK TO POSITIVE.
             goto 4980
          endif
+ 2110    continue
 C
 C        _______________________________________________________________
 C        AT THIS STAGE, IF ALL FOUR FACES OF ANY TETRAHEDRON WERE
@@ -1174,6 +1222,29 @@ C
       else
          call lg_incircle2d(yic(i1),zic(i1),yic(i2),zic(i2),
      *      yic(i3),zic(i3),yic(ip),zic(ip),isgn)
+      endif
+      return
+      end
+ 
+C#######################################################################
+      subroutine delaunay2d_orient(i1,i2,i3,iplane,xic,yic,zic,isgn)
+C
+C     Which way is the triangle i1, i2, i3 turned? isgn = 1
+C     counterclockwise, -1 clockwise, 0 no area, exactly (lg_orient2d,
+C     lg_predicates2d.c), in the plane iplane as in delaunay2d_incirc.
+C
+      implicit none
+      integer i1,i2,i3,iplane,isgn
+      real*8 xic(*),yic(*),zic(*)
+      if (iplane.eq.3) then
+         call lg_orient2d(xic(i1),yic(i1),xic(i2),yic(i2),
+     *      xic(i3),yic(i3),isgn)
+      elseif (iplane.eq.2) then
+         call lg_orient2d(xic(i1),zic(i1),xic(i2),zic(i2),
+     *      xic(i3),zic(i3),isgn)
+      else
+         call lg_orient2d(yic(i1),zic(i1),yic(i2),zic(i2),
+     *      yic(i3),zic(i3),isgn)
       endif
       return
       end

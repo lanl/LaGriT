@@ -1,0 +1,17 @@
+#####################################################################
+# cd16_spike_add.lgi   (test_connect_2d)
+#
+# WHAT:
+#   The points of cd15_spike with connect alone, which may add
+#   points: there is nothing to add.
+#
+# EXPECT:
+#   every point connected; exactly Delaunay; covers the convex hull.
+#####################################################################
+cmo / create / mo_tri / / / triplane
+read / avs / cd16_spike_add.pts / mo_tri
+cmo / setatt / mo_tri / imt / 1 0 0 / 1
+cmo / setatt / mo_tri / itp / 1 0 0 / 0
+connect
+dump / avs / cd16_spike_add.inp / mo_tri
+finish

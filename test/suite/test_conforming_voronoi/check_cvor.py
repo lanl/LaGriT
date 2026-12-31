@@ -38,6 +38,7 @@ CELLS = {
     'circles': 396, 'cube': 672, 'last': 431, 'slab': 2023,
     'slab_utm': 2005, 'slab3': 2920, 'fault': 5952, 'sphere_1': 3905,
     'sphere_2': 5981, 'ring': 4955, 'column': 647, 'edges': 745, 'sharp2': 78,
+    'needle': 7156,
     'sharp3': 1556, 'inside2': 165, 'inside3': 2023}
 
 
@@ -453,6 +454,11 @@ def cv22(j):
     j.mesh('sharp3', head=layered([]))
 
 
+def cv26(j):
+    """an angle of 0.1 degrees"""
+    j.mesh('needle', head=layered([]))
+
+
 def cv23(j):
     """models that face the other way"""
     n = [j.text.count(q) for q in (
@@ -563,7 +569,7 @@ def cv19(j):
 CASES = {f.__name__: f for f in (
     cv01, cv02, cv03, cv04, cv05, cv06, cv07, cv08, cv09, cv10, cv11, cv12,
     cv13, cv14, cv15, cv16, cv17, cv18, cv19, cv20, cv21,
-    cv22, cv23, cv24, cv25)}
+    cv22, cv23, cv24, cv25, cv26)}
 
 
 # ---- the pictures

@@ -100,10 +100,56 @@ def dyadic():
     return [(i + d(), j + d()) for i in range(31) for j in range(31)]
 
 
+def spike():
+    """two lines that leave one point at 0.1 degrees, and pairs of points
+    on both sides of each line, as createpts / conforming_voronoi makes
+    them: closer together toward the tip. And 200 points in a box of
+    40 x 40 around it"""
+    import math
+    g = Lcg(17)
+    t = math.tan(math.radians(0.05))
+    out = [(40.0 * g.u() - 20.0, 40.0 * g.u() - 20.0) for _ in range(200)]
+    out = [p for p in out if abs(p[0]) > 0.2]
+    s = 10.0
+    while s > 0.02:
+        w = s * t                       # half the width of the spike there
+        for q in (-1.6 * w, -0.4 * w, 0.4 * w, 1.6 * w):
+            out.append((q, s * (1.0 + 1e-5 * g.u())))
+        s -= 2.0 * w
+        if len(out) > 1500:
+            s *= 0.8
+    return out
+
+
+def cluster():
+    """300 points in a box of 100 x 100, and 300 more in a spot of 1e-6 x
+    1e-6 in the middle of it"""
+    g = Lcg(19)
+    return [(100.0 * g.u(), 100.0 * g.u()) for _ in range(300)] + \
+           [(50.0 + 1e-6 * g.u(), 50.0 + 1e-6 * g.u()) for _ in range(300)]
+
+
+def wheel():
+    """3000 points on a circle, nearly, and 40 close to its center, last:
+    one of them replaces up to 3000 triangles at once"""
+    import math
+    g = Lcg(23)
+    out = []
+    for i in range(3000):
+        a = 2 * math.pi * (i + 0.3 * g.u()) / 3000
+        r = 10.0 + 1e-9 * g.u()
+        out.append((r * math.cos(a), r * math.sin(a)))
+    return out + [(0.1 * g.u(), 0.1 * g.u()) for _ in range(40)]
+
+
 EXTRA = {"cd08_graded": graded, "cd09_stretched": stretched,
          "cd10_jitter": jittered, "cd11_rings": rings,
          "cd12_old_order": graded, "cd13_dyadic": dyadic,
-         "cd14_materials": graded}
+         "cd14_materials": graded, "cd15_spike": spike,
+         "cd16_spike_add": spike, "cd17_cluster": cluster,
+         "cd18_wheel": wheel, "cd19_wheel_old": wheel}
+# not in the xy plane
+PLANE = {"cd17_cluster": ("xz", (0.0, 7.0, 0.0))}
 
 
 def main():
@@ -112,7 +158,8 @@ def main():
     for name, (plane, off) in SETS.items():
         write(d + "/" + name, plane, off, pts)
     for name, f in EXTRA.items():
-        write(d + "/" + name, "xy", (0.0, 0.0, 0.0), f())
+        plane, off = PLANE.get(name, ("xy", (0.0, 0.0, 0.0)))
+        write(d + "/" + name, plane, off, f())
     return 0
 
 

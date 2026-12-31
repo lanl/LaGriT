@@ -250,7 +250,8 @@ def volumes2(blk):
 def sr10(ck, work, out):
     k = blocks(out, 'connect/')[0]
     m = re.search(r'(\d+) of (\d+) vertices are NOT connected', k)
-    ck('connect: vertices left out', m and m[0], m is not None)
+    ck('connect: vertices left out', m and m[0], m is not None and
+       m.groups() == ('60', '204'))
     ck('connect: a short list', len(k.split('\n')), len(k.split('\n')) < 60)
     b = blocks(out, 'dump/stor/')[0]
     ck('dump / stor: not GOOD', 'vertices in no cell' in b,
@@ -258,6 +259,11 @@ def sr10(ck, work, out):
        'RESULT: GOOD, all files' not in b)
     ck('the summary says LOOK', 'dump / stor LOOK' in out,
        'dump / stor LOOK' in out)
+    k = blocks(out, 'connect/')[1]
+    m = re.search(r'all (\d+) vertices connected', k)
+    ck('spike: all vertices connected', m and m[0], m is not None)
+    b = blocks(out, 'dump/stor/')[1]
+    ck('spike: dump / stor GOOD', '', 'RESULT: GOOD, all files' in b)
 
 
 class Checks:
