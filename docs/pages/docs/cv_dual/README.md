@@ -91,7 +91,8 @@ cv_dual -avs MESH.inp [-stor FILE] [-uge FILE] [-tough FILE]
         [-hybrid_tol X] [-alpha_min X] [-hybrid_iter N]
         [-alpha_file FILE] [-delaunay_tol X] [-violations FILE]
         [-check_only on|off] [-report FILE] [-paraview ROOT]
-        [-paraview_faces on|off] [-paraview_subset S]
+        [-paraview_mesh on|off] [-paraview_faces on|off]
+        [-paraview_subset S]
         [-vtu_format binary|ascii] [-vtu_layout new|legacy]
         [-matrix FILE] [-matrix_bins N]
 ```
@@ -115,6 +116,7 @@ be written in one run; the geometry is computed once.
 | `hybrid_iter` | whole number >= 1 | `100` | `cv hybrid` only: the most correction passes |
 | `alpha_file` | file | none | the mesh with alpha and stage per cell, for ParaView |
 | `paraview` | root | none | ParaView files: `ROOT.pvd` (open this), the mesh, the control volumes, the negative coefficients |
+| `paraview_mesh` | `on`, `off` | `on` | `off`: without `ROOT_mesh.vtu`, the triangles or tets |
 | `paraview_faces` | `on`, `off` | `off` | also the dual faces (tets) |
 | `paraview_subset` | `all`, `boundary`, `flagged`, `material N`, `box x1 y1 z1 x2 y2 z2` | `all` | the vertices that get a cell |
 | `vtu_format` | `binary`, `ascii` | `binary` | |

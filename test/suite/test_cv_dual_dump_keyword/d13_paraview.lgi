@@ -1,0 +1,31 @@
+# d13_paraview.lgi -- test_cv_dual_dump_keyword (see 00README)
+# dump / fehm, stor and pflotran with paraview, root: the ParaView files
+# of dump / control_volume, and the other files as without it. The mesh
+# is d10's box with its ghosts. paraview_mesh, off: no root_mesh.vtu.
+cmo / create / mo / / / tet
+createpts / xyz / 7 6 5 / -0.1 -0.1 -0.1 / 1.1 0.9 0.7 / 1 1 1
+cmo / setatt / mo / imt / 1 0 0 / 1
+cmo / setatt / mo / itp / 1 0 0 / 0
+connect
+resetpts / itp
+pset / pg1 / attribute / xic / 1 0 0 / lt 0.
+pset / pg2 / attribute / xic / 1 0 0 / gt 1.
+pset / pg3 / attribute / yic / 1 0 0 / lt 0.
+pset / pg4 / attribute / yic / 1 0 0 / gt 0.8
+pset / pg5 / attribute / zic / 1 0 0 / lt 0.
+pset / pg6 / attribute / zic / 1 0 0 / gt 0.6
+pset / pg / union / pg1 pg2 pg3 pg4 pg5 pg6
+cmo / setatt / mo / imt / pset get pg / 2
+dump / avs / mesh.inp / mo
+dump / fehm / f_one / mo / exclude, 2
+dump / control_volume / mo / paraview, c_pv / exclude, 2
+dump / fehm / f_pv / mo / exclude, 2 / paraview, f_pv
+dump / fehm / f_off / mo / paraview, f_off / paraview_mesh, off / exclude, 2
+dump / fehm / g_one / mo
+dump / control_volume / mo / paraview, c_all
+dump / fehm / g_pv / mo / paraview, g_pv
+dump / stor / s_pv / mo / paraview, s_pv / paraview_mesh, off
+dump / pflotran / p_pv / mo / paraview, p_pv / paraview_mesh, off
+dump / pflotran / p_one / mo
+dump / avs / after.inp / mo
+finish

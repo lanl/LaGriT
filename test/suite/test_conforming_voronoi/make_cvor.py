@@ -306,13 +306,12 @@ cmo / copyatt / mo_tri / mo_tri / yic / zic
 cmo / setatt / mo_tri / zic / 1,0,0 / 0.
 * nothing thinner than 5: the pinch-outs get blunt ends
 condition / thin_units / mo_cond / mo_tri / t_min, 5.
-* the lines, the vertices, the mesh, the FEHM files
+* the lines, the vertices, the mesh, the FEHM files, and the cells
+* for ParaView: layers_cells.vtu
 extract / surfmesh / 1,0,0 / mo_plc / mo_cond
 createpts / conforming_voronoi / mo_vor / mo_plc / h_ceiling, 8.
 connect / noadd
-dump / fehm / layers / mo_vor / exclude, 5
-* the cells for ParaView: layers_cells.vtu
-dump / control_volume / mo_vor / stor, layers.stor / paraview, layers / exclude, 5
+dump / fehm / layers / mo_vor / exclude, 5 / paraview, layers
 dump / avs / layers_vor.inp / mo_vor
 """
 
@@ -357,13 +356,12 @@ cmo / setatt / mo_tri / itetclr / eltset, get, lined / 3
 rmpoint / element / eltset, get, tunnel
 rmpoint / compress
 resetpts / itp
-* the lines, the vertices, the mesh, the FEHM files
+* the lines, the vertices, the mesh, the FEHM files, and the cells
+* for ParaView: tunnel_cells.vtu
 extract / surfmesh / 1,0,0 / mo_plc / mo_tri
 createpts / conforming_voronoi / mo_vor / mo_plc / h_ceiling, 5.
 connect / noadd
-dump / fehm / tunnel / mo_vor / exclude, 4
-* the cells for ParaView: tunnel_cells.vtu
-dump / control_volume / mo_vor / stor, tunnel.stor / paraview, tunnel / exclude, 4
+dump / fehm / tunnel / mo_vor / exclude, 4 / paraview, tunnel
 dump / avs / tunnel_vor.inp / mo_vor
 """
 
@@ -410,10 +408,8 @@ createpts / conforming_voronoi / mo_vor / mo_plc / h_ceiling, 0.5
 connect / exact / noadd
 * do the cells follow the surfaces?
 compute / cv_check / mo_vor / mo_plc / exclude, 4
-* the FEHM files, without the ghosts
-dump / fehm / pinch / mo_vor / exclude, 4
-* the cells for ParaView: pinch_cells.vtu
-dump / control_volume / mo_vor / stor, pinch.stor / paraview, pinch / exclude, 4
+* the FEHM files, without the ghosts, and the cells for ParaView: pinch_cells.vtu
+dump / fehm / pinch / mo_vor / exclude, 4 / paraview, pinch
 dump / avs / pinch_vor.inp / mo_vor
 """
 

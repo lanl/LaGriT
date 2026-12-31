@@ -72,6 +72,10 @@ WHAT IS TESTED
       (kept vertices on the outside; a piece NOT closed).
   er02 exclude commands that must fail: no number, every material,
       dump / pflotran, with matbld, on hexes.
+  d13 dump / fehm, stor and pflotran with paraview, root: the ParaView
+      files equal dump / control_volume's, the others those written
+      without it; paraview_mesh, off leaves out root_mesh.vtu.
+  er04 paraview commands that must fail.
   er01 six commands that must fail: median without cv_dual, cv_dual
       with matbld, two kinds of control volumes, median with binary,
       dump / fehm on a mesh that is not Delaunay and on hexes.
