@@ -105,18 +105,12 @@ c
       command=' '
       error_msg=' '
       call pop_command_lg(ierror)
-      nloop=(len_cmd+79)/80
-      istrt=1
-      iend=min(80,len_cmd)
-      do i=1,nloop
-         write(error_msg,'(a)') command(istrt:iend)
-         call writloga('tty',0,error_msg,0,icscode)
-         call writloga('bat',0,error_msg,0,icscode)
-         if(clevels(nlevels)(1:11).ne.'internal_lg')
-     *    call writloga('log',0,error_msg,0,icscode)
-         istrt=istrt+80
-         iend=min(len_cmd,iend+80)
-      enddo
+c  echo it. LaGriT's own commands: only with mode / verbose / on
+      if(clevels(nlevels)(1:11).ne.'internal_lg') then
+         call echo_command_lg(command(1:max(len_cmd,1)),1)
+      else
+         call echo_command_lg(command(1:max(len_cmd,1)),0)
+      endif
       if (command.eq.' '.or.ierror.ne.0) then
          write(error_msg,9000)
  9000    format ('empty command stack or other stack error',
@@ -141,6 +135,7 @@ c process finish command
          nlevels=nlevels-1
 
          if(nlevels.eq.0) then
+           call summary_write()
            write(error_msg,9001)
  9001      format ('LaGriT successfully completed')
            call writloga('default',0,error_msg,0,icscode)
@@ -763,7 +758,7 @@ C
       include 'commands_lg.h'
       include 'input_lines_lg.h'
       integer ifile,jstrt,ib,ie,icscode,ierror
-      integer ntot,ntc,ios,ibad,iline1
+      integer ntot,ntc,ios,ibad,iline1,iprompt
       character*1 lastnb
       character*1024 cl
       character*200 cwhere
@@ -776,7 +771,11 @@ c
 c
 c  check state - if interactive prompt for command
 c
-      if(clevels(nlevels)(1:14).eq.'interactive_lg') then
+c  (only for a person who types, not for an input file)
+c
+      call log_prompt(iprompt)
+      if(clevels(nlevels)(1:14).eq.'interactive_lg'
+     *   .and.iprompt.eq.1) then
          write(*, 9000)
  9000    format (' Enter a command')
       endif
@@ -803,8 +802,8 @@ c
       if((cmd_buff(1:1).eq.'*').or.(cmd_buff(1:1).eq.'#')) then
          write(error_msg,'(a)')cmd_buff(1:80)
          call writloga('default',0,error_msg,0,icscode)
-         if (clevels(nlevels)(1:14).eq.'interactive_lg')
-     *      write(*,9000)
+         if (clevels(nlevels)(1:14).eq.'interactive_lg'
+     *      .and.iprompt.eq.1) write(*,9000)
          go to 5
       endif
 c

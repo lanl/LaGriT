@@ -232,9 +232,10 @@ createpts / conforming_voronoi / mo_vor / mo_plc / hfield, hf
 
 **The report.** Look at these lines:
 
-- `smallest radius ..., at ...`: how small the cells get, and where. If that is much smaller than you want, something in the model is thin or close there.
-- `without a partner` and `pairs half covered`: 0 for flat surfaces. On curved ones there can be a few, and the faces there are a little off the surface. `compute / cv_check` shows how much.
+- `smallest ball: radius ..., at ...` (2D: `smallest disk`): how small the cells get, and where. If that is much smaller than you want, something in the model is thin or close there.
+- `... have no partner on the other side`: not there for flat surfaces. On curved ones there can be a few, and the faces there are a little off the surface. `compute / cv_check` shows how much.
 - Even on flat surfaces a single face can be off by up to about 1% of a cell, in roughly one mesh of ten: where two vertices nearly coincide, one of them is dropped.
+- [`mode / verbose / on`](../MODE.md) also prints how many balls are on corners, lines and surfaces, the largest radius, the rounds of repair and the `pairs half covered`.
 - `pairs with the same material on both sides`: on a coarse curved surface there can be a few. If there are more than 1%, a WARNING says so: surfaces cross each other, or some triangles are inside out, and `compute / plc_check` finds out which. (A surface or line inside one material, such as a fault, gives the WARNING too. That is fine.)
 - `the section faces -z (right-hand rule): read from that side`: only for your information, the mesh is the same.
 - `ERROR ... material n of mo_plc is inside out`: by the right-hand rule its surfaces face the other way than those of the other materials.
@@ -323,18 +324,15 @@ The report:
 
 ```
 createpts / conforming_voronoi: the lines mo_plc (2D)
-  lines: 20, corners: 16
-  disks on corners: 16, on lines: 134
-  smallest radius 1.787E+00, at  1.865028E+02  3.775074E+01  0.000000E+00
-  largest radius  8.000E+00, rounds of repair: 0
-  seeds at the surfaces: 306, without a partner: 0, pairs half covered: 0
-  seeds inside: 83
-    material       seeds
-           1          87
-           2          49
-           3          54
-           4         126
-           5          73   (ghosts, outside)
+  smallest disk: radius 1.787, at  186.50281  37.75074
+  vertices at the lines: 306, inside: 83
+    material       cells     share
+           1          87     27.5%
+           2          49     15.5%
+           3          54     17.1%
+           4         126     39.9%
+       Total         316
+      ghosts          73            (imt 5, outside the model)
   mo_vor: 389 vertices; now the current mesh object
 CREATEPTS conforming_voronoi: Done.
 ```
@@ -468,13 +466,13 @@ The picture in the middle shows whole cells, only those of the back half: at the
 The end of the report:
 
 ```
-  seeds at the surfaces: 8170, without a partner: 0, pairs half covered: 0
-  seeds inside: 972
-    material       seeds
-           1        2144
-           2        1782
-           3        2984
-           4        2232   (ghosts, outside)
+  vertices at the surfaces: 8170, inside: 972
+    material       cells     share
+           1        2144     31.0%
+           2        1782     25.8%
+           3        2984     43.2%
+       Total        6910
+      ghosts        2232            (imt 4, outside the model)
   mo_vor: 9142 vertices; now the current mesh object
 ```
 

@@ -68,12 +68,14 @@ def report(text, name):
     its WARNING lines"""
     blocks = re.split(r'\n\s*condition/thin_units/', text)[1:]
     b = [t for t in blocks if t.startswith(name + '/')][-1]
-    b = b.split('CONDITION thin_units: Done.')[0]
+    b = b.split('CONDITION thin_units: Done')[0]
     n = [int(v) for v in re.search(
         r'(?:tets|triangles): (\d+) -> (\d+), vertices: (\d+) -> (\d+)',
         b).groups()]
     vol = {int(u): (float(v), float(w)) for u, v, w in re.findall(
         r'\n +(\d+) +([\d.E+-]+) +([\d.E+-]+) +(?:[-\d.]+%|gone)', b)}
+    # the report has all units
+    vol = {u: x for u, x in vol.items() if x[0] != x[1]}
     went = {(int(u), int(w)): float(v) for u, w, v in re.findall(
         r'\n +(\d+) -> (\d+): (?:volume|area) *([\d.E+-]+),', b)}
     pct = [(int(u), int(w), float(v), int(z)) for u, w, v, z in re.findall(

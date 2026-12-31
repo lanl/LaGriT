@@ -31,7 +31,8 @@
 !-----------------------------------------------------------------------
 subroutine condition_lg(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    use thin_units_lg, only: model_t, thin_units, strip, front
-   use dump_control_volume_lg, only: to_writloga
+   use dump_control_volume_lg, only: to_writloga, num_short, &
+                                     clock_now, done_line
    implicit none
    integer :: nwds, ierror
    integer :: imsgin(nwds), msgtype(nwds)
@@ -50,13 +51,14 @@ subroutine condition_lg(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    integer :: geom                 ! and ndimensions_geom of mo_in
    character(len=32) :: mo_out, mo_in
    character(len=132) :: ln, why
-   real*8 :: tmin, over
+   real*8 :: tmin, over, t00
    ! the number of each unit in the mesh object, smallest first; the
    ! units that take thin parts first, in the command and in m
    integer, allocatable :: id(:), prefer(:), first(:)
    integer :: i, e, ierr, nt0, nv0
 
    ierror = 1
+   t00 = clock_now()
    call read_command(ierr)
    if (ierr /= 0) return
    call read_cells(ierr)
@@ -103,7 +105,7 @@ subroutine condition_lg(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    end if
    call report()
    call make_out()
-   call to_writloga('CONDITION thin_units: Done.')
+   call done_line('CONDITION thin_units', t00)
    ierror = 0
 
 contains
@@ -370,6 +372,8 @@ contains
       real*8 :: v0, v1
       integer :: u, w
       logical :: some
+      real*8 :: went(m%nu)
+      character(len=60) :: part
       character(len=6) :: what
       character(len=9) :: cells
       what = merge('volume', 'area  ', nc == 4)
@@ -384,40 +388,68 @@ contains
       call to_writloga(' ')
       write (ln, '(a,es11.4,a,f6.3)') 'condition / thin_units: '// &
          trim(mo_in)//', t_min', tmin, ', over', over
-      call to_writloga(ln)
+      call log_detail(ln)
+      call to_writloga('condition / thin_units: '//trim(mo_in)// &
+                       ', parts thinner than '//trim(num_short(tmin, 6)) &
+                       //' go to a neighbor')
       write (ln, '(a,i0,a,i0,a,i0,a,i0)') '  '//trim(cells)//': ', nt0, &
          ' -> ', size(unit), ', vertices: ', nv0, ' -> ', size(x, 2)
-      call to_writloga(ln)
+      call log_detail(ln)
       some = .false.
       do u = 1, m%nu
-         v0 = sum(move(u, :))
-         v1 = sum(move(:, u))
-         if (all(move(u, :) <= 0.0d0 .or. [(w == u, w=1, m%nu)]) .and. &
-             all(move(:, u) <= 0.0d0 .or. [(w == u, w=1, m%nu)])) cycle
-         if (.not. some) call to_writloga( &
-            '      unit '//adjustr('  '//what//' before')//' '// &
-            adjustr('   '//what//' after')//'    change')
-         some = .true.
-         if (v1 > 0.0d0) then
-            write (ln, '(i10,2es16.6,f9.2,a)') id(u), v0, v1, &
-               100.0d0*(v1/v0 - 1.0d0), '%'
-         else
-            write (ln, '(i10,2es16.6,a)') id(u), v0, v1, '     gone'
-         end if
-         call to_writloga(ln)
+         do w = 1, m%nu
+            if (w /= u .and. move(u, w) > 0.0d0) some = .true.
+         end do
       end do
       if (.not. some) then
          call to_writloga('  nothing to do: no unit is thinner')
          return
       end if
-      call to_writloga('  the other units are as they were. What went:')
+      ! every unit, the ones that did not change too
+      call to_writloga('    unit   '//what//' before    '//what// &
+                       ' after    change')
+      do u = 1, m%nu
+         v0 = sum(move(u, :))
+         v1 = sum(move(:, u))
+         if (v1 > 0.0d0) then
+            write (ln, '(i8,es16.6,es16.6,f10.2,a)') id(u), v0, v1, &
+               100.0d0*(v1/v0 - 1.0d0), '%'
+         else
+            write (ln, '(i8,es16.6,es16.6,a)') id(u), v0, v1, &
+               '       gone'
+         end if
+         ! where its thin parts went, the largest part first
+         went = move(u, :)
+         went(u) = 0.0d0
+         part = '(all to'
+         do w = 1, 3
+            i = maxloc(went, 1)
+            if (went(i) <= 0.0d0) exit
+            if (w > 1) part = trim(part)//','
+            write (part(len_trim(part) + 2:), '(i0)') id(i)
+            went(i) = 0.0d0
+         end do
+         if (w > 1) then
+            if (any(went > 0.0d0)) part = trim(part)//', ...'
+            if (w > 2 .or. any(went > 0.0d0)) part = '(to'//part(8:)
+            ln = trim(ln)//'   '//trim(part)//')'
+         end if
+         call to_writloga(ln)
+      end do
+      v0 = 0.0d0
+      do u = 1, m%nu
+         v0 = v0 + sum(move(u, :)) - move(u, u)
+      end do
+      call to_writloga('  '//trim(num_short(100.0d0*v0/sum(move), 2))// &
+                       '% of the model changed its unit.')
+      call log_detail('  What went:')
       do u = 1, m%nu
          do w = 1, m%nu
             if (w == u .or. move(u, w) <= 0.0d0) cycle
             write (ln, '(4x,i0,a,i0,a,es13.6,a,f7.2,a,i0)') id(u), &
                ' -> ', id(w), ': '//trim(what), move(u, w), ',', &
                100.0d0*move(u, w)/sum(move(u, :)), '% of ', id(u)
-            call to_writloga(ln)
+            call log_detail(ln)
          end do
       end do
    end subroutine report

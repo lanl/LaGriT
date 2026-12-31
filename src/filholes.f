@@ -296,7 +296,7 @@ C
       endif
       write(logmess,'(a,i14)') 
      * ' filholes: reset number of elements: ',ntets
-       call writloga('default',0,logmess,0,ierrdum)
+       call log_detail(logmess)
 
 C
 C     ..................................................................

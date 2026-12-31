@@ -86,6 +86,28 @@ def sphere(name, r, n):
             o.write('%d 0 1\n' % (i + 1))
 
 
+def spike(name, deg):
+    """A box 4 x 3 with a spike of material 1 in material 2: height 2,
+    deg degrees at its tip."""
+    w = 2 * math.tan(math.radians(deg / 2))
+    p = [(0, 0), (4, 0), (4, 3), (0, 3), (2 - w, .5), (2 + w, .5), (2, 2.5)]
+    # (vertex, vertex, material on the right, on the left)
+    s = [(0, 1, 0, 2), (1, 2, 0, 2), (2, 3, 0, 2), (3, 0, 0, 2),
+         (4, 5, 2, 1), (5, 6, 2, 1), (6, 4, 2, 1)]
+    with open(os.path.join(WORK, name), 'w') as o:
+        o.write('%d %d 1 2 0\n' % (len(p), len(s)))
+        for i, q in enumerate(p):
+            o.write('%d %.17g %.17g 0\n' % ((i + 1,) + q))
+        for i, (a, b, _r, k) in enumerate(s):
+            o.write('%d %d line %d %d\n' % (i + 1, k, a + 1, b + 1))
+        o.write('1 1\nimt1, integer\n')
+        for i in range(len(p)):
+            o.write('%d 1\n' % (i + 1))
+        o.write('2 1 1\nitetclr0, integer\nitetclr1, integer\n')
+        for i, (_a, _b, r, k) in enumerate(s):
+            o.write('%d %d %d\n' % (i + 1, r, k))
+
+
 CHECK = 'compute / cv_check / mo_v / mo_plc'
 
 
@@ -132,7 +154,20 @@ D = {
                 'createpts / xyz / 9 9 1 / 0. 0. 0. / 2. 2. 0. / 1 1 0',
                 'cmo / setatt / mo_v / imt / 1,0,0 / 1', 'connect / noadd',
                 'dump / fehm / hf / mo_v / paraview, hview'],
+    # every step of the way, from a model with a thin layer
+    'sr09_steps': layers(THIN)
+    + ['condition / thin_units / mo_c / mo_t / t_min, 0.2',
+       'compute / plc_check / mo_plc / t_min, 0.2',
+       'extract / surfmesh / 1,0,0 / mo_plc / mo_c',
+       'compute / plc_check / mo_plc / t_min, 0.2']
+    + cells(0.3) + [CHECK + ' / exclude, 99'],
+    # so narrow that connect leaves vertices out
+    'sr10_left_out': ['read / avs / spike.inp / mo_plc',
+                      'createpts / conforming_voronoi / mo_v / mo_plc / '
+                      'h_ceiling, 0.3 / imt_id_ghost, 99', 'connect / noadd',
+                      'dump / stor / xs / mo_v / exclude, 99'],
 }
+spike('spike.inp', 0.05)
 sphere('sphere.inp', 1.0, 5)
 for name, t in D.items():
     with open(os.path.join(WORK, name + '.lgi'), 'w') as o:

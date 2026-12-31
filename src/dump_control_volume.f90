@@ -42,7 +42,7 @@ subroutine dump_control_volume(imsgin, xmsgin, cmsgin, msgtype, nwds, &
    use log_hold_lg, only: hold_begin, hold_speak, hold_end, is_verbose
    use cv_report_lg, only: cv_header, cv_checks_line, cv_files, &
                            cv_result, cv_advice, cv_advice_stop, count_ghosts, &
-                           clock_now, done_line
+                           clock_now, done_line, cv_summary
    use cv_dual_log, only: log_set_sink
    use cv_dual_options, only: is_keyword
    use cv_dual_run, only: want_vertex_stats, vertex_stats
@@ -299,6 +299,8 @@ subroutine dump_control_volume(imsgin, xmsgin, cmsgin, msgtype, nwds, &
          call done_line('DUMP control_volume', t0)
          if (nbad > 0 .and. .not. is_verbose()) &
             call to_writloga('All the numbers of the checks:')
+         call cv_summary(mo, nghost, nen, 'dump / control_volume', &
+                         nbad == 0)
       end if
       call hold_end(ierr /= 0 .or. nbad > 0)
    end if

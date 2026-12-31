@@ -664,10 +664,10 @@ C
       enddo
 C
       write(logmess,9026) npoints
- 9026 format("Number of nodes: ",i11)
+ 9026 format("Number of nodes:                    ",i11)
       call writloga('default',0,logmess,0,ier)
       write(logmess,9027) ntets
- 9027 format("Number of elements: ",i11)
+ 9027 format("Number of elements:                 ",i11)
       call writloga('default',0,logmess,0,ier)
       write(logmess,9028) nnegvol
  9028 format("Number of negative volume elements: ",i11)

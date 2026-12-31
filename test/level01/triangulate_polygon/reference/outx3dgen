@@ -1,71 +1,59 @@
- 
- 
-*               * * * * * * * * * * * * * * * * * * * * * * * *                 
-*               *                                             *                 
-*               *    Program:  LaGriT V3.3.3   Linux          *                 
-*               *    Date Compile: 2023/12/20                 *                 
-*               *    Run Time: 2023/Dec 20  13:23:49          *                 
-*               *    Manual:   https://lagrit.lanl.gov        *                 
-*               *                                             *                 
-*               * * * * * * * * * * * * * * * * * * * * * * * *                 
- 
-                               -----oOo-----                                    
-             LaGriT V3 LA-CC-15-069  https://github.com/lanl/LaGriT             
-  Copyright 2016. Triad National Security, LLC.  All rights reserved. This      
-  program was produced under U.S. Government contract 89233218CNA000001         
-  for Los Alamos National Laboratory (LANL), which is operated by Triad         
-  National Security, LLC for the U.S. Department of Energy/National Nuclear     
-  Security Administration.  All rights in the program are reserved by Triad     
-  National Security, LLC, and the U.S. Department of Energy/National Nuclear    
-  Security Administration. The Government is granted for itself and others      
-  acting on its behalf a nonexclusive, paid-up, irrevocable worldwide license   
-  in this material to reproduce, prepare derivative works, distribute copies    
-  to the public, perform publicly and display publicly, and to permit others to 
-  do so. This software is open source and available under the BSD-3 License.    
-                               -----oOo-----                                    
- 
- 
-Output log file: outx3dgen                                                      
-Command log file: logx3dgen                                                     
- 
-* Special-case test that caused crashing                                        
-* on Version 3.2.2 of LaGriT.                                                   
-* Reported by C. Gable.                                                         
-read/input_polygon.inp/mo_poly_work                                             
-read/avs/input_polygon.inp/mo_poly_work                                         
-geniee                                                                          
-finish                                                                          
-cmo/status/brief                                                                
- 
-The current-mesh-object(CMO) is: mo_poly_work                                   
- 
-  1 Mesh Object name: mo_poly_work                                              
-    number of nodes =             4        number of elements =            3    
-    dimensions geometry =         3        element type =                lin    
-    dimensions topology =         1        2 nodes      2 faces      1 edges    
-    boundary flag =        16000000        status =                   active    
- 
- 
-finish                                                                          
-finish                                                                          
-cmo/create/mo_pts///triplane                                                    
-copypts/mo_pts/mo_poly_work                                                     
-copypts added nodes          1 to          4                                    
-cmo/select/mo_pts                                                               
-triangulate/counterclockwise                                                    
-TRIANGULATE: Number of triangle cells =    2                                    
-filter/1,0,0                                                                    
-FILTER:Use internal epsilonl value =   0.116934898923E-10                       
-FILTER:Dudding duplicate points:           0                                    
-finish                                                                          
-rmpoint/compress                                                                
-         0 points removed and          0 elements removed.                      
-RMPOINT: new point count is            4                                        
-RMPOINT: new element count is          2                                        
-finish                                                                          
-resetpts/itp                                                                    
-geniee                                                                          
-finish                                                                          
-finish                                                                          
-finish                                                                          
-LaGriT successfully completed                                                   
+
+
+*               * * * * * * * * * * * * * * * * * * * * * * * *
+*               *                                             *
+*               *    Program:  LaGriT V3.4.0   Linux          *
+*               *    Compiler Name: GNU                       *
+*               *    Compiler Version: 14.2.0                 *
+*               *    Date Compile: 2026/12/31                 *
+*               *    Run Time: 2026/Dec 31  18:04:23          *
+*               *                                             *
+*               * * * * * * * * * * * * * * * * * * * * * * * *
+
+                               -----oOo-----
+             LaGriT V3 LA-CC-15-069  https://github.com/lanl/LaGriT
+             Manual: https://lanl.github.io/LaGriT/pages/manual.html
+  Copyright 2016. Triad National Security, LLC.  All rights reserved. This
+  program was produced under U.S. Government contract 89233218CNA000001
+  for Los Alamos National Laboratory (LANL), which is operated by Triad
+  National Security, LLC for the U.S. Department of Energy/National Nuclear
+  Security Administration.  All rights in the program are reserved by Triad
+  National Security, LLC, and the U.S. Department of Energy/National Nuclear
+  Security Administration. The Government is granted for itself and others
+  acting on its behalf a nonexclusive, paid-up, irrevocable worldwide license
+  in this material to reproduce, prepare derivative works, distribute copies
+  to the public, perform publicly and display publicly, and to permit others to
+  do so. This software is open source and available under the BSD-3 License.
+                               -----oOo-----
+
+
+Output log file: outx3dgen
+Command log file: logx3dgen
+
+* Special-case test that caused crashing
+* on Version 3.2.2 of LaGriT.
+* Reported by C. Gable.
+read/input_polygon.inp/mo_poly_work
+
+The current-mesh-object(CMO) is: mo_poly_work
+
+  1 Mesh Object name: mo_poly_work
+    number of nodes =             4        number of elements =            3
+    dimensions geometry =         3        element type =                lin
+    dimensions topology =         1        2 nodes      2 faces      1 edges
+    boundary flag =        16000000        status =                   active
+
+
+cmo/create/mo_pts///triplane
+copypts/mo_pts/mo_poly_work
+copypts added nodes          1 to          4
+cmo/select/mo_pts
+triangulate/counterclockwise
+TRIANGULATE: Number of triangle cells =          2
+FILTER:Use internal epsilonl value =   0.116934898923E-10
+FILTER:Dudding duplicate points:           0
+         0 points removed and          0 elements removed.
+RMPOINT: new point count is            4
+RMPOINT: new element count is          2
+finish
+LaGriT successfully completed

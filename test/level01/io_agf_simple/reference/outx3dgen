@@ -6,7 +6,7 @@
 *               *    Compiler Name: GNU                       *
 *               *    Compiler Version: 14.2.0                 *
 *               *    Date Compile: 2026/12/31                 *
-*               *    Run Time: 2026/Dec 31  17:30:49          *
+*               *    Run Time: 2026/Dec 31  18:04:19          *
 *               *                                             *
 *               * * * * * * * * * * * * * * * * * * * * * * * *
 
@@ -37,9 +37,6 @@ Command log file: logx3dgen
 * For multi-platform you can read write in this test
 * but your binary files may not compare with reference files
 read/avs/input_unit_tet.inp/cmo
-geniee
-finish
-cmo/status/brief
 
 The current-mesh-object(CMO) is: cmo
 
@@ -50,7 +47,6 @@ The current-mesh-object(CMO) is: cmo
     boundary flag =        16000000        status =                   active
 
 
-finish
 * begin compare fehm
 * write coordinate file only
 dump/coord/output_coord/cmo
@@ -130,48 +126,24 @@ cv_dual summary
 cv_dual Voronoi areas used for outside faces.
 
 assign_quadrant_id epsilon for zero:   1.0000000E-15
-cmo/addatt/cmo/top/vint/scalar/nnodes/linear/permanent/afgx/-5.0/
-finish
 Face top           1 has         4 nodes.
 top        Sum Voronoi      Area_x          Area_y          Area_z
                        0.1000000E+01   0.1000000E+01   0.1000000E+01
-cmo/addatt/cmo/bottom/vint/scalar/nnodes/linear/permanent/afgx/-5.0/
-finish
 Face bottom        2 has         4 nodes.
 bottom     Sum Voronoi      Area_x          Area_y          Area_z
                        0.1000000E+01   0.1000000E+01   0.1000000E+01
-cmo/addatt/cmo/left_w/vint/scalar/nnodes/linear/permanent/afgx/-5.0/
-finish
 Face left_w        3 has         4 nodes.
 left_w     Sum Voronoi      Area_x          Area_y          Area_z
                        0.1000000E+01   0.1000000E+01   0.1000000E+01
-cmo/addatt/cmo/right_e/vint/scalar/nnodes/linear/permanent/afgx/-5.0/
-finish
 Face right_e       5 has         4 nodes.
 right_e    Sum Voronoi      Area_x          Area_y          Area_z
                        0.1000000E+01   0.1000000E+01   0.1000000E+01
-cmo/addatt/cmo/back_n/vint/scalar/nnodes/linear/permanent/afgx/-5.0/
-finish
 Face back_n        6 has         4 nodes.
 back_n     Sum Voronoi      Area_x          Area_y          Area_z
                        0.1000000E+01   0.1000000E+01   0.1000000E+01
-cmo/addatt/cmo/front_s/vint/scalar/nnodes/linear/permanent/afgx/-5.0/
-finish
 Face front_s       4 has         4 nodes.
 front_s    Sum Voronoi      Area_x          Area_y          Area_z
                        0.1000000E+01   0.1000000E+01   0.1000000E+01
-cmo/DELATT//top
-finish
-cmo/DELATT//bottom
-finish
-cmo/DELATT//left_w
-finish
-cmo/DELATT//right_e
-finish
-cmo/DELATT//back_n
-finish
-cmo/DELATT//front_s
-finish
 * dump FEHM files
 * dump / fehm / outbin / cmo / binary / / scalar
 dump/fehm/outascii/cmo/ascii//scalar
@@ -369,8 +341,6 @@ The current-mesh-object(CMO) is: cmo
 * dump / gmv / output.gmv / cmo /
 * dump / gmv / output_ascii.gmv / cmo / ascii
 dump/avs/output.inp/cmo/
-cmo/modatt/-def-/-def-/ioflag/x
-finish
 * end compare here
 * read write ascii binary
 * begin compare write AVS and GMV
@@ -383,15 +353,11 @@ infile test_io.lgi
 *
 cmo/create/cmo///hex
 createpts/brick/xyz/3 3 3/0. 0. 0./1. 1. 1./1 1 1
-Number of nodes:          27
-Number of elements:           8
+Number of nodes:                             27
+Number of elements:                           8
 Number of negative volume elements:           0
 Total volume:     0.100000000000E+01
 cmo/set_id/cmo/both/idnode idelem
-cmo/addatt/cmo idnode/VINT/scalar/nnodes/linear/permanent//0
-finish
-cmo/addatt/cmo idelem/VINT/scalar/nelements/linear/permanent//0
-finish
 cmo/copyatt/cmo/cmo/itetclr/idelem
          8 copied from cmo idelem to -> cmo itetclr
 
@@ -399,8 +365,6 @@ cmo/copyatt/cmo/cmo/imt/idnode
         27 copied from cmo idnode to -> cmo imt1
 
 dump avs output_hex8_ascii.inp cmo ascii
-cmo/modatt/-def-/-def-/ioflag/x
-finish
 dump lagrit output_hex8_ascii.lagrit cmo ascii
 dump lagrit output_hex8_binary.lagrit cmo binary
 **********************
@@ -408,49 +372,26 @@ dump lagrit output_hex8_binary.lagrit cmo binary
 cmo delete cmo
      Released Mesh Object: cmo
 read lagrit output_hex8_ascii.lagrit cmo
-cmo/addatt/cmo/idnode/VINT/scalar/nnodes/linear/permanent/agltn
-finish
-cmo/addatt/cmo/idelem/VINT/scalar/nelements/linear/permanent/agltn
-finish
 read / lagrit:     1 mesh objects, ascii file
 cmo delete cmo
      Released Mesh Object: cmo
 read lagrit output_hex8_ascii.lagrit cmo
-cmo/addatt/cmo/idnode/VINT/scalar/nnodes/linear/permanent/agltn
-finish
-cmo/addatt/cmo/idelem/VINT/scalar/nelements/linear/permanent/agltn
-finish
 read / lagrit:     1 mesh objects, ascii file
 **********************
 * read lagrit binary twice
 cmo delete cmo
      Released Mesh Object: cmo
 read lagrit output_hex8_binary.lagrit cmo
-cmo/addatt/cmo/idnode/VINT/scalar/nnodes/linear/permanent/agltn
-finish
-cmo/addatt/cmo/idelem/VINT/scalar/nelements/linear/permanent/agltn
-finish
 read / lagrit:     1 mesh objects, binary file
 cmo delete cmo
      Released Mesh Object: cmo
 read lagrit output_hex8_binary.lagrit cmo
-cmo/addatt/cmo/idnode/VINT/scalar/nnodes/linear/permanent/agltn
-finish
-cmo/addatt/cmo/idelem/VINT/scalar/nelements/linear/permanent/agltn
-finish
 read / lagrit:     1 mesh objects, binary file
 **********************
 * read avs ascii twice
 cmo delete cmo
      Released Mesh Object: cmo
 read/avs/output_hex8_ascii.inp/cmo
-cmo/addatt/cmo/idnode/VINT/scalar/nnodes/linear/permanent/gxaf/0.0
-finish
-cmo/addatt/cmo/idelem/VINT/scalar/nelements/linear/permanent/gxaf/0.0
-finish
-geniee
-finish
-cmo/status/brief
 
 The current-mesh-object(CMO) is: cmo
 
@@ -461,17 +402,9 @@ The current-mesh-object(CMO) is: cmo
     boundary flag =        16000000        status =                   active
 
 
-finish
 cmo delete cmo
      Released Mesh Object: cmo
 read/avs/output_hex8_ascii.inp/cmo
-cmo/addatt/cmo/idnode/VINT/scalar/nnodes/linear/permanent/gxaf/0.0
-finish
-cmo/addatt/cmo/idelem/VINT/scalar/nelements/linear/permanent/gxaf/0.0
-finish
-geniee
-finish
-cmo/status/brief
 
 The current-mesh-object(CMO) is: cmo
 
@@ -483,7 +416,14 @@ The current-mesh-object(CMO) is: cmo
 
 
 finish
-finish
 * end compare here
 finish
+
+======================================================================
+ SUMMARY
+   mesh       cmo: 8 cells, 5 tets
+   checks     dump / fehm GOOD
+   warnings   0
+   time       0 s
+======================================================================
 LaGriT successfully completed

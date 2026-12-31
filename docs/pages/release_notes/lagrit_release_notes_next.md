@@ -30,6 +30,16 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   lagrit.out say the same, and the files are unchanged, but with `exclude`
   a violations file is written only if there are violations. See
   [MODE](../docs/commands/MODE.md). New suite test_short_reports.
+- **Shorter screen output for input files:** no `Enter a command` (it is for a
+  person who types) and none of LaGriT's own commands. `stack / layers`,
+  `hextotet`, `condition / thin_units`, `extract / surfmesh`,
+  `compute / plc_check`, `createpts / conforming_voronoi` and `connect` say in
+  a few lines what came out, long steps with the time, and a run with checks
+  ends with a summary. Vertices in no cell (connect could not connect them)
+  are a check now: the result was GOOD before. Everything else is in
+  `mode / verbose / on`. A command over 80 characters goes on in the next line
+  with &, in lagrit.log too, so that file can be run again. The lines of
+  `filter` and `rmpoint` are as before (dfnWorks reads them).
 - **cmo / addatt / mo / circumradius / att_name:** a cell attribute with
   the radius of the circle through the vertices of each triangle, or of
   the sphere through the vertices of each tet, for example to select or
@@ -947,3 +957,4 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-30 | | compute / plc_check / t_min: no "no problem found" after "NOT fit to mesh"; README: conforming Voronoi meshes are part of LaGriT |
 | 2026-12-31 | | connect in 2D: an edge between triangles of different materials is flipped too where that makes the mesh Delaunay, unless both its vertices are interface points. In a 2D conforming Voronoi mesh one to three edges outside the model could stay, and dump / fehm refused the mesh; test_connect_2d cd14 |
 | 2026-12-31 | | compute / cv_check, dump / fehm, stor, pflotran, control_volume: a short report, every number if a check is not OK, and what to try; `mode / verbose / on` prints every line; new suite test_short_reports |
+| 2026-12-31 | | screen output: no prompt and none of LaGriT's own commands for an input file; short reports of stack, hextotet, condition, extract, plc_check, createpts / conforming_voronoi, connect; a summary at the end; vertices in no cell are a check |

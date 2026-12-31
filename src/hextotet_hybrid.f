@@ -396,7 +396,6 @@ C
 C#######################################################################
 C
 C
-      print*,'set idebug'
       idebug = 5
 
       isubname='hextotet_hybrid'
@@ -453,7 +452,7 @@ C
      * ' iremove_vol= ',iremove_vol,
      * ' iremove_dup= ',iremove_dup,
      * ' icheckpt= ',icheckpt
-      call writloga('default',0,wlog,0,iwerr)
+      call log_detail(wlog)
  
 C     END model definitions
 C     *****************************************************************
@@ -488,7 +487,7 @@ C       documented default for quad is 2.
       endif
       write(wlog,'(a,a,a,i4)')
      *'Input Mesh type ',mesh_type(1:3),' using option ',ioption
-      call writloga('default',0,wlog,0,iwerr)
+      call log_detail(wlog)
 C
       iwcnt=0
       call cmo_get_info('idebug',cmohex,idebug,ilen,ityp,ierror)
@@ -657,7 +656,7 @@ C
       enddo
       itetclr_range = itetclr_max - itetclr_min
       write(wlog,9008) itetclr_min, itetclr_max, itetclr_range
-      call writloga('default',0,wlog,0,iwerr)
+      call log_detail(wlog)
  9008 format("Element Material ID, min/max/range: ",3(1i10))
 C
 C     ******************************************************************
@@ -701,7 +700,7 @@ C
       xfacdist=1.0e-06 * sqrt(distmax)
       if (iremove_vol .ne. 1) xfacdist=-1.0*xfacdist
       write(wlog,9010) xfacdist,distmax,distmin
-      call writloga('default',0,wlog,0,iwerr)
+      call log_detail(wlog)
  9010 format("Epsilon-dist, distmax, distmin: ",3(1pe15.7))
 C
 C     ******************************************************************
@@ -779,7 +778,7 @@ C        ROUTINE.
 C
       xfacvol=1.0e-06 * volmax
       write(wlog,9011) xfacvol,volmax
-      call writloga('default',0,wlog,0,iwerr)
+      call log_detail(wlog)
  9011 format("Epsilon-volume, volmax: ",2(1pe15.7))
 C
  9990 continue
@@ -2518,7 +2517,7 @@ C        ioption = 24 ==> 24 TETS PER HEX, 7 NEW POINTS (1 + 6 FACES)
                           write(wlog,9101)ih,i,lalias8
  9101                     format("Error in assigning node color:",
      *                    " element=",i10," face=",i3," node=",i10)
-                          call writloga('default',0,wlog,0,iwerr)
+                          call log_detail(wlog)
                         endif
                         iwcnt=iwcnt+1
                         imt1(lalias8)=imtel1
@@ -3697,13 +3696,13 @@ C*****            if(ialiasp(i1).eq.i1) then
       if (iwcnt.gt.0) then
          write(wlog,'(i10,a)') iwcnt,
      *   ' Total errors assigning node color.'
-         call writloga('default',0,wlog,0,iwerr)
+         call log_detail(wlog)
       endif
  
 C     Check Point
       if(idebug .gt. 0)then
          write(wlog,'(a)')'Check Point 11'
-         call writloga('default',0,wlog,0,iwerr)
+         call log_detail(wlog)
          call mmverify()
       endif
 C
@@ -3757,7 +3756,7 @@ C        CHECK VOLUMES for NEW XYZ
       enddo
       if(ntdel.gt.0) then
          write(wlog,9110) ntet,ntdel
-         call writloga('default',0,wlog,0,iwerr)
+         call log_detail(wlog)
  9110    format("Deleting tets: ",2i10)
       endif
       if(ntneg.gt.0) then
@@ -3782,7 +3781,7 @@ C DELETE TAGGED TETS
       else
         write(wlog,'(a,i10)')
      *  '  WARNING: Volumes le zero not removed, nelements= ',ntet
-        call writloga('default',0,wlog,0,iwerr)
+        call log_detail(wlog)
       endif
       call mmrelblk("itdel",isubname,ipitdel,icscode)
  
@@ -3812,7 +3811,7 @@ c        if removing volumes, call filter to compress
          enddo
          if(idup.le.0) then
             write(wlog,9140)
-            call writloga('default',0,wlog,0,iwerr)
+            call log_detail(wlog)
  9140       format("No duplicate points")
 	 else
             write(wlog,9150) idup
@@ -3931,7 +3930,7 @@ C FIND and REMOVE DUPLICATE POINTS
       else
         write(wlog,'(a,i10)')
      *  '  WARNING: Duplicate points not removed, nnodes = ',npoints
-        call writloga('default',0,wlog,0,iwerr)
+        call log_detail(wlog)
       endif
 C
       call mmrelblk("ktet",isubname,ipktet,icscode)
@@ -4032,6 +4031,8 @@ C
       call cmo_set_info('ipointj',cmotet,ipointj,1,1,ier)
                if (ier .ne. 0) call x3d_error(isubname,'set_ipointj')
  
+      call hextotet_report(cmotet,numtet,npoints,nelmnen(itettyp(1)),
+     *                     ntdel,iremove_vol)
       ifatal = 0
 8888  call mmrelprt(isubname,ierror)
       if (ifatal.gt.0) then

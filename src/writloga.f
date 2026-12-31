@@ -129,6 +129,16 @@ C
                   if(logtype(i)(1:3).eq.'bat') jname=jname+2
                endif
             enddo
+C
+C           THE SCREEN IS OFF: A COMMAND HIDES THE LINES OF THE COMMANDS
+C           IT RUNS ITSELF. THE SCREEN AND lagrit.out SAY THE SAME: NOT
+C           THERE EITHER, BUT WITH mode / verbose / on, AND ERRORS AND
+C           WARNINGS. (-mode silent: lagrit.out HAS EVERYTHING.)
+C
+            if(jname.eq.2) then
+               call log_hidden(imess,iheld)
+               if(iheld.eq.1) goto 9999
+            endif
             if(jname.gt.0) then
                iheld=0
                if(iopt.eq.'bat'.and.jname.eq.3) iheld=-1
@@ -136,6 +146,10 @@ C
                if(iheld.eq.1) goto 9999
             endif
          endif
+C
+C        FOR THE SUMMARY AT THE END: WARNINGS AND FAILED COMMANDS
+C
+         if(iopt.eq.'default') call summary_count(imess)
 C
 C        SEND MESSAGE TO OUTPUT LOGS ACCORDING TO iopt.
 C

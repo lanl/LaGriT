@@ -108,7 +108,7 @@ class Judge:
     def __init__(self, case, work, text, ck):
         self.case, self.work, self.text, self.ck = case, work, text, ck
         self.shown = []
-        self.blocks = [b.split('CREATEPTS conforming_voronoi: Done.')[0]
+        self.blocks = [b.split('CREATEPTS conforming_voronoi: Done')[0]
                        for b in text.split('createpts / conforming_voronoi: '
                                            'the ')[1:]]
         self.checks = re.findall(
@@ -144,7 +144,9 @@ class Judge:
         # report
         r = self.blocks.pop(0)
         said = {int(u): int(v) for u, v in re.findall(
-            r'\n +(\d+) +(\d+)(?: +\(ghosts, outside\))? *(?=\n)', r)}
+            r'\n +(\d+) +(\d+) +[\d.]+% *(?=\n)', r)}
+        said.update((int(u), int(v)) for v, u in re.findall(
+            r'\n +ghosts +(\d+) +\(imt (\d+), outside', r))
         count = {u: m.count(u) for u in set(m)}
         ck('report: seeds of each material', said, said == count)
         q = [int(v) for v in re.search(
@@ -404,7 +406,7 @@ def cv16(j):
 def cv17(j):
     """the whole way"""
     n = [int(re.search(r': (\d+) vertices; now', b).group(1)) -
-         int(re.search(r'(\d+) +\(ghosts', b).group(1)) for b in j.blocks]
+         int(re.search(r'ghosts +(\d+)', b).group(1)) for b in j.blocks]
     j.ck('cells without condition, with it', '%d, %d' % tuple(n),
          len(n) == 2 and n[0] > 3 * n[1])
     j.ck('cv_check: faces more than 5% off', j.checks[0][0],

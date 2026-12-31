@@ -1023,6 +1023,7 @@ C             (it said why; nothing is changed)
 
 C          CMO 2D in 2 dimensions
            elseif(nsdtopo.eq.2.and.nsdgeom.eq.2) then
+             call connect_begin()
              call connect2d_lg(imsgout,xmsgout,cmsgout,msgtype,nwds,
      *                              ierr2)
              if (ierr2 .ne.0) then
@@ -1032,9 +1033,7 @@ C          CMO 2D in 2 dimensions
                ierr2 = 0
 
              else
-               write(logmess,'(a)')
-     *         'LaGriT FINISH: connect '
-               call writloga('default',0,logmess,1,ierrw)
+               call connect_report(nsdtopo,msgtype,nwds)
 
 C              some 2D planar distributions are not delaunay
 C              call recon/0 to ensure delaunay
@@ -1079,6 +1078,7 @@ C                  yz); otherwise recon / 0 flips it, as before
 
 C          CMO 3D in 3 dimensions
            elseif(nsdtopo.eq.3.and.nsdgeom.eq.3) then
+             call connect_begin()
              call connect(imsgout,xmsgout,cmsgout,msgtype,nwds,ierr2)
 
              if (ierr2 .ne.0) then
@@ -1087,9 +1087,7 @@ C          CMO 3D in 3 dimensions
                call writloga('default',0,logmess,1,ierrw)
                ierr2 = 0
              else
-               write(logmess,'(a)')
-     *         'LaGriT FINISH: connect '
-               call writloga('default',0,logmess,1,ierrw)
+               call connect_report(nsdtopo,msgtype,nwds)
              endif
 
 C          CMO dimensions inconsistent

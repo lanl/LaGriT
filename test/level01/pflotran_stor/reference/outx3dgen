@@ -6,7 +6,7 @@
 *               *    Compiler Name: GNU                       *
 *               *    Compiler Version: 14.2.0                 *
 *               *    Date Compile: 2026/12/31                 *
-*               *    Run Time: 2026/Dec 31  17:30:49          *
+*               *    Run Time: 2026/Dec 31  18:04:19          *
 *               *                                             *
 *               * * * * * * * * * * * * * * * * * * * * * * * *
 
@@ -53,8 +53,7 @@ connect
 
  The mesh is now complete!
 
- connect: added         0 triangles to reach the convex hull
- connect: flipped         0 edges to make the triangulation Delaunay
+  motri: 2 triangles, all 4 vertices connected
 LaGriT FINISH: connect
 
 rmpoint compress
@@ -62,11 +61,7 @@ rmpoint compress
 RMPOINT: new point count is            4
 RMPOINT: new element count is          2
 resetpts/itp
-geniee
-finish
 dump avs tmp_tri_1x1m.inp motri 1 1 0 0
-cmo/modatt/-def-/-def-/ioflag/x
-finish
 quality
 
 epsilonl, epsilonaspect:   3.1401849E-13  3.0964614E-38
@@ -161,8 +156,7 @@ connect
 
  The mesh is now complete!
 
- connect: added         0 triangles to reach the convex hull
- connect: flipped         0 edges to make the triangulation Delaunay
+  motri: 2 triangles, all 4 vertices connected
 LaGriT FINISH: connect
 
 rmpoint compress
@@ -170,11 +164,7 @@ rmpoint compress
 RMPOINT: new point count is            4
 RMPOINT: new element count is          2
 resetpts/itp
-geniee
-finish
 dump avs tmp_tri_2x2m.inp motri 1 1 0 0
-cmo/modatt/-def-/-def-/ioflag/x
-finish
 quality
 
 epsilonl, epsilonaspect:   6.2803698E-13  2.4771691E-37
@@ -269,8 +259,7 @@ connect
 
  The mesh is now complete!
 
- connect: added         0 triangles to reach the convex hull
- connect: flipped         0 edges to make the triangulation Delaunay
+  motri: 12 triangles, all 12 vertices connected
 LaGriT FINISH: connect
 
 rmpoint compress
@@ -278,11 +267,7 @@ rmpoint compress
 RMPOINT: new point count is           12
 RMPOINT: new element count is         12
 resetpts/itp
-geniee
-finish
 dump avs tmp_tri_3x4_pts.inp motri 1 1 0 0
-cmo/modatt/-def-/-def-/ioflag/x
-finish
 quality
 
 epsilonl, epsilonaspect:   6.2803698E-13  2.4771691E-37
@@ -380,7 +365,7 @@ connect
 
  The mesh is now complete!
 
- connect: added         0 tets to reach the convex hull
+  mohex: 6 tets, all 8 vertices connected
 LaGriT FINISH: connect
 
 rmpoint compress
@@ -388,11 +373,7 @@ rmpoint compress
 RMPOINT: new point count is            8
 RMPOINT: new element count is          6
 resetpts/itp
-geniee
-finish
 dump avs tmp_hex_1x1m.inp mohex 1 1 0 0
-cmo/modatt/-def-/-def-/ioflag/x
-finish
 quality
 
 epsilonl, epsilonaspect:   3.8459254E-13  5.6885628E-38
@@ -473,12 +454,6 @@ DUMP pflotran: Done.
 * matbld voronoi volumes do not go beyond the mesh boundary
 * so an edge node can have half a voronoi volume
 read input_sample_tet.inp motet
-read/avs/input_sample_tet.inp/motet
-cmo/addatt/motet/id_in/VINT/scalar/nnodes/linear/permanent/gxaf/0.0
-finish
-geniee
-finish
-cmo/status/brief
 
 The current-mesh-object(CMO) is: motet
 
@@ -501,8 +476,6 @@ The current-mesh-object(CMO) is: motet
     boundary flag =        16000000        status =                   active
 
 
-finish
-finish
 *****************
 dump/stor/out_sample_tet/motet
 
@@ -598,4 +571,12 @@ ATTRIBUTE NAME              MIN               MAX         DIFFERENCE    LENGTH
  id_in                            1               60              59        60
 
 finish
+
+======================================================================
+ SUMMARY
+   mesh       motet: 60 cells, 144 tets
+   checks     14 of 14 GOOD
+   warnings   0
+   time       0 s
+======================================================================
 LaGriT successfully completed

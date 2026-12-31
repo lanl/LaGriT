@@ -85,6 +85,8 @@ finish
 
 The output file lagrit.out will save the same information you see on the screen while running LaGriT. The output file lagrit.log will save the commands and you can copy this file and possibly edit to run again.
 
+A run with checks (**compute / plc_check**, **compute / cv_check**, **dump / fehm**, ...) ends with a summary: the mesh, the result of each check, the number of warnings and errors, and the time. [**mode / verbose / on**](commands/MODE.md) prints every detail.
+
 <pre class="lg-output"> 
 % cat lagrit.log
 

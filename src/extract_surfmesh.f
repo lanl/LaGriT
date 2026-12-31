@@ -636,6 +636,7 @@ C
       call dotaskx3d(cbuf, ierror)
  
       call mmrelprt(isubname,ierror)
+      call surfmesh_report(cmoout)
  
       return
       end

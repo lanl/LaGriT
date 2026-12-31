@@ -7,7 +7,7 @@
 module dump_control_volume_lg
    implicit none
    private
-   public :: to_writloga, num_text, say
+   public :: to_writloga, num_text, num_short, say, clock_now, done_line
    public :: cv_barea, cv_tag, cv_tag_word, cv_area_attribute, &
              cv_dual_mo_run, cv_sink, cv_nfile, cv_file
 
@@ -200,5 +200,61 @@ contains
          if (t(ie + 2:ie + 2) == '0') t = t(1:ie + 1)//t(ie + 3:)
       end if
    end function num_text
+
+   ! A number to read, with nsig digits: 90, 319.9, 8.981; very small
+   ! and very large ones with an exponent.
+   function num_short(x, nsig) result(t)
+      real*8, intent(in) :: x
+      integer, intent(in) :: nsig
+      character(len=24) :: t
+      character(len=24) :: fm
+      integer :: ie, nd, n
+      if (x == 0.0d0) then
+         t = '0'
+         return
+      end if
+      ie = floor(log10(abs(x)))
+      if (ie < -3 .or. ie > 9 .or. .not. abs(x) <= huge(x)) then
+         write (fm, '(a,i0,a)') '(es24.', nsig - 1, ')'
+         write (t, fm) x
+         t = adjustl(t)
+         return
+      end if
+      nd = max(nsig - 1 - ie, 0)
+      write (fm, '(a,i0,a)') '(f24.', nd, ')'
+      write (t, fm) x
+      t = adjustl(t)
+      if (t(1:1) == '.') t = '0'//t
+      if (t(1:2) == '-.') t = '-0'//t(2:)
+      if (index(t, '.') == 0) return
+      do n = len_trim(t), 1, -1
+         if (t(n:n) /= '0') exit
+         t(n:n) = ' '
+      end do
+      n = len_trim(t)
+      if (t(n:n) == '.') t(n:n) = ' '
+   end function num_short
+
+   ! seconds since some moment
+   real*8 function clock_now()
+      integer*8 :: c, r
+      call system_clock(c, r)
+      clock_now = dble(c)/dble(r)
+   end function clock_now
+
+   ! "DUMP fehm: Done, 16.1 s"; no time under one second
+   subroutine done_line(what, t0)
+      character(len=*), intent(in) :: what
+      real*8, intent(in) :: t0
+      character(len=80) :: ln
+      real*8 :: t
+      t = clock_now() - t0
+      if (t < 1.0d0) then
+         ln = what//': Done.'
+      else
+         write (ln, '(a,f0.1,a)') what//': Done, ', t, ' s'
+      end if
+      call to_writloga(ln)
+   end subroutine done_line
 
 end module dump_control_volume_lg

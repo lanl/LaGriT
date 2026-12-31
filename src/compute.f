@@ -91,10 +91,7 @@ C
 
         call plc_check
      &   (imsgin,xmsgin,cmsgin,msgtype,nwds,ierror)
-        if (ierror .eq. 0) then
-          write(logmess,'(a)')'COMPUTE plc_check: Done.'
-          call writloga('default',0,logmess,0,ierrw)
-        endif
+C       plc_check writes its last line (Done) itself
         return
 
       elseif(cmsgin(2) .eq. 'cv_check')then

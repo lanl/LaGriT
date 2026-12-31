@@ -842,9 +842,9 @@ C
  9940          format(3e15.7,x,2i10)
             if(i.le.30)then
                call writloga(cdefault,0,logmess,0,ierr)
-               call writloga('bat',0,logmess,0,ierr)
+               call log_detail(logmess)
             else
-               call writloga('bat',0,logmess,0,ierr)
+               call log_detail(logmess)
             endif
          enddo
          if(idebug.ge.6 .and. iunit.gt.0) close(iunit)
@@ -866,6 +866,7 @@ C
         write(logmess,'(a,i10)')
      *  ' Number of points that could not be connected: ',nlstptl
         call writloga(cdefault,0,logmess,1,ierr)
+        call connect_left(nlstptl)
       else
         write(logmess,9980)
  9980   format(' The mesh is now complete!')

@@ -1,107 +1,101 @@
- 
- 
-*               * * * * * * * * * * * * * * * * * * * * * * * *                 
-*               *                                             *                 
-*               *    Program:  LaGriT V3.4.0   Linux          *                 
-*               *    Compiler Name: GNU                       *                 
-*               *    Compiler Version: 14.2.0                 *                 
-*               *    Date Compile: 2026/11/26                 *                 
-*               *    Run Time: 2026/Nov 26  05:21:39          *                 
-*               *                                             *                 
-*               * * * * * * * * * * * * * * * * * * * * * * * *                 
- 
-                               -----oOo-----                                    
-             LaGriT V3 LA-CC-15-069  https://github.com/lanl/LaGriT             
-             Manual: https://lanl.github.io/LaGriT/pages/manual.html            
-  Copyright 2016. Triad National Security, LLC.  All rights reserved. This      
-  program was produced under U.S. Government contract 89233218CNA000001         
-  for Los Alamos National Laboratory (LANL), which is operated by Triad         
-  National Security, LLC for the U.S. Department of Energy/National Nuclear     
-  Security Administration.  All rights in the program are reserved by Triad     
-  National Security, LLC, and the U.S. Department of Energy/National Nuclear    
-  Security Administration. The Government is granted for itself and others      
-  acting on its behalf a nonexclusive, paid-up, irrevocable worldwide license   
-  in this material to reproduce, prepare derivative works, distribute copies    
-  to the public, perform publicly and display publicly, and to permit others to 
-  do so. This software is open source and available under the BSD-3 License.    
-                               -----oOo-----                                    
- 
- 
-Output log file: outx3dgen                                                      
-Command log file: logx3dgen                                                     
- 
-cmo/create/mymesh///tet/                                                        
-createpts/brick/xyz/3,2,10/0.,0.,-100./100.,100.,50./1.,1.,1./1,1,1             
-          Number of nodes:          60                                          
-          Number of elements:          18                                       
-          Number of negative volume elements:           0                       
-          Total volume:     0.150000000000E+07                                  
-quality                                                                         
- 
-epsilonl, epsilonaspect:   4.5775668E-11  9.5918874E-32                         
---------------------------------------------                                    
-elements with aspect ratio < .01:                    0                          
-elements with aspect ratio b/w .01 and .02:          0                          
-elements with aspect ratio b/w .02 and .05:          0                          
-elements with aspect ratio b/w .05 and .1 :          0                          
-elements with aspect ratio b/w .1  and .2 :          0                          
-elements with aspect ratio b/w .2  and .5 :          0                          
-elements with aspect ratio b/w .5  and 1. :         18                          
-min aspect ratio =  0.1000E+01  max aspect ratio =  0.1000E+01                  
- 
-epsilonvol:   3.3306691E-07                                                     
----------------------------------------                                         
-All elements have volume  8.3333333E+04                                         
------------------------------------------------------------                     
-        18 total elements evaluated.                                            
- 
-surface/bigbox/reflect/box/-50.0,-50.0,-100.0/50.0,50.0,0.0/                    
-cmo/addatt//ncon50/INT/scalar/scalar/constant/permanent/l/0                     
-finish                                                                          
-cmo/addatt//nconbnd/INT/scalar/scalar/constant/permanent/l/0                    
-finish                                                                          
-cmo/addatt//icontab/VINT/scalar/ncon50/constant/permanent/l/0.0                 
-finish                                                                          
-quality                                                                         
- 
-epsilonl, epsilonaspect:   4.5775668E-11  9.5918874E-32                         
---------------------------------------------                                    
-elements with aspect ratio < .01:                    0                          
-elements with aspect ratio b/w .01 and .02:          0                          
-elements with aspect ratio b/w .02 and .05:          0                          
-elements with aspect ratio b/w .05 and .1 :          0                          
-elements with aspect ratio b/w .1  and .2 :          0                          
-elements with aspect ratio b/w .2  and .5 :          0                          
-elements with aspect ratio b/w .5  and 1. :         18                          
-min aspect ratio =  0.1000E+01  max aspect ratio =  0.1000E+01                  
- 
-epsilonvol:   3.3306691E-07                                                     
----------------------------------------                                         
-All elements have volume  8.3333333E+04                                         
------------------------------------------------------------                     
-        18 total elements evaluated.                                            
- 
-define zmx 25.                                                                  
-surface/top/reflect/plane/0.,0.,zmx/1.,0.,zmx/1.,1.,zmx/                        
-  The unit vector for top      is  0.0000000i   0.0000000j   1.0000000k         
-quality                                                                         
- 
-epsilonl, epsilonaspect:   4.5775668E-11  9.5918874E-32                         
---------------------------------------------                                    
-elements with aspect ratio < .01:                    0                          
-elements with aspect ratio b/w .01 and .02:          0                          
-elements with aspect ratio b/w .02 and .05:          0                          
-elements with aspect ratio b/w .05 and .1 :          0                          
-elements with aspect ratio b/w .1  and .2 :          0                          
-elements with aspect ratio b/w .2  and .5 :          0                          
-elements with aspect ratio b/w .5  and 1. :         18                          
-min aspect ratio =  0.1000E+01  max aspect ratio =  0.1000E+01                  
- 
-epsilonvol:   3.3306691E-07                                                     
----------------------------------------                                         
-All elements have volume  8.3333333E+04                                         
------------------------------------------------------------                     
-        18 total elements evaluated.                                            
- 
-finish                                                                          
-LaGriT successfully completed                                                   
+
+
+*               * * * * * * * * * * * * * * * * * * * * * * * *
+*               *                                             *
+*               *    Program:  LaGriT V3.4.0   Linux          *
+*               *    Compiler Name: GNU                       *
+*               *    Compiler Version: 14.2.0                 *
+*               *    Date Compile: 2026/12/31                 *
+*               *    Run Time: 2026/Dec 31  18:04:23          *
+*               *                                             *
+*               * * * * * * * * * * * * * * * * * * * * * * * *
+
+                               -----oOo-----
+             LaGriT V3 LA-CC-15-069  https://github.com/lanl/LaGriT
+             Manual: https://lanl.github.io/LaGriT/pages/manual.html
+  Copyright 2016. Triad National Security, LLC.  All rights reserved. This
+  program was produced under U.S. Government contract 89233218CNA000001
+  for Los Alamos National Laboratory (LANL), which is operated by Triad
+  National Security, LLC for the U.S. Department of Energy/National Nuclear
+  Security Administration.  All rights in the program are reserved by Triad
+  National Security, LLC, and the U.S. Department of Energy/National Nuclear
+  Security Administration. The Government is granted for itself and others
+  acting on its behalf a nonexclusive, paid-up, irrevocable worldwide license
+  in this material to reproduce, prepare derivative works, distribute copies
+  to the public, perform publicly and display publicly, and to permit others to
+  do so. This software is open source and available under the BSD-3 License.
+                               -----oOo-----
+
+
+Output log file: outx3dgen
+Command log file: logx3dgen
+
+cmo/create/mymesh///tet/
+createpts/brick/xyz/3,2,10/0.,0.,-100./100.,100.,50./1.,1.,1./1,1,1
+Number of nodes:                             60
+Number of elements:                          18
+Number of negative volume elements:           0
+Total volume:     0.150000000000E+07
+quality
+
+epsilonl, epsilonaspect:   4.5775668E-11  9.5918874E-32
+--------------------------------------------
+elements with aspect ratio < .01:                    0
+elements with aspect ratio b/w .01 and .02:          0
+elements with aspect ratio b/w .02 and .05:          0
+elements with aspect ratio b/w .05 and .1 :          0
+elements with aspect ratio b/w .1  and .2 :          0
+elements with aspect ratio b/w .2  and .5 :          0
+elements with aspect ratio b/w .5  and 1. :         18
+min aspect ratio =  0.1000E+01  max aspect ratio =  0.1000E+01
+
+epsilonvol:   3.3306691E-07
+---------------------------------------
+All elements have volume  8.3333333E+04
+-----------------------------------------------------------
+        18 total elements evaluated.
+
+surface/bigbox/reflect/box/-50.0,-50.0,-100.0/50.0,50.0,0.0/
+quality
+
+epsilonl, epsilonaspect:   4.5775668E-11  9.5918874E-32
+--------------------------------------------
+elements with aspect ratio < .01:                    0
+elements with aspect ratio b/w .01 and .02:          0
+elements with aspect ratio b/w .02 and .05:          0
+elements with aspect ratio b/w .05 and .1 :          0
+elements with aspect ratio b/w .1  and .2 :          0
+elements with aspect ratio b/w .2  and .5 :          0
+elements with aspect ratio b/w .5  and 1. :         18
+min aspect ratio =  0.1000E+01  max aspect ratio =  0.1000E+01
+
+epsilonvol:   3.3306691E-07
+---------------------------------------
+All elements have volume  8.3333333E+04
+-----------------------------------------------------------
+        18 total elements evaluated.
+
+define zmx 25.
+surface/top/reflect/plane/0.,0.,zmx/1.,0.,zmx/1.,1.,zmx/
+  The unit vector for top      is  0.0000000i   0.0000000j   1.0000000k
+quality
+
+epsilonl, epsilonaspect:   4.5775668E-11  9.5918874E-32
+--------------------------------------------
+elements with aspect ratio < .01:                    0
+elements with aspect ratio b/w .01 and .02:          0
+elements with aspect ratio b/w .02 and .05:          0
+elements with aspect ratio b/w .05 and .1 :          0
+elements with aspect ratio b/w .1  and .2 :          0
+elements with aspect ratio b/w .2  and .5 :          0
+elements with aspect ratio b/w .5  and 1. :         18
+min aspect ratio =  0.1000E+01  max aspect ratio =  0.1000E+01
+
+epsilonvol:   3.3306691E-07
+---------------------------------------
+All elements have volume  8.3333333E+04
+-----------------------------------------------------------
+        18 total elements evaluated.
+
+finish
+LaGriT successfully completed

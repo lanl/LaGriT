@@ -537,6 +537,7 @@ subroutine cv_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    use dump_control_volume_lg, only: to_writloga, cv_dual_mo_run
    use log_hold_lg, only: hold_begin, hold_speak, hold_quiet, &
                           hold_end, is_verbose
+   use run_summary_lg, only: summary_add
    use cv_report_lg, only: line_ok, cv_checks, cv_result, cv_advice, &
                            cv_advice_stop, &
                            count_ghosts, clock_now, done_line
@@ -777,6 +778,7 @@ subroutine cv_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    if (nbad > 0 .and. .not. is_verbose()) &
       call to_writloga('All the numbers of the checks:')
    call hold_end(nbad > 0)
+   call summary_add('cv_check', nbad == 0)
    call tree_free(tf)
    call tree_free(tv)
    deallocate (cvf_i, cvf_j, cvf_off, cvf_conn, cvf_xyz, cvf_vol, &
@@ -1066,6 +1068,8 @@ contains
                           'mode / verbose / on shows them)')
       call number('negative volumes', last_model%nnegv)
       call number('negative coefficients', last_model%nneg)
+      if (last_model%nunused > 0) &
+         call number('vertices in no cell', last_model%nunused)
       if (last_model%asked .and. nghost == 0) &
          call line_ok('  exclude, '//trim(last_model%asked_for)// &
                       ': no vertex has this imt', 'LOOK')
@@ -1144,6 +1148,7 @@ contains
       if (nnote > 0) words = 'the mesh can be used'
       call cv_result(nchecks, bad, look, nnote, trim(words))
       if (last_model%nnegv > 0 .or. last_model%nneg > 0 .or. &
+          last_model%nunused > 0 .or. &
           last_model%asked) call cv_advice(mo, nghost)
 
       ! the faces far off: how many, where, and what the numbers say

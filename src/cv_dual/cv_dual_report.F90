@@ -31,6 +31,8 @@ module cv_dual_report
       integer(ik) :: nnegv = 0, nnegv_out = 0, nneg = 0, nneg_out = 0
       integer(ik) :: nviol = -1, nfatal = 0
       integer(ik) :: npiece = -1, nopen = 0
+      ! vertices in no cell of the whole mesh (check_validity)
+      integer(ik) :: nunused = 0
       logical :: asked = .false., zero_keep = .false., files = .true.
       character(len=80) :: asked_for = ' '
    end type model_t

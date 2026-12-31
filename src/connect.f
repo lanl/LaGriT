@@ -1037,9 +1037,9 @@ C
  9940          format(3e15.7,x,2i10)
             if(i.le.30)then
                call writloga(cdefault,0,logmess,0,ierr)
-               call writloga('bat',0,logmess,0,ierr)
+               call log_detail(logmess)
             else
-               call writloga('bat',0,logmess,0,ierr)
+               call log_detail(logmess)
             endif
          enddo
          if(idebug.ge.6 .and. iunit.gt.0) close(iunit)
@@ -1061,6 +1061,7 @@ C
         write(logmess,'(a,i10)')
      *  ' Number of points that could not be connected: ',nlstptl
         call writloga(cdefault,0,logmess,1,ierr)
+        call connect_left(nlstptl)
       else
         write(logmess,9980)
  9980   format(' The mesh is now complete!')
@@ -1191,17 +1192,18 @@ C
       call lg_connect_desliver_get(idlgiven,tdl)
       if (iexdl.ne.0 .and. tdl.gt.0.0d0) then
          call connect_desliver_lg(tdl,nsl0,n32,n44,nsl1)
+         call connect_flat(nsl1)
          write(logmess,9310) tdl,nsl0
  9310    format(' connect: desliver (tol',1pe8.1,'):',i10,' slivers')
-         call writloga('default',0,logmess,0,ierr)
+         call log_detail(logmess)
          write(logmess,9311) n32,n44,nsl1
  9311    format(' connect:   removed by flips 3-2',i10,', 4-4',i10,
      *          ', left',i10)
-         call writloga('default',0,logmess,0,ierr)
+         call log_detail(logmess)
          if (nsl0.gt.0) then
             write(logmess,'(a)') ' connect:   (normal: flat tets'//
      *         ' of points on one sphere; Voronoi cells do not change)'
-            call writloga('default',0,logmess,0,ierr)
+            call log_detail(logmess)
          endif
          call cmo_get_info('nelements',cmo,ntets,leni,icmotype,ier)
       elseif (iexdl.eq.0 .and. idlgiven.ne.0) then

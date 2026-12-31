@@ -87,16 +87,16 @@ C     (Nov 4 2026: refine_recon_quality failed on macOS).
 C
       write(logmess,'(a,i10,a)') ' connect: added',nadded,
      *   ' tets to reach the convex hull'
-      call writloga('default',0,logmess,0,ier)
+      call log_detail(logmess)
       if (nadded.gt.0) then
          write(logmess,'(a)') ' connect:   (normal: the outside'//
      *      ' is filled to a convex shape)'
-         call writloga('default',0,logmess,0,ier)
+         call log_detail(logmess)
       endif
       if (nskip.gt.0) then
          write(logmess,'(a,i10,a)') ' connect:',nskip,
      *      ' hull pockets left open (flat, tied or two materials)'
-         call writloga('default',0,logmess,0,ier)
+         call log_detail(logmess)
       endif
       if (ierror.eq.1) then
          write(logmess,'(a)') ' WARNING: connect: a face is in 3 or'//

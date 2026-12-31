@@ -27,8 +27,13 @@ NSHOW = 3      # places printed for each kind of problem
 def reports(text):
     """Every plc_check report in a LaGriT output, as a dictionary."""
     out = []
-    for blk in text.split('plc_check: the surface')[1:]:
-        blk = blk.split('COMPUTE plc_check: Done.')[0]
+    # (with mode / verbose / on: the numbers, then the short report)
+    for blk in re.split(r'\nplc_check: the surface (?=\S+\n)', text)[1:]:
+        blk = blk.split('COMPUTE plc_check: Done')[0]
+        k = blk.find('\n  no flat or double triangles')
+        blk, short = blk[:k], blk[k:]
+        assert k > 0 and ('RESULT: GOOD' in short) == (
+            'PROBLEM: ' not in blk and 'NOT fit to mesh' not in blk), short
         blk = '\n'.join(x.rstrip() for x in blk.split('\n'))
         r = {'text': blk, 'n': {}, 'at': {}, 'mat': {},
              'problems': re.findall(r'^  PROBLEM: (.*)$', blk, re.M),

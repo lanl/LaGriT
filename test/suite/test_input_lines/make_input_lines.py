@@ -177,8 +177,8 @@ def main(work):
         "cmo / printatt / mo_b / zic / minmax"] + end)
     E["il11_whole_reals"] = {"mo": ["mo_q", "mo_b"], "no_mo": [],
                              "has": ["QUADXY GENERATED POINTS         1 TO         9",
-                                     "Number of nodes:          60",
-                                     "Number of elements:          18",
+                                     "Number of nodes:                             60",
+                                     "Number of elements:                          18",
                                      " zic                0.000000000E+00  5.000000000E+01"],
                              "count": {"ERROR": 0, "WARNING: token": 0}}
 
@@ -227,7 +227,7 @@ def main(work):
                                 "has": [" xic               -2.600000000E+01  1.000000000E+01",
                                         " zic               -4.260000000E+02  4.760000000E+02",
                                         " xic                0.000000000E+00  1.000000000E+00"],
-                                "count": {"ERROR": 0, "Number of nodes:          27": 2}}
+                                "count": {"ERROR": 0, "Number of nodes:                             27": 2}}
 
     json.dump(E, open(os.path.join(work, "expect.json"), "w"), indent=1)
 

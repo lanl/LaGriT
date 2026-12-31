@@ -407,9 +407,9 @@ C      buffers for each surface but the bottom and the top
        if (iopt_buff.gt.0) nlayer_tot = nlayer_tot + 2*(nfile-2)
 
        write(logmess,'("Layers to create: ",i10)')nlayer_tot
-       call writloga('default',1,logmess,0,ierrw)
+       call log_detail(logmess)
        write(logmess,'("Reading ",i5," surface files...")')nfile
-       call writloga('default',1,logmess,0,ierrw)
+       call log_detail(logmess)
 
 C......................................................................
 C      Begin the stack: a copy of the current mesh object, so that it
@@ -713,46 +713,69 @@ C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 C     Done, screen summary
       call writset('stat','tty','on',ierrw)
       ltty = .true.
+C     one line for each surface; the rest with mode / verbose / on
+      write(logmess,'(a)') '  surface                layer  material'
+     >   //'       z of its first vertex'
+      call writloga('default',0,logmess,0,ierrw)
+      do i = 1, nlayer
+        idx = 1 + ((i-1)*npoints)
+        call stack_line(layerlist(i)(1:21),i,itetclr(1+(i-1)*ntri),
+     *                  zic(idx))
+      enddo
+      write(logmess,'(2x,i0,a,i0,a,i0,a)') nlayer,
+     >  ' surfaces, each ',ntri,' cells and ',npoints,' vertices'
+      call writloga('default',0,logmess,0,ierrw)
+      if (iopt_trunc.ne.0) then
+         lw = min(80,icharlnf(flist(nfiletrunc)))
+         write(logmess,'(a,a,i9)')'  layers truncated by ',
+     >   flist(nfiletrunc)(1:lw)//' layer ', ltrunc
+         call writloga('default',0,logmess,0,ierrw)
+      endif
+      if (nlayer.gt.nfile) then
+         write(logmess,'(2x,i0,a)') nlayer-nfile,
+     >     ' of them made between the files'
+         call writloga('default',0,logmess,0,ierrw)
+      endif
       write(logmess,"(a)")
      >'................................................................'
-      call writloga('default',1,logmess,0,ierrw)
+      call log_detail(logmess)
       write(logmess,"(a)")
      >'         surface name  layer color type llcorner  zic'
-      call writloga('default',1,logmess,0,ierrw)
+      call log_detail(logmess)
       do i = 1, nlayer
        idx = 1 + ((i-1)*npoints)
        write(logmess,"(a21,1x,i5,i5,i5,1x,i9,a3,1pe13.6)")
      *     layerlist(i)(1:21),i,itetclr(1+(i-1)*ntri),
      *     ltyplist(i), idx ,')  ',zic(idx)
-       call writloga('default',0,logmess,0,ierrw)
+       call log_detail(logmess)
       enddo
 
       write(logmess,'(a,i10,a,i14)')
      >'Elements per layer: ',ntri,'  stacked total: ',nelm
-      call writloga('default',1,logmess,0,ierr1)
+      call log_detail(logmess)
       write(logmess,'(a,i10,a,i14)')
      >'Nodes    per layer: ',npoints,'  stacked total: ',nnode
-      call writloga('default',0,logmess,0,ierr1)
+      call log_detail(logmess)
       if (iopt_trunc.ne.0) then
          lw = min(80,icharlnf(flist(nfiletrunc)))
          write(logmess,'(a,a,i9)')'Layers truncated by ',
      >   flist(nfiletrunc)(1:lw)//' layer ', ltrunc
-         call writloga('default',0,logmess,0,ierrw)
+         call log_detail(logmess)
       else
          write(logmess,'(a)')'No Truncating layer specified.'
-         call writloga('default',0,logmess,0,ierrw)
+         call log_detail(logmess)
       endif
       write(logmess,'(a,i9,a,i9)')
      >'files read: ',nfile,'  from total: ', nfile
-      call writloga('default',1,logmess,0,ierrw)
+      call log_detail(logmess)
       if (nlayer.gt.nfile) then
          write(logmess,'(a,i9,a,i9)')
      >'layers created: ',nlayer-nfile,'  from total: ',nlayer
-         call writloga('default',0,logmess,0,ierrw)
+         call log_detail(logmess)
       endif
       write(logmess,"(a)")
      >'................................................................'
-      call writloga('default',1,logmess,1,ierrw)
+      call log_detail(logmess)
       if (iwarn1.gt.0) then
         write(logmess,'(a,i10,a)') 'WARNING: stack / layers: ',iwarn1,
      >    ' columns have no height.'
@@ -774,8 +797,7 @@ C     the stack takes the place of the current mesh object
       call stack_delete()
       call cmo_select(cmostak,icscode)
       call writset('stat','tty','on',ierrw)
-      write(logmess,"(a)")'stack done. '
-      call writloga('default',0,logmess,1,ierrw)
+      call writloga('default',0,' ',0,ierrw)
       ierr = 0
       return
 

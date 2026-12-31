@@ -1,240 +1,214 @@
- 
- 
-*               * * * * * * * * * * * * * * * * * * * * * * * *                 
-*               *                                             *                 
-*               *    Program:  LaGriT V3.3.4   Linux          *                 
-*               *    Compiler Name: GNU                       *                 
-*               *    Compiler Version: 14.2.0                 *                 
-*               *    Date Compile: 2026/11/18                 *                 
-*               *    Run Time: 2026/Nov 20  15:34:51          *                 
-*               *    Manual:   https://lagrit.lanl.gov        *                 
-*               *                                             *                 
-*               * * * * * * * * * * * * * * * * * * * * * * * *                 
- 
-                               -----oOo-----                                    
-             LaGriT V3 LA-CC-15-069  https://github.com/lanl/LaGriT             
-  Copyright 2016. Triad National Security, LLC.  All rights reserved. This      
-  program was produced under U.S. Government contract 89233218CNA000001         
-  for Los Alamos National Laboratory (LANL), which is operated by Triad         
-  National Security, LLC for the U.S. Department of Energy/National Nuclear     
-  Security Administration.  All rights in the program are reserved by Triad     
-  National Security, LLC, and the U.S. Department of Energy/National Nuclear    
-  Security Administration. The Government is granted for itself and others      
-  acting on its behalf a nonexclusive, paid-up, irrevocable worldwide license   
-  in this material to reproduce, prepare derivative works, distribute copies    
-  to the public, perform publicly and display publicly, and to permit others to 
-  do so. This software is open source and available under the BSD-3 License.    
-                               -----oOo-----                                    
- 
- 
-Output log file: outx3dgen                                                      
-Command log file: logx3dgen                                                     
- 
-* test outside zones based on normal direction                                  
-* top, bottom, front, back, left, right                                         
-read avs input_chunk.inp cmo1                                                   
-cmo/addatt/cmo1/id_node/VDOUBLE/scalar/nnodes/linear/permanent/gxaf/0.0         
-finish                                                                          
-cmo/addatt/cmo1/matclr/VDOUBLE/scalar/nelements/linear/permanent/gxaf/0.0       
-finish                                                                          
-geniee                                                                          
-finish                                                                          
-cmo/status/brief                                                                
- 
-The current-mesh-object(CMO) is: cmo1                                           
- 
-  1 Mesh Object name: cmo1                                                      
-    number of nodes =         19495        number of elements =        99144    
-    dimensions geometry =         3        element type =                tet    
-    dimensions topology =         3        4 nodes      4 faces      6 edges    
-    boundary flag =        16000000        status =                   active    
- 
- 
-finish                                                                          
-resetpts itp                                                                    
-geniee                                                                          
-finish                                                                          
-cmo/setatt/cmo1/idebug 9                                                        
-         1 values reset for attribute idebug                                    
- 
-dump/zone_outside/output/cmo1 keepatt                                           
-dump/zone_outside: control volumes by cv_dual (voronoi)                         
-cv_dual: options cv=voronoi zero_area=remove zero_tol=1.0E-12 compress=on       
-  delaunay_tol=1.0E-10 delaunay_fatal=1.0E-02 violations=output_violations.vtu  
-  check_only=off                                                                
- 
-cv_dual mesh checks                                                             
-  faces paired, same itetclr          185920                                    
-  faces paired, other itetclr           6646                                    
-  boundary faces                       11444                                    
-  mesh checks passed                                                            
- 
-cv_dual Delaunay check (delaunay_tol 1.0E-10, delaunay_fatal 1.0E-02)           
-  interior faces checked              185920                                    
-  interface faces checked               6646                                    
-  ties (|delta/L| <= tol)              99144                                    
-  violations                               0                                    
-    beyond delaunay_fatal                  0                                    
-  smallest delta/L  0.0000E+00  cells         1 and         2                   
-    at  5.611667E+05  4.082917E+06  5.933333E+02  itetclr     6                 
-  delta/L histogram                                                             
-         -inf to  -1.0E-02                 0                                    
-     -1.0E-02 to  -1.0E-06                 0                                    
-     -1.0E-06 to  -1.0E-10                 0                                    
-     -1.0E-10 to   0.0E+00                 0                                    
-      0.0E+00 to   1.0E-10             99144                                    
-      1.0E-10 to   1.0E-06                 0                                    
-      1.0E-06 to   1.0E-02                 0                                    
-      1.0E-02 to      +inf             93422                                    
-  boundary faces checked               11444                                    
-  boundary circumcenter outside            0                                    
-  slivers (R/shortest edge > 5)        51990                                    
-  largest R / shortest edge       1.7685E+01                                    
-  Delaunay check passed                                                         
- 
-cv_dual summary                                                                 
-  vertices                    19495                                             
-  tets                        99144                                             
-  edges                      124360                                             
-  positive tets               99144                                             
-  negative tets                   0                                             
-  mesh volume   3.075312500000E+10                                              
-  sum of control volume   3.075312500000E+10                                    
-  relative difference -1.24E-16                                                 
-  negative volumes                0                                             
-  zero-area edges             68957  (zero_tol 1.0E-12)                         
-  zero_area remove: left out of the output files                                
-  negative A(ij)                  0                                             
-  minimum A(ij)/d(ij)  2.500000000000E+00                                       
- 
-*********dump_outside_list********                                              
-cv_dual Voronoi areas used for outside faces.                                   
- 
-assign_quadrant_id epsilon for zero:   1.0000000E-15                            
-cmo/addatt/cmo1/top/vint/scalar/nnodes/linear/permanent/afgx/-5.0/              
-finish                                                                          
-Face top           1 has       926 nodes.                                       
-top        Sum Voronoi      Area_x          Area_y          Area_z              
-                       0.2981250E+07   0.2131250E+07   0.3225000E+08            
-cmo/addatt/cmo1/bottom/vint/scalar/nnodes/linear/permanent/afgx/-5.0/           
-finish                                                                          
-Face bottom        2 has       752 nodes.                                       
-bottom     Sum Voronoi      Area_x          Area_y          Area_z              
-                       0.4293750E+06   0.3643750E+06   0.3225000E+08            
-cmo/addatt/cmo1/left_w/vint/scalar/nnodes/linear/permanent/afgx/-5.0/           
-finish                                                                          
-Face left_w        3 has      1920 nodes.                                       
-left_w     Sum Voronoi      Area_x          Area_y          Area_z              
-                       0.1206000E+08   0.1220000E+07   0.1312500E+08            
-cmo/addatt/cmo1/right_e/vint/scalar/nnodes/linear/permanent/afgx/-5.0/          
-finish                                                                          
-Face right_e       5 has      1902 nodes.                                       
-right_e    Sum Voronoi      Area_x          Area_y          Area_z              
-                       0.1206000E+08   0.1033750E+07   0.1118750E+08            
-cmo/addatt/cmo1/back_n/vint/scalar/nnodes/linear/permanent/afgx/-5.0/           
-finish                                                                          
-Face back_n        6 has       916 nodes.                                       
-back_n     Sum Voronoi      Area_x          Area_y          Area_z              
-                       0.4912500E+06   0.5965000E+07   0.4625000E+07            
-cmo/addatt/cmo1/front_s/vint/scalar/nnodes/linear/permanent/afgx/-5.0/          
-finish                                                                          
-Face front_s       4 has      1278 nodes.                                       
-front_s    Sum Voronoi      Area_x          Area_y          Area_z              
-                       0.1861250E+07   0.5965000E+07   0.1550000E+08            
-boundary_components                                                             
-log/tty/off                                                                     
-finish                                                                          
-resetpts/itp                                                                    
-geniee                                                                          
-finish                                                                          
-finish                                                                          
-cmo/addatt/cmo1/numbnd/vint/scalar/nnodes/linear/permanent/afgx/0/              
-finish                                                                          
-cmo/addatt/cmo1/id_numb/vint/scalar/nnodes/linear/permanent/afgx/0/             
-finish                                                                          
-sort/-def-/index/-def-/ikey_tmp/numbnd                                          
-cmo/addatt/cmo1/ikey_tmp/vint/scalar/nnodes///gax/0                             
-finish                                                                          
- SORT: order key written to attribute: ikey_tmp                                 
- 
-finish                                                                          
- 
- CONNECTED COMPONENTS:                                                          
-                    1  different exterior boundary components                   
- Set#        Representitive Node #        # Nodes in Set                        
-            (numbnd_e(node#) attribute)                                         
-      1                 181                5724                                 
- 
-cmo/DELATT/cmo1/ikey_tmp                                                        
-finish                                                                          
-log/tty/on                                                                      
-finish                                                                          
-# dump avs output_zone_outside.inp cmo1                                         
-cmo printatt cmo1 -all- minmax                                                  
-ATTRIBUTE NAME              MIN               MAX         DIFFERENCE    LENGTH  
- -def-              0.000000000E+00  0.000000000E+00 0.000000000E+00     19495  
- scalar                           1                1               0         1  
- vector                           3                3               0         1  
- nnodes                       19495            19495               0         1  
- nedges                           0                0               0         1  
- nfaces                           0                0               0         1  
- nelements                    99144            99144               0         1  
- mbndry                    16000000         16000000               0         1  
- ndimensions_topo                 3                3               0         1  
- ndimensions_geom                 3                3               0         1  
- nodes_per_element                4                4               0         1  
- edges_per_element                6                6               0         1  
- faces_per_element                4                4               0         1  
- isetwd                           0                0               0     19495  
- ialias                           0                0               0     19495  
- imt1                             5               23              18     19495  
- itp1                             0               12              12     19495  
- icr1                             0                0               0     19495  
- isn1                             0                0               0     19495  
- xic                5.580000000E+05  5.630000000E+05 5.000000000E+03     19495  
- yic                4.080250000E+06  4.091500000E+06 1.125000000E+04     19495  
- zic                5.800000000E+02  1.950000000E+03 1.370000000E+03     19495  
- xtetwd                           0                0               0     99144  
- itetclr                          6               20              14     99144  
- itettyp                          5                5               0     99144  
- itetoff                          0           396572          396572     99144  
- jtetoff                          0           396572          396572     99144  
+
+
+*               * * * * * * * * * * * * * * * * * * * * * * * *
+*               *                                             *
+*               *    Program:  LaGriT V3.4.0   Linux          *
+*               *    Compiler Name: GNU                       *
+*               *    Compiler Version: 14.2.0                 *
+*               *    Date Compile: 2026/12/31                 *
+*               *    Run Time: 2026/Dec 31  18:04:23          *
+*               *                                             *
+*               * * * * * * * * * * * * * * * * * * * * * * * *
+
+                               -----oOo-----
+             LaGriT V3 LA-CC-15-069  https://github.com/lanl/LaGriT
+             Manual: https://lanl.github.io/LaGriT/pages/manual.html
+  Copyright 2016. Triad National Security, LLC.  All rights reserved. This
+  program was produced under U.S. Government contract 89233218CNA000001
+  for Los Alamos National Laboratory (LANL), which is operated by Triad
+  National Security, LLC for the U.S. Department of Energy/National Nuclear
+  Security Administration.  All rights in the program are reserved by Triad
+  National Security, LLC, and the U.S. Department of Energy/National Nuclear
+  Security Administration. The Government is granted for itself and others
+  acting on its behalf a nonexclusive, paid-up, irrevocable worldwide license
+  in this material to reproduce, prepare derivative works, distribute copies
+  to the public, perform publicly and display publicly, and to permit others to
+  do so. This software is open source and available under the BSD-3 License.
+                               -----oOo-----
+
+
+Output log file: outx3dgen
+Command log file: logx3dgen
+
+* test outside zones based on normal direction
+* top, bottom, front, back, left, right
+read avs input_chunk.inp cmo1
+
+The current-mesh-object(CMO) is: cmo1
+
+  1 Mesh Object name: cmo1
+    number of nodes =         19495        number of elements =        99144
+    dimensions geometry =         3        element type =                tet
+    dimensions topology =         3        4 nodes      4 faces      6 edges
+    boundary flag =        16000000        status =                   active
+
+
+resetpts itp
+cmo/setatt/cmo1/idebug 9
+         1 values reset for attribute idebug
+
+dump/zone_outside/output/cmo1 keepatt
+dump/zone_outside: control volumes by cv_dual (voronoi)
+cv_dual: options cv=voronoi zero_area=remove zero_tol=1.0E-12 compress=on
+  delaunay_tol=1.0E-10 delaunay_fatal=1.0E-02 violations=output_violations.vtu
+  check_only=off
+
+cv_dual mesh checks
+  faces paired, same itetclr          185920
+  faces paired, other itetclr           6646
+  boundary faces                       11444
+  mesh checks passed
+
+cv_dual Delaunay check (delaunay_tol 1.0E-10, delaunay_fatal 1.0E-02)
+  interior faces checked              185920
+  interface faces checked               6646
+  ties (|delta/L| <= tol)              99144
+  violations                               0
+    beyond delaunay_fatal                  0
+  smallest delta/L  0.0000E+00  cells         1 and         2
+    at  5.611667E+05  4.082917E+06  5.933333E+02  itetclr     6
+  delta/L histogram
+         -inf to  -1.0E-02                 0
+     -1.0E-02 to  -1.0E-06                 0
+     -1.0E-06 to  -1.0E-10                 0
+     -1.0E-10 to   0.0E+00                 0
+      0.0E+00 to   1.0E-10             99144
+      1.0E-10 to   1.0E-06                 0
+      1.0E-06 to   1.0E-02                 0
+      1.0E-02 to      +inf             93422
+  boundary faces checked               11444
+  boundary circumcenter outside            0
+  slivers (R/shortest edge > 5)        51990
+  largest R / shortest edge       1.7685E+01
+  Delaunay check passed
+
+cv_dual summary
+  vertices                    19495
+  tets                        99144
+  edges                      124360
+  positive tets               99144
+  negative tets                   0
+  mesh volume   3.075312500000E+10
+  sum of control volume   3.075312500000E+10
+  relative difference -1.24E-16
+  negative volumes                0
+  zero-area edges             68957  (zero_tol 1.0E-12, local 5.0E-10)
+  zero_area remove: left out of the output files
+  negative A(ij)                  0
+  minimum A(ij)/d(ij)  2.500000000000E+00
+
+
+======================================================================
+ COMPUTATIONAL MESH                              THIS IS WHAT MATTERS
+ (This command writes no files of it.)
+======================================================================
+  vertices                       19495
+  volume                  3.075312E+10
+  zero-area Voronoi faces removed         68957              (normal)
+  negative volumes                            0              OK
+  negative A(ij)                              0              OK
+  Delaunay violations                         0              OK
+
+  RESULT: GOOD, all 3 checks passed
+======================================================================
+*********dump_outside_list********
+cv_dual Voronoi areas used for outside faces.
+
+assign_quadrant_id epsilon for zero:   1.0000000E-15
+Face top           1 has       926 nodes.
+top        Sum Voronoi      Area_x          Area_y          Area_z
+                       0.2981250E+07   0.2131250E+07   0.3225000E+08
+Face bottom        2 has       752 nodes.
+bottom     Sum Voronoi      Area_x          Area_y          Area_z
+                       0.4293750E+06   0.3643750E+06   0.3225000E+08
+Face left_w        3 has      1920 nodes.
+left_w     Sum Voronoi      Area_x          Area_y          Area_z
+                       0.1206000E+08   0.1220000E+07   0.1312500E+08
+Face right_e       5 has      1902 nodes.
+right_e    Sum Voronoi      Area_x          Area_y          Area_z
+                       0.1206000E+08   0.1033750E+07   0.1118750E+08
+Face back_n        6 has       916 nodes.
+back_n     Sum Voronoi      Area_x          Area_y          Area_z
+                       0.4912500E+06   0.5965000E+07   0.4625000E+07
+Face front_s       4 has      1278 nodes.
+front_s    Sum Voronoi      Area_x          Area_y          Area_z
+                       0.1861250E+07   0.5965000E+07   0.1550000E+08
+boundary_components
+ SORT: order key written to attribute: ikey_tmp
+
+
+ CONNECTED COMPONENTS:
+                    1  different exterior boundary components
+ Set#        Representitive Node #        # Nodes in Set
+            (numbnd_e(node#) attribute)
+      1                 181                5724
+
+# dump avs output_zone_outside.inp cmo1
+cmo printatt cmo1 -all- minmax
+ATTRIBUTE NAME              MIN               MAX         DIFFERENCE    LENGTH
+ -def-              0.000000000E+00  0.000000000E+00 0.000000000E+00     19495
+ scalar                           1                1               0         1
+ vector                           3                3               0         1
+ nnodes                       19495            19495               0         1
+ nedges                           0                0               0         1
+ nfaces                           0                0               0         1
+ nelements                    99144            99144               0         1
+ mbndry                    16000000         16000000               0         1
+ ndimensions_topo                 3                3               0         1
+ ndimensions_geom                 3                3               0         1
+ nodes_per_element                4                4               0         1
+ edges_per_element                6                6               0         1
+ faces_per_element                4                4               0         1
+ isetwd                           0                0               0     19495
+ ialias                           0                0               0     19495
+ imt1                             5               23              18     19495
+ itp1                             0               12              12     19495
+ icr1                             0                0               0     19495
+ isn1                             0                0               0     19495
+ xic                5.580000000E+05  5.630000000E+05 5.000000000E+03     19495
+ yic                4.080250000E+06  4.091500000E+06 1.125000000E+04     19495
+ zic                5.800000000E+02  1.950000000E+03 1.370000000E+03     19495
+ xtetwd                           0                0               0     99144
+ itetclr                          6               20              14     99144
+ itettyp                          5                5               0     99144
+ itetoff                          0           396572          396572     99144
+ jtetoff                          0           396572          396572     99144
  itet                             1            19495           19494     99144x4
  jtet                             1         16394919        16394918     99144x4
- epsilon            1.000000004E-15  1.000000004E-15 0.000000000E+00         1  
- epsilonl           2.750481140E-09  2.750481140E-09 0.000000000E+00         1  
- epsilona           3.407039095E-05  3.407039095E-05 0.000000000E+00         1  
- epsilonv           1.711131237E-02  1.711131237E-02 0.000000000E+00         1  
- ipointi                          1                1               0         1  
- ipointj                      19495            19495               0         1  
- idebug                           9                9               0         1  
- itypconv_sm                      1                1               0         1  
- maxiter_sm                      25               25               0         1  
- tolconv_sm         1.000000000E+00  1.000000000E+00 0.000000000E+00         1  
- nnfreq                           1                1               0         1  
- ivoronoi                         1                1               0         1  
- iopt2to2                         2                2               0         1  
- xmin               5.580000000E+05  5.580000000E+05 0.000000000E+00         1  
- ymin               4.080250000E+06  4.080250000E+06 0.000000000E+00         1  
- zmin               5.800000000E+02  5.800000000E+02 0.000000000E+00         1  
- xmax               5.630000000E+05  5.630000000E+05 0.000000000E+00         1  
- ymax               4.091500000E+06  4.091500000E+06 0.000000000E+00         1  
- zmax               1.950000000E+03  1.950000000E+03 0.000000000E+00         1  
- kdtree_level                     0                0               0         1  
- max_number_sets                 64               64               0         1  
- number_of_psets                  0                0               0         1  
- number_of_eltsets                0                0               0         1  
- number_of_fsets                  0                0               0         1  
- id_node            4.556780000E+05  9.563450000E+05 5.006670000E+05     19495  
- matclr             0.000000000E+00  2.550800000E+05 2.550800000E+05     99144  
- top                             -5                1               6     19495  
- bottom                          -5                2               7     19495  
- left_w                          -5                3               8     19495  
- right_e                         -5                5              10     19495  
- back_n                          -5                6              11     19495  
- front_s                         -5                4               9     19495  
- numbnd                           0              181             181     19495  
- id_numb                          0                1               1     19495  
- 
-finish                                                                          
-LaGriT successfully completed                                                   
+ epsilon            1.000000004E-15  1.000000004E-15 0.000000000E+00         1
+ epsilonl           2.750481140E-09  2.750481140E-09 0.000000000E+00         1
+ epsilona           3.407039095E-05  3.407039095E-05 0.000000000E+00         1
+ epsilonv           1.711131237E-02  1.711131237E-02 0.000000000E+00         1
+ ipointi                          1                1               0         1
+ ipointj                      19495            19495               0         1
+ idebug                           9                9               0         1
+ itypconv_sm                      1                1               0         1
+ maxiter_sm                      25               25               0         1
+ tolconv_sm         1.000000000E+00  1.000000000E+00 0.000000000E+00         1
+ nnfreq                           1                1               0         1
+ ivoronoi                         1                1               0         1
+ iopt2to2                         2                2               0         1
+ xmin               5.580000000E+05  5.580000000E+05 0.000000000E+00         1
+ ymin               4.080250000E+06  4.080250000E+06 0.000000000E+00         1
+ zmin               5.800000000E+02  5.800000000E+02 0.000000000E+00         1
+ xmax               5.630000000E+05  5.630000000E+05 0.000000000E+00         1
+ ymax               4.091500000E+06  4.091500000E+06 0.000000000E+00         1
+ zmax               1.950000000E+03  1.950000000E+03 0.000000000E+00         1
+ kdtree_level                     0                0               0         1
+ max_number_sets                 64               64               0         1
+ number_of_psets                  0                0               0         1
+ number_of_eltsets                0                0               0         1
+ number_of_fsets                  0                0               0         1
+ id_node            4.556780000E+05  9.563450000E+05 5.006670000E+05     19495
+ matclr             0.000000000E+00  2.550800000E+05 2.550800000E+05     99144
+ top                             -5                1               6     19495
+ bottom                          -5                2               7     19495
+ left_w                          -5                3               8     19495
+ right_e                         -5                5              10     19495
+ back_n                          -5                6              11     19495
+ front_s                         -5                4               9     19495
+ numbnd                           0              181             181     19495
+ id_numb                          0                1               1     19495
+
+finish
+LaGriT successfully completed
