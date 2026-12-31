@@ -12,7 +12,8 @@ A deck PASSES when
     cmo / status / brief at the end) meet "nodes" and "elements":
     ("eq", n) exactly n, ("gt", n) more than n, ("same", deck) the
     same as that deck's;
-  - every text in "has" appears in the output.
+  - every text in "has" appears in the output, none of "hasnot", and
+    the text in "atmost" on no more lines than given there.
 Writes LOGDIR/<deck>.check, LOGDIR/table.txt and LOGDIR/summary.html.
 """
 import html
@@ -144,7 +145,7 @@ def picture(deck, e, work):
     if not os.path.isfile(fn):
         return ""
     X, C, imt = read_avs(fn)
-    n0 = {"A": 216, "B": 125, "C": 49, "D": 125}[e["setup"]]
+    n0 = {"A": 216, "B": 125, "C": 49, "D": 125}.get(e["setup"], 0)
     used = set(i for _, c in C for i in c)
     if e["setup"] == "C":     # 2D: the triangles
         segs = []
@@ -170,6 +171,9 @@ def picture(deck, e, work):
                           note="blue: imt 1; orange: 2; purple: 40; %d tets" % len(C))
     pts = [(X[i][0] + 0.18 * X[i][2], X[i][1] + 0.12 * X[i][2], "#1a7f37" if i in used else "#afb8c1",
             3 if i in used else 2, "") for i in range(len(X))]
+    if e["setup"] in "EF":
+        return svg_plot2d("%s vertices" % ("2D" if e["setup"] == "F" else "3D"), (), pts, (), 230, 230,
+                          note="green: in a cell (%d cells); grey: no cells" % len(C))
     return svg_plot2d("3D vertices (oblique view)", (), pts, (), 230, 230,
                       note="green: in a tet (%d); grey: not connected" % len(used))
 
@@ -213,7 +217,15 @@ def main(work, logdir):
         for t in e.get("has", []):
             if t not in text:
                 fails.append('no "%s"' % t)
-        msgs = [l.rstrip() for l in text.splitlines() if "WARNING: connect" in l or l.startswith("   (") or
+        for t in e.get("hasnot", []):
+            if t in text:
+                fails.append('"%s" in the output' % t)
+        if "atmost" in e:
+            t, most = e["atmost"]
+            n = sum(t in l for l in text.splitlines())
+            if n > most:
+                fails.append('%d lines with "%s", expected at most %d' % (n, t, most))
+        msgs = [l.rstrip() for l in text.splitlines() if "WARNING: connect" in l or "ERROR connect" in l or l.startswith("   (") or
                 l.startswith("   tetrahedron needs") or l.startswith("   triangle needs")]
         res = "PASS" if not fails else "FAIL"
         ok_all &= not fails
@@ -238,7 +250,9 @@ details summary{cursor:pointer;color:#0969da;font-size:12px}</style></head><body
 there is still read as the point range. The coordinates of the enclosing tetrahedron (12 numbers) or triangle (9) are
 used with a WARNING that they are deprecated; fewer numbers give a WARNING and are ignored. Mesh A: 3D, two materials
 split by a tilted plane, 216 points. Mesh B: 3D, 125 points, points 1 to 60 chosen. Mesh C: 2D, two materials, 49
-points. The column V3.3.3 says what LaGriT V3.3.3 did with the same command.</p>
+points. Mesh D: 3D, two materials by imt alone. Meshes E, F: a mesh object for tets, hexes or quads: connect works only
+in one for tets (3D) or triangles (2D), and gives an ERROR in the others. Mesh G: 64,000 points, for the number of lines
+that connect writes. The column V3.3.3 says what LaGriT V3.3.3 did with the same command.</p>
 <p>The pictures show each deck's mesh: for the two-material meshes (A, C) the vertices coloured by material (blue,
 yellow) with the points connect added in red, so <b>noadd</b> shows as no red points; for mesh B the vertices that are in a
 tet (green) and those left out by the point range or pset (grey).</p>

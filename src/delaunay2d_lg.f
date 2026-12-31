@@ -78,14 +78,14 @@ C
       integer lpath,itetuse,idx,ivertex,mpnt,markmin,
      *  nit,itetest,itetmin,npath,nstack,ntemp,lentemp,itemp11,
      *  icscode,itetnoo,nblocks,itethih,itetlow,jj,jk,iposo,ii,
-     *  it,nlstmov,iinterior,ip1,ip2,iface,imove,
+     *  it,nlstmov,ip1,ip2,iface,imove,
      *  minp,maxp,next,last,
-     *  iboundary,leni,icmotype,ierror,ilstpt,i1,jtetlcl,n,ierr
+     *  leni,icmotype,ierror,ilstpt,i1,jtetlcl,n,ierr
 
       integer  itetdata(2,3)
 
       real*8 cvmgm, cvmgt, cvmgz
-      real*8 rtestmin,vololdt,d,ssum,volnewt,xdone,epsilonv,epsilona,
+      real*8 rtestmin,vololdt,d,ssum,volnewt,epsilonv,epsilona,
      * xn,xx,yn,yx,zn,zx
 C
 C#######################################################################
@@ -351,6 +351,7 @@ C     of LaGriT V3.3.3 and earlier (a fixed prime stride).
       call lg_connect_order_get(iold_order)
       if (nlstptl.gt.100 .and. iold_order.eq.0)
      *   call lg_brio_order(nlstptl,lstptl,xic,yic,zic)
+      call connect_progress(0,nlstptl,0,0,2)
       do 5000 ilstpt=1,nlstptl
          if (nlstptl.gt.100 .and. iold_order.ne.0) then
             call primestep(nlstptl,iranidx)
@@ -1118,24 +1119,10 @@ C              *** NOT BE ADDED DURING THE STEP.
 C
 C        _______________________________________________________________
 C
- 
-         if(mod(ntets,500).eq.0) then
-            iinterior=0
-            iboundary=0
-            do i1=1,npoints
-               if(itp1(i1).le.ifitpen1) then
-                  iinterior=iinterior+1
-               elseif(itp1(i1).le.ifitpen2) then
-                  iboundary=iboundary+1
-               endif
-            enddo
-C*****      xdone=100.0*ntets/max(1,(6*iinterior+3*iboundary))
-            xdone=100.0*ntets/max(1,6*(iinterior+iboundary))
-            write(logmess,4990) ntets,mpnt,nlstfail,xdone
- 4990       format(' ntets=',i10,5x,'mpnt=',i9,5x,'nlstfail=',i8,
-     *             ' %done=',f7.2)
-            call writloga('default',0,logmess,0,icscode)
-         endif
+C        How far is it (connect_messages_lg.f90)
+C
+         call connect_progress(ilstpt,nlstptl,ntets,nlstfail,2)
+C
 C        _______________________________________________________________
 C
  5000 continue

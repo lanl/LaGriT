@@ -3,7 +3,7 @@ test_connect_options -- the options of connect, 2D and 3D (Nov 2026)
 
 QUICK START
 
-  sh run_connect_options_tests.sh [path-to-lagrit]   22 decks, about 2 s
+  sh run_connect_options_tests.sh [path-to-lagrit]   29 decks, about 2 s
   open summary.html
 
 THE RULES TESTED
@@ -36,6 +36,18 @@ THE RULES TESTED
   unset value; imt 40 was written past the list (MMVERIFY, no mesh)
   on V3.4.0 and earlier.
 
+  oe01 to of01 (Dec 30): connect writes tets (3D) or triangles (2D) in
+  the mesh object itself, so this must be one for them. In one for
+  hexes, prisms, pyramids, quads or hybrid cells it gives an ERROR,
+  changes nothing and says what to do. (LaGriT V3.4.0 and earlier wrote
+  the vertices of the tets where that mesh object does not look for
+  them, and stopped at the next command, or in connect itself.) A mesh
+  object with tets or triangles already in it may be connected again.
+
+  og01 (Dec 30): connect writes at most 20 progress lines, and none in
+  the first 3 seconds. The lines themselves are not tested here (a mesh
+  of 700,000 vertices or more is needed to see one).
+
 THE MESHES
 
   A  3D, 6 x 6 x 6 points in a unit box, two materials split by a
@@ -46,6 +58,9 @@ THE MESHES
      plane: the interface pass adds points unless noadd
   D  3D, 5 x 5 x 5 points, two materials by imt alone (no geometry):
      x < 0.5 has imt 2 (od01, the control) or 40 (od02), the rest 1
+  E  3D, 4 x 4 x 4 points in a mesh object for tets or for hexes
+  F  2D, 4 x 4 points in a mesh object for quads
+  G  3D, 40 x 40 x 40 points
 
   Counts are compared with other decks of the same mesh (equal, more
   than), and only fixed where noadd fixes them (216, 125, 49 nodes), so
