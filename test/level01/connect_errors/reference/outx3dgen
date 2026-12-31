@@ -343,15 +343,8 @@ quality
 cmo delete mo                                                                   
      Released Mesh Object: mo                                                   
 connect                                                                         
-CMO_GET_INFO: Mesh Object does not exist: -notset-                              
-                Error from:   msgtty                            get_info nsdtopo
-CMO_GET_INFO: Mesh Object does not exist: -notset-                              
-                Error from:   msgtty                            get_info nsdgeom
-LaGriT ABORT: connect                                                           
- 
-ndimensions_topo= -1 ndimensions_geom= -1 not consistent - connect will not work
-LaGriT ABORT: connect                                                           
- 
+ERROR connect: there is no current mesh object.
+  Make one first, e.g. cmo / create / mo / / / tet
 error in command : connect                                                      
 # CHECK empty cmo                                                               
 cmo create mo                                                                   

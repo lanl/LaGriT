@@ -11,7 +11,7 @@
 
 
 > [!NOTE]
-> We are currently working on developing conforming Voronoi meshing for 2D and 3D multi-material models.
+> New after V3.4.0: conforming Voronoi meshes of 2D and 3D models with several materials, for porous flow and transport. The faces of the Voronoi cells follow the surfaces between the materials. See [createpts / conforming_voronoi](https://lanl.github.io/LaGriT/pages/docs/commands/createpts/createpts_conforming_voronoi.html), [condition](https://lanl.github.io/LaGriT/pages/docs/commands/CONDITION.html) and [dump / control_volume](https://lanl.github.io/LaGriT/pages/docs/commands/DUMP2.html).
 
 
 Los Alamos Grid Toolbox (**LaGriT**) is a library of user callable tools that provide mesh generation, mesh optimization and dynamic mesh maintenance in two and three dimensions. LaGriT is used for a variety of geology and geophysics modeling applications including porous flow and transport model construction, finite element modeling of stress/strain in crustal fault systems, seismology, discrete fracture networks, asteroids and hydrothermal systems.

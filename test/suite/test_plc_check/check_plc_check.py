@@ -32,7 +32,12 @@ def reports(text):
         blk = '\n'.join(x.rstrip() for x in blk.split('\n'))
         r = {'text': blk, 'n': {}, 'at': {}, 'mat': {},
              'problems': re.findall(r'^  PROBLEM: (.*)$', blk, re.M),
-             'fine': 'no problem found' in blk}
+             # with t_min and places too thin the last line says so (never
+             # "NOT fit to mesh" and then "no problem found")
+             'fine': 'no problem found' in blk or
+                     'no problem in the surfaces themselves' in blk,
+             'agree': ('  NOT fit to mesh.' in blk) !=
+                      ('no problem found' in blk)}
         key = None
         for ln in blk.split('\n'):
             m = re.match(r'^    ([a-z][a-z ]+): (\d+)$', ln)
@@ -369,7 +374,8 @@ def thin(ck, work, name, r, tmin, places, bad, short, gap, tol):
     ck(tag + 'area too close, by hand %.4f' % bad, '%.4f' % got,
        abs(got - bad) <= tol * bad + 1e-5 * whole)
     ck(tag + 'verdict', 'fit' if r['fit'] else 'not fit',
-       r['fit'] == (places + short == 0) and r['fine'] == (c0 is not None))
+       r['fit'] == (places + short == 0) and
+       r['fine'] == (c0 is not None) and r['agree'])
     X, _, A, _ = read_if(work, name + '_thin.inp')
     g = [q for q, i in zip(A.get('gap', []), A.get('id_place', [])) if i]
     ck(tag + 'thin: points, places, area, short lines', len(X),
