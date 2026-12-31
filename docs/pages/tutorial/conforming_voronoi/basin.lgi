@@ -1,0 +1,86 @@
+# From surfaces to a conforming Voronoi mesh: an invented basin,
+# 6 km x 4 km and about 1 km thick, with five units. Meters.
+#   5 alluvium    4 limestone   3 shale, ends inside the model
+#   2 sandstone   1 basement
+#
+# T_MIN: a unit thinner than this ends in a wall
+define / T_MIN / 60.
+# CELL_MAX: no cell is larger than this
+define / CELL_MAX / 500.
+#
+# ---- 1. the surfaces between the units: sheets of triangles
+cmo / create / mo_q / / / quad
+quadxy / 25 17 / 0. 0. 0. / 6000. 0. 0. / 6000. 4000. 0. / 0. 4000. 0.
+createpts / brick / xyz / 25 17 1 / 1,0,0 / connect
+grid2grid / quadtotri2 / mo_s0 / mo_q
+cmo / setatt / mo_s0 / imt / 1,0,0 / 1
+cmo / setatt / mo_s0 / itetclr / 1,0,0 / 1
+# waves along x and y, to bend the sheets with
+cmo / addatt / mo_s0 / wx / vdouble / scalar / nnodes
+cmo / addatt / mo_s0 / wy / vdouble / scalar / nnodes
+math / multiply / mo_s0 / wx / 1,0,0 / mo_s0 / xic / 0.0010471975511965976
+math / sin / mo_s0 / wx / 1,0,0 / mo_s0 / wx
+math / multiply / mo_s0 / wy / 1,0,0 / mo_s0 / yic / 0.00078539816339744828
+math / sin / mo_s0 / wy / 1,0,0 / mo_s0 / wy
+cmo / copy / mo_s1 / mo_s0
+cmo / copy / mo_s2 / mo_s0
+cmo / copy / mo_s3 / mo_s0
+cmo / copy / mo_s4 / mo_s0
+cmo / copy / mo_s5 / mo_s0
+# top of the basement: 300 + 60 wx + 40 wy
+math / multiply / mo_s1 / wx / 1,0,0 / mo_s1 / wx / 60.
+math / multiply / mo_s1 / wy / 1,0,0 / mo_s1 / wy / 40.
+math / add / mo_s1 / zic / 1,0,0 / mo_s1 / wx / mo_s1 / wy
+math / add / mo_s1 / zic / 1,0,0 / mo_s1 / zic / 300.
+# top of the sandstone: 480 + 60 wx
+math / multiply / mo_s2 / zic / 1,0,0 / mo_s2 / wx / 60.
+math / add / mo_s2 / zic / 1,0,0 / mo_s2 / zic / 480.
+# top of the shale: a plane that dips below the sandstone's top
+math / multiply / mo_s3 / zic / 1,0,0 / mo_s3 / xic / -0.04
+math / multiply / mo_s3 / wy / 1,0,0 / mo_s3 / wy / 25.
+math / add / mo_s3 / zic / 1,0,0 / mo_s3 / zic / mo_s3 / wy
+math / add / mo_s3 / zic / 1,0,0 / mo_s3 / zic / 700.
+# top of the limestone: 800 - 50 wx
+math / multiply / mo_s4 / zic / 1,0,0 / mo_s4 / wx / -50.
+math / add / mo_s4 / zic / 1,0,0 / mo_s4 / zic / 800.
+# the ground: 1000 - 60 wy
+math / multiply / mo_s5 / zic / 1,0,0 / mo_s5 / wy / -60.
+math / add / mo_s5 / zic / 1,0,0 / mo_s5 / zic / 1000.
+dump / avs / s0.inp / mo_s0
+dump / avs / s1.inp / mo_s1
+dump / avs / s2.inp / mo_s2
+dump / avs / s3.inp / mo_s3
+dump / avs / s4.inp / mo_s4
+dump / avs / s5.inp / mo_s5
+#
+# ---- 2. the units between them: prisms, then tets
+cmo / create / mo_stack
+stack / layers / avs / s0.inp,1 / s1.inp,2 / s2.inp,3 / s3.inp,4 / &
+  s4.inp,5 / s5.inp,5 / pinch 0.
+stack / fill / mo_pri / mo_stack
+hextotet / 3 / mo_tet / mo_pri
+filter / 1,0,0
+rmpoint / zero_volume / 1.e-3
+rmpoint / compress
+resetpts / itp
+#
+# ---- 3. no thin parts
+condition / thin_units / mo_cond / mo_tet / t_min, T_MIN
+#
+# ---- 4. the surfaces of the model, and are they fit to mesh?
+extract / surfmesh / 1,0,0 / mo_plc / mo_cond
+compute / plc_check / mo_plc / t_min, T_MIN
+#
+# ---- 5. the vertices
+createpts / conforming_voronoi / mo_vor / mo_plc / &
+  h_ceiling, CELL_MAX / cells_across, 2 / t_min, T_MIN / imt_id_ghost, 99
+#
+# ---- 6. the mesh
+connect / exact / noadd
+#
+# ---- 7. do the cells follow the surfaces?
+compute / cv_check / mo_vor / mo_plc / exclude, 99
+#
+# ---- 8. the files for FEHM, and for ParaView
+dump / fehm / basin / mo_vor / exclude, 99 / paraview, basin
+finish

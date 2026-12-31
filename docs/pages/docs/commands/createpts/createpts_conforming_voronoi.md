@@ -141,6 +141,8 @@ The default, 25, is right for most models. Use a larger angle for a round surfac
 
 ## THE WHOLE WAY
 
+The tutorial [From Surfaces to a Conforming Voronoi Mesh](../../../tutorial/conforming_voronoi/index.md) does all these steps with a model of five units and explains what LaGriT prints.
+
 | step | 3D | 2D |
 |---|---|---|
 | 1. the model, with materials | tets | triangles |

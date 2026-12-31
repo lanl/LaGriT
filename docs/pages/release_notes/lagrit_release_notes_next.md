@@ -890,6 +890,12 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
 ### Documentation
 
+- **Tutorial, [From Surfaces to a Conforming Voronoi Mesh](../tutorial/conforming_voronoi/index.md):**
+  the whole way with a model of five units, one of which ends inside: the
+  surfaces between the units, tets, `condition / thin_units`,
+  `extract / surfmesh`, `createpts / conforming_voronoi`, `connect`,
+  `cv_check`, the FEHM files. One input file, about 50 seconds, what LaGriT
+  prints in each step, and what changing the numbers does.
 - **Manual, [COMPUTE](../docs/commands/COMPUTE.md):** a table says where in
   the test suite each keyword's input files and complete runs are, and how
   to run one; links to definitions of the medial axis and of a piecewise
@@ -995,3 +1001,4 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-31 | | compute / plc_labels, a new command: itetclr0 and itetclr1 of a closed surface without materials; suite test_plc_labels |
 | 2026-12-31 | | compute / plc_check without itetclr0 and itetclr1: an edge where three triangles meet is no longer an open edge; it says that plc_labels sets them. Suite case pc09 |
 | 2026-12-31 | | connect in 2D: no vertices left out where triangles are very small; no stop where one vertex replaces more than 1152 triangles; suite cases cd15 to cd19, cv26 |
+| 2026-12-31 | | docs: tutorial From Surfaces to a Conforming Voronoi Mesh |

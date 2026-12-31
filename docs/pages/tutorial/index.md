@@ -61,6 +61,18 @@ header_subtitle: Step-by-step examples, from a first mesh to stratigraphy and co
                     </p>
                 </div>
             </a>
+            <a href="{{ "/pages/tutorial/conforming_voronoi/index.html" | relative_url }}">
+                <div class="uk-card uk-card-default uk-card-body uk-card-hover">
+                    <div class="uk-card-media-top">
+                        <img style="max-height:200px;" src="conforming_voronoi/images/cells_3d.png" alt="">
+                    </div>
+                    <p> 
+                        <h3 class="uk-card-title">From Surfaces to a Conforming Voronoi Mesh</h3>
+                        <p>Five geologic units, from the surfaces between them to Voronoi cells that follow the contacts, and the FEHM files</p>
+                        <span class="uk-badge">Intermediate</span>
+                    </p>
+                </div>
+            </a>
             <a href="{{ "/pages/tutorial/dfn_tet_grading/index.html" | relative_url }}">
                 <div class="uk-card uk-card-default uk-card-body uk-card-hover">
                     <div class="uk-card-media-top">
