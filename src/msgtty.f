@@ -816,6 +816,13 @@ C
          idsb=cmsgout(1)
          lenidsb=icharlnf(idsb)
 C
+C        no mesh object yet: an ERROR for the commands that need one
+         call need_mesh_object(idsb(1:lenidsb),nwds,ierrw)
+         if(ierrw.ne.0) then
+            ierr2=ierrw
+            goto 9999
+         endif
+C
          if(idsb(1:lenidsb) .eq. 'log') then
 C
 C           ************************************************************

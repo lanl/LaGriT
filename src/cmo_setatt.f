@@ -231,6 +231,7 @@ C variables
       character*32 ich1,ich2,ich3, cmo, crank, ctype,clen
       character*132 logmess
       character*17 cshort
+      character*24 cnum(3)
 c
 c#######################################################################
 c BEGIN begin
@@ -776,8 +777,9 @@ C         PRINT ATTRIBUTE VALUES
  
                if(attyp.eq.2) then
                   do l=1,irank
-                    write(logmess,'(i10,1x,1pe12.5)')
-     *              i1,xfield((i1-1)*irank+l)
+                    call number_text(xfield((i1-1)*irank+l),12,5,
+     *                               cnum(1))
+                    write(logmess,'(i10,1x,a12)') i1,cnum(1)
                     call writloga('default',0,logmess,0,ierrw)
                   enddo
                elseif(attyp.eq.4) then
@@ -877,8 +879,11 @@ C           (a row stays within 80 columns)
               itotal=itotal+1
  
             elseif (attyp.eq.2 ) then
-              write(logmess,'(a18,2(1x,1pe16.9),1x,1pe15.9,i10)')
-     >        cshort,xmin,xmax,xmax-xmin,attlen
+              call number_text(xmin,16,9,cnum(1))
+              call number_text(xmax,16,9,cnum(2))
+              call number_text(xmax-xmin,15,9,cnum(3))
+              write(logmess,'(a18,2(1x,a16),1x,a15,i10)')
+     >        cshort,(cnum(i1),i1=1,3),attlen
               call writloga('default',0,logmess,0,ierrw)
               itotal=itotal+1
             endif

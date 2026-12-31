@@ -28,7 +28,7 @@ This point distribution is defined by 8 points along the xyz axis. This differs 
 </pre>
 
 
-`nx ny nz` specifies the number of points between the 1st and last point along each X, Y, Z axis. The number of points will be 1 more than the number of spaces. 
+`nx ny nz` specifies the number of points between the 1st and last point along each X, Y, Z axis. The number of points will be 1 more than the number of spaces. They must be whole numbers, 1 or more; 0 or 2.5 (read as 0) is an ERROR. 
 
 
 `x1,y1,z1/x2,y2,z2/x3,y3,z3/x4,y4,z4` are the coordinates counter clockwise around the bottom quad face. 

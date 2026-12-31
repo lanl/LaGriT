@@ -346,6 +346,17 @@ C
       endif
       call cmo_get_info('nnodes',cmoin,npoints,len,ity,ierror)
       call cmo_get_info('nelements',cmoin,ntets,len,ity,ierror)
+C     nothing to extract from: the work arrays had no length, and
+C     LaGriT stopped
+      if(npoints.le.0 .or. ntets.le.0) then
+         ierr1 = 1
+         write(logmess,'(a,a,a)') 'ERROR extract: mesh object ',
+     *      cmoin(1:icharlnf(cmoin)),' has no cells.'
+         call writloga('default',0,logmess,0,icscode)
+         write(logmess,'(a)') '  No mesh object is made.'
+         call writloga('default',0,logmess,0,icscode)
+         go to 9998
+      endif
       length=npoints
       call mmgetblk('mpary',isubname,ipmpary,length,2,icscode)
       call mmgetblk('jalias',isubname,ipjalias,length,2,icscode)

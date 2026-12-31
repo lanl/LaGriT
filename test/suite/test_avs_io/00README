@@ -49,7 +49,8 @@ THE DECKS
   av19       read / avs without a mesh object name, or with it blank:
              an ERROR, nothing read (the name is required)
   av20       values at the edges of the number formats (three-digit
-             exponents, 5e-324, 1.8e308, -0.0, 13-digit integers)
+             exponents, with their E since Dec 2026, 5e-324, 1.8e308,
+             -0.0, 13-digit integers)
   av21       dump / avs is avs3 (17 digits): a mesh at UTM-sized
              coordinates written with avs, avs3, avs2 and att_node;
              avs = avs3, the exact 17-digit coordinates, avs2's 13

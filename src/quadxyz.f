@@ -117,6 +117,11 @@ C
          istart=istart+1
       nz=imsgin(istart+1)
          istart=istart+1
+      call quad_counts_ok('quadxyz',imsgin(2),3,ierr)
+      if(ierr.ne.0) then
+         ierr2=ierr
+         return
+      endif
       x1=xmsgin(istart+1)
          istart=istart+1
       y1=xmsgin(istart+1)

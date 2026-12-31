@@ -22,6 +22,8 @@ or the outside.
 | **`intrfac2`** | yes | yes | yes | yes | yes | yes, makes lines |
 | **`network`** | yes | yes | yes | yes | yes | yes, makes lines |
 
+The input mesh object must have cells, else an ERROR and no mesh object is made.
+
 For `surfmesh` see [**`extract/surfmesh`**](dump/EXTRACT_SURFMESH.md). `plane` and
 `isosurf` make a mesh object of triangles, of quads, or, if the surface has
 both, a hybrid one.

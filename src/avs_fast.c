@@ -11,6 +11,7 @@
  *
  * Writing: the number fields dump / avs writes, character for
  * character as Fortran writes them (1pe20.12 and 1pe19.12, e20.12,
+ * but for exponents of three digits: with their E, see fexp;
  * iN, iN.N; avs3: 1pe24.16), from snprintf, which rounds as
  * libgfortran does. A value
  * Fortran would write differently (not finite, too wide for its field)
@@ -106,12 +107,16 @@ void avs_get_reals_(const char *s, const int64_t *n, int64_t *pos,
  * Writing
  */
 
-/* Fortran's exponent field: E+dd for |e| < 100, +ddd up to 999 */
+/* The exponent: E+dd for |e| < 100, E+ddd up to 999. Fortran leaves out
+ * the E of three digits (1.0-150), which other programs cannot read, so
+ * f1pe and f0pe write the E there too, with one digit less where no blank
+ * would be left before the number (all digits: -1.7976931348623157E+308
+ * fills 24 columns). */
 static int fexp(char *p, int e)
 {
     int a = e < 0 ? -e : e;
     if (a < 100) return sprintf(p, "E%c%02d", e < 0 ? '-' : '+', a);
-    if (a < 1000) return sprintf(p, "%c%03d", e < 0 ? '-' : '+', a);
+    if (a < 1000) return sprintf(p, "E%c%03d", e < 0 ? '-' : '+', a);
     return -1;
 }
 
@@ -128,6 +133,11 @@ static int f1pe(char *out, double x, int w, int d)
     e = strchr(t, 'E');
     if (!e) return 0;
     ex = atoi(e + 1);
+    if (abs(ex) >= 100 && (x < 0) + d + 7 >= w) {   /* one digit less */
+        snprintf(t, sizeof t, "%.*E", d - 1, x);
+        e = strchr(t, 'E');
+        ex = atoi(e + 1);
+    }
     *e = '\0';
     n = sprintf(f, "%s", t);
     k = fexp(f + n, ex);
@@ -157,6 +167,11 @@ static int f0pe(char *out, double x, int w, int d)
         e = strchr(t, 'E');
         if (!e) return 0;
         ex = atoi(e + 1) + 1;
+        if (abs(ex) >= 100 && (x < 0) + d + 7 >= w) {
+            snprintf(t, sizeof t, "%.*E", d - 2, x);
+            e = strchr(t, 'E');
+            ex = atoi(e + 1) + 1;
+        }
         *e = '\0';
         p = t;
         if (*p == '-') f[n++] = *p++;

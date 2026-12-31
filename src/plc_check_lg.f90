@@ -102,6 +102,8 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    integer, allocatable :: line(:), cvert(:), cnum(:)
    integer :: nline, ncorner, nprob, i, ierr
    logical :: quads
+   ! t_min: places too thin were found
+   logical :: notfit
    ! the kinds of problem found, nprob of them (each check adds its own)
    character(len=48) :: problems(10)
 
@@ -131,6 +133,7 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    call check_materials()
    call find_lines()
    call report_features()
+   notfit = .false.
    if (tmin > 0.0d0) then
       call thin_find(s, line, nline, tmin, th, ierr)
       if (ierr /= 0) then
@@ -139,7 +142,13 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
       end if
       call report_thin()
    end if
-   if (nprob == 0) call to_writloga('  no problem found')
+   if (nprob == 0 .and. notfit) then
+      call to_writloga('  no problem in the surfaces themselves, but they '// &
+                       'are NOT fit to mesh')
+      call to_writloga('  (above: places thinner than t_min)')
+   else if (nprob == 0) then
+      call to_writloga('  no problem found')
+   end if
    do i = 1, nprob
       call to_writloga('  PROBLEM: '//trim(problems(i)))
    end do
@@ -771,6 +780,7 @@ contains
          call to_writloga('  Fit to mesh.')
       else
          call to_writloga('  NOT fit to mesh.')
+         notfit = .true.
       end if
    end subroutine report_thin
 

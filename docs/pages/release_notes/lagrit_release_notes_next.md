@@ -929,3 +929,6 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-30 | | cmo / addatt keywords: an existing attribute of the wrong kind is refused; voronoi_varea does not add up; synth_normal_area, synth_normal_angle and avgnodes, sumnodes, minnodes, maxnodes fill their attributes; test_attributes at11 to at13 |
 | 2026-12-30 | | addmesh / excavate: a 2D mesh1 is accepted again (dfnWorks meshes every fracture with it; refused since #423); test_addmesh am14 |
 | 2026-12-30 | | connect: at most 20 progress lines, 3 s or more apart (3,000,000 vertices: 8 lines, 600 before); an ERROR in a mesh object for hexes, prisms, pyramids, quads or hybrid cells, where it wrote a wrong mesh or crashed; test_connect_options oe01 to og01 |
+| 2026-12-30 | | an ERROR in place of a crash: 29 commands (surface, pset, eltset, setpts, filter, rmpoint, trans, connect, ...) with no current mesh object, 6 of them with one that has no vertices; extract from a mesh object without cells; quadxy, quadxyz with a count of 0; test_cmo_commands cc05 to cc08 |
+| 2026-12-30 | | dump / avs, dump / att_node, att_elem, cmo / printatt: numbers below 1e-99 or from 1e100 on keep their E (1.25E-150, not 1.25-150); test_avs_io av20, test_cmo_commands cc09 |
+| 2026-12-30 | | compute / plc_check / t_min: no "no problem found" after "NOT fit to mesh"; README: conforming Voronoi meshes are part of LaGriT |

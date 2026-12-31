@@ -3,7 +3,7 @@ test_cmo_commands -- small fixes to cmo, math and setatt (Nov 2026)
 
 QUICK START
 
-  sh run_cmo_commands_tests.sh [path-to-lagrit]     4 decks, about 1 s
+  sh run_cmo_commands_tests.sh [path-to-lagrit]     9 decks, about 1 s
   open summary.html
 
 WHAT IT TESTS (GitHub issues)
@@ -23,6 +23,19 @@ WHAT IT TESTS (GitHub issues)
                     number attribute (an undefined define name) is an
                     ERROR and changes nothing (the attribute was set to
                     garbage); a defined name is used.
+
+  cc05_no_mesh      29 commands that work on the current mesh object,
+                    with none: an ERROR for each. 21 of them crashed or
+                    ended LaGriT; the others said only "error in
+                    command", or nothing.
+  cc06_no_vertices  setpts, rm, rotatept, smooth, massage and
+                    crush_thin_tets with a mesh object that has no
+                    vertices: an ERROR (most crashed).
+  cc07_quad_count   quadxy, quadxyz with a count of 0: an ERROR (it
+                    damaged memory; LaGriT stopped later).
+  cc08_no_cells     extract from a mesh object without cells: an ERROR
+                    and no output mesh object (a crash).
+  cc09_small_number cmo / printatt of 1.25e-150 with its E.
 
 WHAT IS CHECKED (check_cmo_commands.py)
 

@@ -402,7 +402,7 @@ that connects the seeds and checks them takes about 3 s.
    that share an edge must be turned the same way.
 
 The first three places of each problem are printed, and one PROBLEM line
-for each kind; a surface with none has `no problem found`. A problem is
+for each kind; a surface with none has `no problem found` (with **t_min** and places that are too thin: `no problem in the surfaces themselves, but they are NOT fit to mesh`). A problem is
 not an ERROR: LaGriT goes on. Triangles that cut through each other are
 not looked for.
 
@@ -788,7 +788,8 @@ After the report above, LaGriT prints:
       at  2.000000E+00  3.000000E+00  1.125000E+00, length 2.50E-01
         line 0|1|2
   NOT fit to mesh.
-  no problem found
+  no problem in the surfaces themselves, but they are NOT fit to mesh
+  (above: places thinner than t_min)
   mo_thin: 1054 points, where it is too close or too short
 ```
 

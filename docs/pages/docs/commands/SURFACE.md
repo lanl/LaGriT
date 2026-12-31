@@ -29,7 +29,7 @@ The [inside/outside](#insideoutside) conventions for sheet surfaces are describe
 </pre>
 
 
-`isurname`  is the name of the surface and must be unique for each surface defined for the current mesh object.
+`isurname`  is the name of the surface and must be unique for each surface defined for the current mesh object. There must be a current mesh object: **cmo / create** comes first, else an ERROR.
 
 
 **release** will release the previously defined surface referenced by name.  All references will be removed from the geometry data structures and all constraints (icr) values associated with this surface will be removed.

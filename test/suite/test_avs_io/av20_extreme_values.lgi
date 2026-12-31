@@ -1,6 +1,7 @@
 # values at the edges of dump / avs's number formats (three-digit
 # exponents, 5e-324, 1.8e308, -0.0, 9.99999999999995e99, 13-digit
-# integers): written as before, and read back to the same file
+# integers): three-digit exponents with their E, and read back to the
+# same file
 # check: finished
 # check: noerror
 # check: golden out_extremes.inp

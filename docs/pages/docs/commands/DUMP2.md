@@ -51,7 +51,7 @@ The second line shows the short form where `file_type` is recognized by the file
 
 Will write the AVS UCD (Unstructured Cell Data) file format. 
 
-**`avs`**  = **`avs3`** writes data values as real or integer depending on type, with spacing dependent on size of values, and every real (vertex coordinates, real attributes) with 17 significant digits (1pe24.16). A double written this way reads back exactly, so a dump and read changes no coordinate, also at large (UTM) coordinates. (Since V3.3.3. A vertex line is 12 characters longer than in avs2: a tet mesh file is about 5-10% larger.)
+**`avs`**  = **`avs3`** writes data values as real or integer depending on type, with spacing dependent on size of values, and every real (vertex coordinates, real attributes) with 17 significant digits (1pe24.16). A double written this way reads back exactly, so a dump and read changes no coordinate, also at large (UTM) coordinates. (Since V3.3.3. A vertex line is 12 characters longer than in avs2: a tet mesh file is about 5-10% larger.) Numbers below 1e-99 or from 1e100 on have their E too, as in 1.2500000000000000E-150 *(new after V3.4.0; before, 1.2500000000000000-150, which other programs cannot read)*.
 
 **`avs2`** = the same layout with 13 significant digits for the coordinates (1pe20.12) and 12 for real attributes (e20.12): the default before V3.4.0. At x = 3.2e6 the 13th digit is 1e-6, so a dump and read moves the vertices by up to 5e-7.
 
