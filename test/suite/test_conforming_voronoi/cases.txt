@@ -17,8 +17,10 @@ cv15_sphere    | 3D, a sphere, 10 times more conductive, in uniform flow. Two si
 cv16_ring      | 3D, radial flow to a well through a disk of rock (Thiem).
 cv17_pinch     | The whole way: sheets stacked, filled and cut into tets; condition / thin_units; the surfaces; seeds; connect; cv_check; the FEHM files. The same layer without condition needs about five times as many cells.
 cv18_repeat    | The same seed gives the same vertices, another one others.
-cv19_errors    | Twenty-four commands that must fail, each with its own message; LaGriT goes on, a surface with two triangles inside out gives a WARNING, and a correct command after them works.
+cv19_errors    | Thirty-one commands that must fail, each with its own message; LaGriT goes on, a surface with two triangles inside out gives a WARNING, and a correct command after them works.
 cv20_pinch_out | 3D, the third example of the manual page: a layer that pinches out obliquely in a stack of sheets, to the FEHM files.
 cv21_column    | 3D, a column with eight sides and sharp_angle, 50: its wall is one patch, and the edges on it (45 degrees) are ridges. They stay sharp, and the volume is exact. The same with the default, 25: ten patches.
 cv22_sharp     | A triangle with a corner of 20 degrees (2D), and a wedge with such an edge (3D).
 cv23_turned    | Models that face the other way: in 2D the lines of a section that faces -z by the right-hand rule, and in 3D triangles that face from itetclr0 to itetclr1. The meshes are as in cv02 and cv12.
+cv24_across2   | 2D, cells_across, 4: the first example of the manual page with the size from the thickness of the units. How many cells is each unit across, counted along vertical lines?
+cv25_across3   | 3D, cells_across, 4: the same for the third example, the layer that pinches out. And a model with vertices at its corners only, where no ball fits: a WARNING, and the size is h_ceiling.

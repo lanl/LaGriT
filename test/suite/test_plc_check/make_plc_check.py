@@ -225,6 +225,22 @@ cmo / status / brief
     deck('pc14_t_min_fault', ''.join(
         THIN.format(n='pc14_' + n, t=0.3) for n in ('fault', 'utm', 'plain')))
 
+    # pc15: how thick is each material? Layers 1, 0.1 and 0.9 thick; a ball
+    # and a tube with a third of its triangles turned over; the cube with
+    # vertices at its corners only
+    put('pc15_layers', layers(0.0, 1.0, 1.1, 2.0))
+    put('pc15_ball', lab(C.icosphere(1.0, 3)))
+    V, F, c, d = lab(L.prism(40, h=6.0, m=6))
+    k = [i % 3 == 0 for i in range(len(F))]
+    put('pc15_tube', (V, [(t[0], t[2], t[1]) if q else t
+                          for t, q in zip(F, k)],
+                      [1 if q else 0 for q in k],
+                      [0 if q else 1 for q in k]))
+    put('pc15_corners', cube(1))
+    deck('pc15_thickness', ''.join(
+        ALL.format(n='pc15_' + n, more='')
+        for n in ('layers', 'ball', 'tube', 'corners')))
+
     # pc11: commands that must fail, and LaGriT goes on
     deck('pc11_errors', """read / avs / pc10.inp / plc
 cmo / create / empty / / / tri

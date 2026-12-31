@@ -406,6 +406,18 @@ for each kind; a surface with none has `no problem found` (with **t_min** and pl
 not an ERROR: LaGriT goes on. Triangles that cut through each other are
 not looked for.
 
+**How thick is each material?** If no problem was found, a table gives the
+thickness of every material: the diameter of the largest ball that fits into
+it, measured at the vertices of its surface
+([`medial_axis`](#medial_axis), both sides). `least` and `largest` are the
+extremes; 5%, half and 95% of the material's surface have the values between
+them or less. A vertex at a corner, or where three materials meet, has no
+ball. A material with vertices only there says `no ball: too few vertices`.
+The table helps to choose the size of the cells: with a size of a quarter of
+the thickness about 4 cells fit across. `createpts / conforming_voronoi` does
+that by itself with
+[`cells_across`](createpts/createpts_conforming_voronoi.md#cells_across).
+
 **What is found.**
 
 - A *feature edge* is an edge where the surface turns by more than
@@ -451,7 +463,7 @@ on, and the surface is not changed.
 The surface is tested at the centers of pieces with sides of at most `t_min` / 2.
 So a spot much smaller than that can be missed, and the area of a small place is
 right to about 5%. A surface of 727,000 triangles takes 4 s if nothing is too
-close, and 10 s if 7% of it is.
+close, and 10 s if 7% of it is (without the table of the thickness).
 
 `sharp_angle` matters here: two parts of one smooth patch are not compared
 unless they face each other.
@@ -465,7 +477,8 @@ unless they face each other.
 
 With no feature line, `mo_lines` and `mo_corners` are empty, and
 `dump / avs` writes no file for them. The current mesh object stays
-current. A surface of 38,000 triangles takes about 0.2 s.
+current. The table of the thickness takes most of the time: about 7 s for
+202,000 triangles.
 
 [Example](#plc_check_example) &nbsp;|&nbsp; [Return to the top](#top)
 
@@ -720,6 +733,11 @@ plc_check: the surface mo_plc
            1   1.35000000E+01           0
            2   2.15000000E+01           0
            3   1.00000000E+00           0
+  thickness of the materials (the largest ball that fits)
+    material      least         5%     median        95%    largest
+           1  1.000E+00  1.000E+00  1.000E+00  1.250E+00  1.250E+00
+           2  2.500E-01  2.500E-01  5.000E-01  2.000E+00  2.000E+00
+           3  1.000E+00  1.000E+00  1.000E+00  1.000E+00  1.000E+00
   features, turns of more than  30.00 degrees
     patches: 19, feature lines: 38 (150 edges), corners: 24
     smallest angle between triangles at a feature line:  90.00 degrees

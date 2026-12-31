@@ -214,13 +214,15 @@ C     mode 1: begin quiet (nested: only the outermost begin saves)
 C          0: end quiet (the outermost end puts every log back)
 C          2: speak: the logs as they were, for one of hfield's lines
 C          3: quiet again after 2
+C          4: hfield's own lines are hidden too, until 5 (for a command
+C             that makes an hfield of its own; it reports the errors)
 C
       implicit none
       include 'logcom1.h'
-      integer mode,i,idepth
+      integer mode,i,idepth,imute
       character*4 csave(nlogs)
-      save idepth,csave
-      data idepth /0/
+      save idepth,csave,imute
+      data idepth,imute /0,0/
       if(mode.eq.1)then
          if(idepth.eq.0)then
             do i=1,numlogs
@@ -238,15 +240,19 @@ C
             enddo
          endif
       elseif(mode.eq.2)then
-         if(idepth.eq.0) return
+         if(idepth.eq.0 .or. imute.eq.1) return
          do i=1,numlogs
             logtype(i)=csave(i)
          enddo
       elseif(mode.eq.3)then
-         if(idepth.eq.0) return
+         if(idepth.eq.0 .or. imute.eq.1) return
          do i=1,numlogs
             logtype(i)='hfq '
          enddo
+      elseif(mode.eq.4)then
+         imute=1
+      elseif(mode.eq.5)then
+         imute=0
       endif
       return
       end

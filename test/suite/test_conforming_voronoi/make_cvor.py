@@ -228,6 +228,18 @@ ERRORS = (
     (C + 'mo / mo_cube / h_ceiling, 0.3 / sharp_angle, 51',
      E + 'sharp_angle needs degrees'),
     (C + 'mo / mo_cube / h_ceiling, 0.3 / size, 2', E + 'not an option: size'),
+    (C + 'mo / mo_cube / h_ceiling, 0.3 / cells_across, 4',
+     E + 'cells_across needs h_ceiling and t_min'),
+    (C + 'mo / mo_cube / hfield, hf / cells_across, 4 / t_min, 0.1',
+     E + 'cells_across needs h_ceiling and t_min'),
+    (C + 'mo / mo_cube / h_ceiling, 0.3 / cells_across, 0 / t_min, 0.1',
+     E + 'cells_across needs a number, 1 or more'),
+    (C + 'mo / mo_cube / h_ceiling, 0.3 / cells_across, 4 / t_min, 0.',
+     E + 't_min needs a distance, over 0'),
+    (C + 'mo / mo_cube / h_ceiling, 0.3 / cells_across, 4 / t_min, 2.',
+     E + 't_min / cells_across is over h_ceiling'),
+    (C + 'mo / mo_cube / h_ceiling, 0.3 / t_min, 0.1',
+     E + 't_min is only for cells_across'),
     (C + 'mo / mo_cube / 0.3', E + 'a number where a keyword'),
     (C + 'mo / mo_none / h_ceiling, 0.3', E + 'no mesh object mo_none'),
     (C + 'mo_cube / mo_cube / h_ceiling, 0.3',
@@ -450,6 +462,19 @@ DECKS = {
         'compute / cv_check / mo_v / mo_plc / exclude, 4',
         'dump / fehm / wedge / mo_v / exclude, 4'],
     'cv20_pinch_out': PINCH.strip().split('\n'),
+    # two examples again, with the size from the thickness of the units
+    'cv24_across2': LAYERS.split('createpts / conf')[0].split('\n')[:-2] + [
+        'extract / surfmesh / 1,0,0 / mo_plc / mo_cond',
+        C + 'mo_v / mo_plc / h_ceiling, 20. / cells_across, 4 / t_min, 5.',
+        'cmo / list', 'connect / noadd', 'dump / avs / across2_s.inp / mo_v'],
+    'cv25_across3': PINCH.split('* the vertices of')[0].strip().split('\n') + [
+        C + 'mo_v / mo_plc / t_min, 0.25 / cells_across, 4. / h_ceiling, 1.',
+        'cmo / list', 'connect / exact / noadd',
+        'compute / cv_check / mo_v / mo_plc / exclude, 4',
+        'dump / avs / across3_s.inp / mo_v',
+        # corners only: no ball at any vertex
+        'read / avs / slab.inp / mo_slab',
+        C + 'mo_v / mo_slab / t_min, 0.25 / cells_across, 4 / h_ceiling, 1.'],
     'cv18_repeat': ['read / avs / slab.inp / mo_slab'] + [
         x for n, s in (('a', 1), ('b', 1), ('c', 2)) for x in (
             C + 'm%s / mo_slab / h_ceiling, 0.6 / seed, %d' % (n, s),
