@@ -4,7 +4,7 @@ test_connect_2d -- 2D connect: offsets, exact Delaunay, convex hull
 
 QUICK START
 
-  sh run_connect_2d_tests.sh [path-to-lagrit]     12 decks, about 5 s
+  sh run_connect_2d_tests.sh [path-to-lagrit]     14 decks, about 5 s
   open summary.html
 
 WHAT IS TESTED
@@ -32,6 +32,13 @@ WHAT IS TESTED
   cd12_old_order   the cd08 points with connect / old_order (insert in
                    the order of LaGriT V3.3.3, not BRIO): must give
                    exactly the cd08 triangles
+  cd14_materials   the cd08 points, every third one in material 2 and
+                   none on an interface, connect / noadd: must give
+                   exactly the cd08 triangles. (Until Dec 2026 connect
+                   did not flip an edge between triangles of different
+                   materials, and one edge was not Delaunay. In a
+                   conforming Voronoi mesh the triangles cross the
+                   materials, and dump / fehm then refused the mesh.)
 
   HARD checks, every deck: LaGriT finished with no ERROR; connect left
   no point unconnected; the expected number of triangles (778; 2 for

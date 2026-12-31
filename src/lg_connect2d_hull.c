@@ -24,12 +24,16 @@
  * the same for every vertex); in a tilted plane no edge is flipped and
  * connect's recon / 0 does that as before.
  *
- * Edges are not flipped between triangles of different colour
- * (itetclr) or along an interface (both vertices interface points).
+ * Edges along an interface (both vertices interface points) are not
+ * flipped. All others are, also between triangles of different colour:
+ * without interface points (connect / noadd after createpts /
+ * conforming_voronoi) the triangles cross the materials, and an edge
+ * left there was not Delaunay (Dec 31 2026). Such a triangle gets its
+ * colour as connect gives it: the imt of its first vertex.
  *
  * Called from Fortran (8-byte integers):
  *   call lg_connect2d_hull(npoints,ntri,maxtri,itet,itetclr,jtet,
- *        mbndry,isint,xic,yic,zic,iflip,nadded,nflips,ierr)
+ *        imt,mbndry,isint,xic,yic,zic,iflip,nadded,nflips,ierr)
  *   npoints        number of vertices
  *   ntri           in: number of triangles; out: with the added ones
  *   maxtri         room in itet, itetclr and jtet (triangles)
@@ -41,6 +45,7 @@
  *                  out: rebuilt for every triangle, LaGriT encoding
  *                  (3*(jt-1)+jf; plus mbndry across an interface or a
  *                  colour change; mbndry on the boundary)
+ *   imt(*)         material of each vertex
  *   isint(*)       1 for an interface vertex, else 0
  *   iflip          1: flip to Delaunay (coordinate plane only)
  *   nadded,nflips  out: triangles added, edges flipped
@@ -113,7 +118,7 @@ void lg_connect2d_wasexact_(int64_t *iexact)
 
 void lg_connect2d_hull_(int64_t *npoints, int64_t *ntri, int64_t *maxtri,
                         int64_t *it, int64_t *itetclr, int64_t *jtet,
-                        int64_t *mbndry, int64_t *isint,
+                        const int64_t *imt, int64_t *mbndry, int64_t *isint,
                         double *xic, double *yic, double *zic,
                         int64_t *iflip, int64_t *nadded, int64_t *nflips,
                         int64_t *ierr)
@@ -315,7 +320,6 @@ have_nb:
             if (t2f2 < 0) continue;
             t1 = tf / 3; f1 = tf % 3;
             t2 = t2f2 / 3; f2 = t2f2 % 3;
-            if (itetclr[t1] != itetclr[t2]) continue;
             a = VTX(t1, f1);
             b = VTX(t1, (f1 + 1) % 3);
             c = VTX(t1, (f1 + 2) % 3);
@@ -334,6 +338,8 @@ have_nb:
             /* t1 = (a, b, d), t2 = (a, d, c) */
             it[3 * t1] = a + 1; it[3 * t1 + 1] = b + 1; it[3 * t1 + 2] = d + 1;
             it[3 * t2] = a + 1; it[3 * t2 + 1] = d + 1; it[3 * t2 + 2] = c + 1;
+            if (itetclr[t1] != itetclr[t2])
+                itetclr[t1] = itetclr[t2] = imt[a];
             /* t1 faces: 0 (b,d) -> obd, 1 (d,a) -> t2 face 2,
                2 (a,b) -> oab; t2 faces: 0 (d,c) -> odc,
                1 (c,a) -> oca, 2 (a,d) -> t1 face 1 */

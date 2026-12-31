@@ -1,0 +1,20 @@
+#####################################################################
+# cd14_materials.lgi   (test_connect_2d)
+#
+# WHAT:
+#   The points of cd08_graded, every third one in material 2, none of
+#   them on an interface: the triangles cross the materials, as in a
+#   conforming Voronoi mesh.
+#
+# EXPECT:
+#   exactly the triangles of cd08_graded: the materials change
+#   nothing (one edge was not Delaunay until Dec 2026).
+#####################################################################
+cmo / create / mo_tri / / / triplane
+read / avs / cd14_materials.pts / mo_tri
+cmo / setatt / mo_tri / imt / 1 0 0 / 1
+cmo / setatt / mo_tri / imt / 1 0 3 / 2
+cmo / setatt / mo_tri / itp / 1 0 0 / 0
+connect / noadd
+dump / avs / cd14_materials.inp / mo_tri
+finish
