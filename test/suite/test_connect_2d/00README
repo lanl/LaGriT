@@ -4,7 +4,7 @@ test_connect_2d -- 2D connect: offsets, exact Delaunay, convex hull
 
 QUICK START
 
-  sh run_connect_2d_tests.sh [path-to-lagrit]     14 decks, about 5 s
+  sh run_connect_2d_tests.sh [path-to-lagrit]     19 decks, about 7 s
   open summary.html
 
 WHAT IS TESTED
@@ -39,6 +39,16 @@ WHAT IS TESTED
                    materials, and one edge was not Delaunay. In a
                    conforming Voronoi mesh the triangles cross the
                    materials, and dump / fehm then refused the mesh.)
+
+  cd15_spike       two lines that leave one point at 0.1 degrees, with pairs
+                   of points on both sides of each line, as createpts /
+                   conforming_voronoi makes them
+  cd16_spike_add   the same with connect alone, which adds points in the
+                   smallest triangles
+  cd17_cluster     300 points in a box and 300 in a spot of 1e-8 of it, in
+                   the plane y = 7
+  cd18_wheel       3000 points on a circle and 40 near its center
+  cd19_wheel_old   the same with connect / old_order
 
   HARD checks, every deck: LaGriT finished with no ERROR; connect left
   no point unconnected; the expected number of triangles (778; 2 for
@@ -88,9 +98,13 @@ WHY
   part of its hull; cd09 leaves 37 points out; cd10 and cd11 are not
   exactly Delaunay.
 
+  Until Dec 2026 a new triangle was also refused if its area was under a
+  limit that comes from the size of the whole box: cd15 to cd17 left
+  points out. cd18 and cd19 stopped LaGriT (a list written past its end).
+
 FILES
 
-  make_connect_inputs.py   writes cd01-cd06 .pts (AVS points) into WORK
+  make_connect_inputs.py   writes the .pts files (AVS points) into WORK
   cd*.lgi                  the decks
   check_connect_2d.py      the checker (Python 3, standard library)
   run_connect_2d_tests.sh  the runner; work/ and logs/ are rewritten

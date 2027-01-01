@@ -45,6 +45,14 @@ DECKS["cd12_old_order"] = {"nv": 400, "nt": None, "ref": "cd08_graded",
 DECKS["cd13_dyadic"] = {"nv": 961, "nt": None, "ref": None, "pts": True}
 DECKS["cd14_materials"] = {"nv": 400, "nt": None, "ref": "cd08_graded",
                            "pts": True}
+DECKS["cd15_spike"] = {"nv": 1603, "nt": None, "ref": None, "pts": True}
+# connect may add points here: the mesh is checked with its own vertices
+DECKS["cd16_spike_add"] = {"nv": None, "nt": None, "ref": None,
+                           "pts": False, "own": 1603}
+DECKS["cd17_cluster"] = {"nv": 600, "nt": None, "ref": None, "pts": True}
+DECKS["cd18_wheel"] = {"nv": 3040, "nt": None, "ref": None, "pts": True}
+DECKS["cd19_wheel_old"] = {"nv": 3040, "nt": None, "ref": "cd18_wheel",
+                           "pts": True}
 HULL_GAP_MAX = 1e-6
 
 
@@ -144,18 +152,10 @@ def read_avs(path):
     return X, T
 
 
-def plane_coords(X):
-    """the two coordinates that vary, relative to the first vertex"""
-    span = [max(p[k] for p in X) - min(p[k] for p in X) for k in range(3)]
-    keep = sorted(range(3), key=lambda k: -span[k])[:2]
-    keep.sort()
-    o = X[0]
-    return [(p[keep[0]] - o[keep[0]], p[keep[1]] - o[keep[1]]) for p in X]
-
-
 def check_mesh(X, T):
     """(all areas > 0 with one orientation, edges well shared, used vertices)"""
-    P = plane_coords(X)
+    # (exact: a triangle can be 1e-16 of the box)
+    P = exact2(X)
     signs = set()
     for a, b, c in T:
         ar = ((P[b][0] - P[a][0]) * (P[c][1] - P[a][1]) -
@@ -248,6 +248,32 @@ ABOUT = {
         "decide; the exact integer stage (lg_exact_int.h) decides them. "
         "Before it, such near-ties were taken as ties and a few edges "
         "came out just non-Delaunay.",
+    "cd15_spike":
+        "A spike of 0.1 degrees: two lines from one point, with pairs of "
+        "points on both sides of each line, as createpts / "
+        "conforming_voronoi makes them. Toward the tip the triangles get "
+        "very small. Until Dec 2026 connect refused triangles under a "
+        "limit that comes from the size of the whole box, tried again "
+        "and again, and left 15 of these points out. Now a new triangle "
+        "is refused only if it is turned the wrong way, tested exactly.",
+    "cd16_spike_add":
+        "The points of cd15 with connect alone, which adds a point in "
+        "every triangle that is 1e-7 of its neighbors or less. Every point "
+        "is connected and the mesh is Delaunay with the added ones. (The "
+        "name of the mesh object was not set where they are added, if no "
+        "point had failed before.)",
+    "cd17_cluster":
+        "300 points in a box of 100 x 100 and 300 in a spot of 1e-6 x 1e-6 "
+        "in the middle, in the plane y = 7. 265 of them were left out.",
+    "cd18_wheel":
+        "3000 points on a circle (moved by up to 1e-9) and 40 close to its "
+        "center. A point inside replaces up to thousands of triangles at "
+        "once. Until Dec 2026 the areas and centers of the new triangles "
+        "after the first 64 were those of the first 64, and a list of the "
+        "triangles tested was written past its end after 1152 of them.",
+    "cd19_wheel_old":
+        "The points of cd18 in another order (connect / old_order): the "
+        "same triangles.",
     "cd12_old_order":
         "The points of cd08 again, with connect / old_order: the points "
         "are inserted in the order of LaGriT V3.3.3 (a fixed prime "
@@ -517,11 +543,17 @@ def main():
             continue
         areas_ok, edges_ok, used = check_mesh(X, T)
         row(deck, "valid triangulation", areas_ok and edges_ok and
-            used == D["nv"], "%d of %d vertices used" % (used, D["nv"]),
+            used == (D["nv"] or len(X)),
+            "%d of %d vertices used" % (used, D["nv"] or len(X)),
             "areas %s; edges %s" % ("ok" if areas_ok else "not all positive",
                                    "ok" if edges_ok else "shared by 3 or more"))
-        if D["pts"]:
-            Q = exact2(read_pts(os.path.join(work, deck + ".pts")))
+        if "own" in D:
+            first = read_pts(os.path.join(work, deck + ".pts"))
+            row(deck, "the points are the first vertices",
+                len(first) == D["own"] and first == X[:D["own"]],
+                "%d points, %d vertices" % (len(first), len(X)), "")
+        if D["pts"] or "own" in D:
+            Q = Qd
             bad, gap, amin = delaunay_and_hull(Q, T)
             row(deck, "Delaunay (exact)", bad == 0,
                 "%d non-Delaunay edges" % bad, "full-precision coordinates")

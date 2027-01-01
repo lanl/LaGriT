@@ -53,6 +53,13 @@ def sharp2():
         (0, 1, 0, 1), (1, 2, 0, 1), (2, 0, 0, 1)]
 
 
+def needle():
+    """A triangle with an angle of 0.1 degrees."""
+    return [(0., 0.), (100., 0.),
+            (100., 100 * math.tan(math.radians(0.1)))], [
+        (0, 1, 0, 1), (1, 2, 0, 1), (2, 0, 0, 1)]
+
+
 def sharp3():
     """The same as a wedge 3 long, 8 wide."""
     P = [(0.08 * x, y, 0.08 * z) for y in (0., 3.) for x, z in sharp2()[0]]
@@ -139,6 +146,7 @@ MODELS = {
     'fault': faulted,
     'sphere': sphere,
     'column': column, 'sharp2': sharp2, 'sharp3': sharp3,
+    'needle': needle,
     'ring': lambda: V.ring(.5, 6., 2., 48, 8, 3),
     'open3': lambda: (cube()[0], cube()[1][1:]),
 }
@@ -448,6 +456,7 @@ DECKS = {
     mesh('column', 'h_ceiling, 0.6', 2, 'edges', again=True),
     'cv23_turned': mesh('inside2', 'h_ceiling, 5.', 3) +
     mesh('inside3', 'h_ceiling, 0.6', 3, check=False),
+    'cv26_needle': mesh('needle', 'h_ceiling, 5.', 2),
     'cv22_sharp': mesh('sharp2', 'h_ceiling, 5.', 2) +
     mesh('sharp3', 'h_ceiling, 0.6', 2),
     'cv17_pinch': EXAMPLE.strip().split('\n') + [

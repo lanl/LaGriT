@@ -840,13 +840,14 @@ C
      *         write(iunit,*) i,xic(k),yic(k),zic(k),k,imt1(k)
             write(logmess,9940) xic(k),yic(k),zic(k),k,imt1(k)
  9940          format(3e15.7,x,2i10)
-            if(i.le.30)then
+C           the first ten; all of them with mode / verbose / on
+            if(i.le.10)then
                call writloga(cdefault,0,logmess,0,ierr)
-               call log_detail(logmess)
             else
                call log_detail(logmess)
             endif
          enddo
+         if(nlstptl.gt.10) call log_rest_note(nlstptl-10)
          if(idebug.ge.6 .and. iunit.gt.0) close(iunit)
          do  ii=1,nlstptl
             itp1(lstptl(ii))=ifitpdud

@@ -24,3 +24,4 @@ cv22_sharp     | A triangle with a corner of 20 degrees (2D), and a wedge with s
 cv23_turned    | Models that face the other way: in 2D the lines of a section that faces -z by the right-hand rule, and in 3D triangles that face from itetclr0 to itetclr1. The meshes are as in cv02 and cv12.
 cv24_across2   | 2D, cells_across, 4: the first example of the manual page with the size from the thickness of the units. How many cells is each unit across, counted along vertical lines?
 cv25_across3   | 3D, cells_across, 4: the same for the third example, the layer that pinches out. And a model with vertices at its corners only, where no ball fits: a WARNING, and the size is h_ceiling.
+cv26_needle    | 2D, a triangle with an angle of 0.1 degrees. The smallest triangle has an area of 1.6e-9 in a box 95 long. LaGriT stopped in connect here (a list written past its end). Every vertex is connected, the area is exact and the head a straight line.
