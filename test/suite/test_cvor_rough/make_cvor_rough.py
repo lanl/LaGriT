@@ -197,6 +197,16 @@ def main(work):
     deck('cr07_holes', READ.format(p='coarse') + READ.format(p='sphere') +
          MESH.format(n='coarse', p='coarse', h='0.25 / seed, 15') +
          MESH.format(n='finer', p='sphere', h='0.25 / seed, 4'))
+    # the coarse sphere, and beside it a body 3e-4 wide, material 2
+    P, T = rough_sphere(2, 0.03, 2)
+    n, e = len(P), 3e-4
+    P += [(1.5, 0.0, 0.0), (1.5 + e, 0.0, 0.0), (1.5, e, 0.0), (1.5, 0.0, e)]
+    T = T + [(n, n + 2, n + 1), (n, n + 1, n + 3), (n + 1, n + 2, n + 3),
+             (n + 2, n, n + 3)]
+    C.write_surface(os.path.join(work, 'tiny.inp'), P, T, [0] * len(T),
+                    [1] * (len(T) - 4) + [2] * 4)
+    deck('cr08_tiny', READ.format(p='tiny') +
+         MESH.format(n='tiny', p='tiny', h='0.25 / seed, 3'))
 
 
 if __name__ == '__main__':

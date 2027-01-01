@@ -6,7 +6,7 @@ compares with are computed here from the triangles; and the vertices with a
 material must be inside it, the ghosts outside (some hundred of them, with
 the solid angle of the surface around it). Writes summary.html
 (../cv_dual_tools), with a picture of each case: its surface, and a cut
-through the cells. cr07: at thousands of points of the surface, the nearest
+through the cells. cr08: it must be quick. cr07: at thousands of points of the surface, the nearest
 vertex inside and the nearest outside must be about as far away. cr05 and
 cr06 must stop: whether the two triangles that
 the message names touch or cross is found here again, with exact fractions.
@@ -44,7 +44,8 @@ CASES = {
     'cr03': [('sphere', 'sphere', 15600, 0.002, 0.06, 0.2)],
     'cr04': [('units', 'units', 41200, 0.001, 0.01, 1.0)],
     'cr07': [('coarse', 'coarse', 3100, 0.003, 0.01, 0.25),
-             ('finer', 'sphere', 14000, 0.002, 0.01, 0.25)]}
+             ('finer', 'sphere', 14000, 0.002, 0.01, 0.25)],
+    'cr08': [('tiny', 'tiny', 3450, 0.003, 0.01, 0.25)]}
 # where a cell once stuck out (x, y, z), for the pictures of cr07
 HOLES = {'coarse': (-0.3724, -0.1731, 0.8664),
          'finer': (-0.9410, 0.2049, 0.2448)}
@@ -339,6 +340,10 @@ def main(work, logs):
                 if pic is None:     # the first mesh of each case
                     pic = name + '.svg'
                     picture(os.path.join(logs, pic), *shown)
+            if name.startswith('cr08'):
+                m = re.search(r'CREATEPTS .*Done, ([\d.]+) s', out)
+                ck('time', '%s s, under 20 s' % (m[1] if m else 'under 1'),
+                   not m or float(m[1]) < 20)
             ck('meshes', len(reps), len(reps) == len(CASES[name[:4]]))
         except StopIteration:
             pass
