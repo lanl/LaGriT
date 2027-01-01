@@ -5,7 +5,8 @@ this suite. Then: what cv_check says must hold; the volumes that it
 compares with are computed here from the triangles; and the vertices with a
 material must be inside it, the ghosts outside (some hundred of them, with
 the solid angle of the surface around it). Writes summary.html
-(../cv_dual_tools).
+(../cv_dual_tools), with a picture of each case: its surface, and a cut
+through the cells.
 """
 
 import math
@@ -16,19 +17,24 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'test_cv_check'))
+sys.path.insert(0, os.path.join(HERE, '..', 'test_conforming_voronoi'))
 sys.path.insert(0, os.path.join(HERE, '..', 'cv_dual_tools'))
 import cvlib as C  # noqa: E402
+import cvorlib as V  # noqa: E402
 from pagekit import read_cases, write_case_page  # noqa: E402
+from surfdraw import COLORS, surface_view  # noqa: E402
+from svgdraw import Svg  # noqa: E402
 
 # case: for each mesh its name, its surface, how many cells about, how far a
-# volume may be off, and how many of the faces may be more than 10% off
+# volume may be off, how many of the faces may be more than 10% off, and its
+# h_ceiling
 CASES = {
-    'cr01': [('cone14', 'cone14', 550, 0.001, 0.001)],
-    'cr02': [('cone100', 'cone100', 2350, 0.015, 0.003),
-             ('cone100b', 'cone100', 2350, 0.015, 0.003),
-             ('cone_utm', 'cone_utm', 2350, 0.015, 0.003)],
-    'cr03': [('sphere', 'sphere', 15600, 0.002, 0.06)],
-    'cr04': [('units', 'units', 41200, 0.001, 0.005)]}
+    'cr01': [('cone14', 'cone14', 550, 0.001, 0.001, 0.3)],
+    'cr02': [('cone100', 'cone100', 2350, 0.015, 0.003, 0.3),
+             ('cone100b', 'cone100', 2350, 0.015, 0.003, 0.3),
+             ('cone_utm', 'cone_utm', 2350, 0.015, 0.003, 0.3)],
+    'cr03': [('sphere', 'sphere', 15600, 0.002, 0.06, 0.2)],
+    'cr04': [('units', 'units', 41200, 0.001, 0.005, 1.0)]}
 
 
 class Checks:
@@ -60,8 +66,75 @@ def inside(p, S):
     return m[0] if len(m) == 1 else (0 if not m else -1)
 
 
-def mesh(ck, work, rep, name, plc, cells, voff, foff):
-    """One mesh. rep: createpts' report and all up to the next createpts"""
+def cut_view(s, S, X, imt, y, h, box, window=None):
+    """Draw the cut at y into box: the cells by their material, and the
+    surface S in red. h: the largest radius of a ball, so no cell is wider
+    than about 2 h. window: only x0, z0, x1, z1 of it."""
+    P, T = S[:2]
+    lo = [min(p[k] for p in P) for k in (0, 2)]
+    hi = [max(p[k] for p in P) for k in (0, 2)]
+    if window:
+        lo, hi = list(window[:2]), list(window[2:])
+    f = min(box[2] / (hi[0] - lo[0]), box[3] / (hi[1] - lo[1]))
+    x0 = box[0] + (box[2] - f * (hi[0] - lo[0])) / 2
+
+    def at(p):
+        return x0 + f * (p[0] - lo[0]), box[1] + f * (hi[1] - p[1])
+
+    def part(Q):
+        """of polygon Q, what is in the window"""
+        for a, b, c in ((-1, 0, -lo[0]), (1, 0, hi[0]), (0, -1, -lo[1]),
+                        (0, 1, hi[1])):
+            Q = V.clip(Q, a, b, c)
+        return Q
+
+    wide = 2.5 * h
+    near = [(p, m) for p, m in zip(X, imt) if not window or all(
+        a - wide < v < b + wide for a, b, v in zip(lo, hi, (p[0], p[2])))]
+    for m, Q in V.section([p for p, _ in near], [m for _, m in near], y, 99,
+                          wide):
+        Q = part(Q)
+        if len(Q) > 2:
+            s.polygon([at(p) for p in Q], fill=COLORS[(m - 1) % 3][0],
+                      stroke='#4a5a66', width=0.5)
+    # where the triangles cross the cut
+    for t in T:
+        e = []
+        for i in range(3):
+            a, b = P[t[i]], P[t[(i + 1) % 3]]
+            if (a[1] - y) * (b[1] - y) < 0:
+                u = (y - a[1]) / (b[1] - a[1])
+                e.append((a[0] + u * (b[0] - a[0]), a[2] + u * (b[2] - a[2])))
+        if len(e) == 2:
+            e = part(e)             # two corners: V.clip gives both twice
+            if len(e) > 1:
+                s.polyline([at(p) for p in e[:2]], color='#d1242f', width=1.3)
+
+
+def picture(path, name, S, X, imt, h):
+    """The surface; a cut near the middle; for a cone also its tip."""
+    tip = name.startswith('cone')
+    s = Svg(1060 if tip else 760, 400)
+    P = S[0]
+    lo = [min(p[k] for p in P) for k in range(3)]
+    hi = [max(p[k] for p in P) for k in range(3)]
+    y = lo[1] + 0.497 * (hi[1] - lo[1])
+    s.text(12, 20, '%s: %d triangles' % (name, len(S[1])), size=14, bold=True)
+    surface_view(s, S, (12, 45, 340, 340))
+    s.text(390, 20, 'a cut through the %d cells' % sum(
+        m != 99 for m in imt), size=14, bold=True)
+    s.text(390, 36, 'red: the surface', size=12, color='#d1242f')
+    cut_view(s, S, X, imt, y, h, (390, 45, 350, 340))
+    if tip:
+        s.text(770, 20, 'its tip', size=14, bold=True)
+        cut_view(s, S, X, imt, y, h, (770, 45, 280, 340),
+                 (-0.14, 1.68, 0.14, 2.02))
+    s.save(path)
+
+
+def mesh(ck, work, rep, name, plc, cells, voff, foff, h):
+    """One mesh. rep: createpts' report and all up to the next createpts.
+    Out: what its picture needs: name, surface, vertices, materials, h"""
     n = int(re.search(r'\n +Total +(\d+)', rep)[1])
     ck(name + ': cells', '%d, about %d' % (n, cells),
        abs(n / cells - 1) < 0.15)
@@ -106,12 +179,13 @@ def mesh(ck, work, rep, name, plc, cells, voff, foff):
         0 if imt[i] == 99 else imt[i])]
     ck(name + ': vertices in their material', '%d of %d tested are not' % (
         len(bad), len(pick)), not bad)
+    return name, S, X, imt, h
 
 
 def main(work, logs):
     rows, bad = [], 0
     for name, about in read_cases(os.path.join(HERE, 'cases.txt'), 2):
-        ck = Checks()
+        ck, pic = Checks(), None
         with open(os.path.join(work, name + '.lgi')) as f:
             cmd = '\n'.join(x for x in re.sub(r'&\n +', '', f.read())
                             .split('\n') if x.startswith('createpts'))
@@ -127,7 +201,10 @@ def main(work, logs):
             reps = out.split('\ncreatepts / conforming_voronoi: the '
                              'surfaces ')[1:]
             for rep, c in zip(reps, CASES[name[:4]]):
-                mesh(ck, work, rep, *c)
+                shown = mesh(ck, work, rep, *c)
+                if pic is None:     # the first mesh of each case
+                    pic = name + '.svg'
+                    picture(os.path.join(logs, pic), *shown)
             ck('meshes', len(reps), len(reps) == len(CASES[name[:4]]))
         except Exception as e:  # a missing or broken output file
             ck('could not check', '%s: %s' % (type(e).__name__, e), False)
@@ -136,13 +213,14 @@ def main(work, logs):
         print('  %s  %-18s %d checks%s' % (
             'FAIL' if fails else 'PASS', name, len(ck.rows),
             ''.join('\n        FAIL %s: %s' % c[:2] for c in fails)))
-        rows.append((name, about, cmd, ck.rows, None))
+        rows.append((name, about, cmd, ck.rows, pic))
     write_case_page(
         HERE, logs, 'test_cvor_rough',
         '<code>createpts / conforming_voronoi</code> on closed surfaces '
         'that are rough or steep: a triangle turned far from the smoothed '
         'surface, or on the other side of a vertex, was taken for another '
-        'surface, and the command stopped.', rows)
+        'surface, and the command stopped. The pictures: the surface, and a '
+        'cut through the cells of the first mesh.', rows)
     print('\npassed %d   failed %d' % (len(rows) - bad, bad))
     return 1 if bad else 0
 

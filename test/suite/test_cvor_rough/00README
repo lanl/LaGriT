@@ -26,7 +26,8 @@ WHAT IS CHECKED (check_cvor_rough.py)
   There is a mesh; every vertex is connected; cv_check finds no
   violation, nothing negative, and few faces off; each volume against the
   one computed here from the triangles; some hundred vertices are in the
-  material that they say.
+  material that they say. The pictures: the surface, and a cut through the
+  cells of each case's first mesh, with the surface in red.
 
 FILES
 
