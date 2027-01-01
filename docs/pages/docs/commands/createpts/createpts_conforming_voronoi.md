@@ -86,7 +86,7 @@ The idea is that of [VoroCrust](https://arxiv.org/abs/1902.08767).
 </pre>
 
 - `mo_seeds`: the new mesh object, vertices only. It is replaced if it is there already, and it is the current mesh object afterward. `imt1` is the material of each vertex.
-- `mo_plc`: the model. In 3D a surface of triangles, in 2D line cells that all have the same z. It must have the material on each side in `itetclr0` and `itetclr1` (0: outside) and close around every material. [`extract / surfmesh`](../dump/EXTRACT_SURFMESH.md) makes both kinds, from tets and from triangles. A section in 2D may face +z or -z by the right-hand rule (the vertices of its triangles go counterclockwise or clockwise, seen from above). `mo_plc` is not changed.
+- `mo_plc`: the model. In 3D a surface of triangles, in 2D line cells that all have the same z. It must have the material on each side in `itetclr0` and `itetclr1` (0: outside) and close around every material. [`extract / surfmesh`](../dump/EXTRACT_SURFMESH.md) makes both kinds, from tets and from triangles. In a 3D surface that has only triangles, [`compute / plc_labels`](../COMPUTE.md#plc_labels) sets them. A section in 2D may face +z or -z by the right-hand rule (the vertices of its triangles go counterclockwise or clockwise, seen from above). `mo_plc` is not changed.
 - `h_ceiling`, size: the largest size of a cell, the same everywhere. Or
 - `cells_across`, n with `t_min`, distance: the size follows the thickness of the materials, so that about n cells fit across each of them, thin or thick. `h_ceiling` stays the largest size, and the smallest is `t_min` / n: give the `t_min` that the model was [conditioned](../CONDITION.md) with. See [how many cells across](#cells_across). Or
 - `hfield`, name: the size from an [hfield](../HFIELD.md), small near some objects and larger away from them. One of the two must be given, not both.
@@ -146,6 +146,7 @@ The default, 25, is right for most models. Use a larger angle for a round surfac
 | 1. the model, with materials | tets | triangles |
 | 2. take out thin parts | `condition / thin_units` | `condition / thin_units` |
 | 3. its surfaces | `extract / surfmesh` | `extract / surfmesh` |
+| or: a surface without materials | [`compute / plc_labels`](../COMPUTE.md#plc_labels) | |
 | 4. are they fit to mesh? | `compute / plc_check / t_min` | |
 | **5. the vertices** | **`createpts / conforming_voronoi`** | **`createpts / conforming_voronoi`** |
 | 6. the mesh | `connect / exact / noadd` | `connect / noadd` |
@@ -237,6 +238,7 @@ createpts / conforming_voronoi / mo_vor / mo_plc / hfield, hf
 - Even on flat surfaces a single face can be off by up to about 1% of a cell, in roughly one mesh of ten: where two vertices nearly coincide, one of them is dropped.
 - [`mode / verbose / on`](../MODE.md) also prints how many balls are on corners, lines and surfaces, the largest radius, the rounds of repair and the `pairs half covered`.
 - `pairs with the same material on both sides`: on a coarse curved surface there can be a few. If there are more than 1%, a WARNING says so: surfaces cross each other, or some triangles are inside out, and `compute / plc_check` finds out which. (A surface or line inside one material, such as a fault, gives the WARNING too. That is fine.)
+- `ERROR ... mo_plc has no itetclr0 and itetclr1`: the surface has no materials. In 3D [`compute / plc_labels`](../COMPUTE.md#plc_labels) finds them.
 - `the section faces -z (right-hand rule): read from that side`: only for your information, the mesh is the same.
 - `ERROR ... material n of mo_plc is inside out`: by the right-hand rule its surfaces face the other way than those of the other materials.
 - `ERROR ... parts of mo_plc touch or cross without a common vertex`: the message shows where. The lines or triangles must share their vertices where they meet.

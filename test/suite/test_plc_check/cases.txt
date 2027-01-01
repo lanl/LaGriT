@@ -7,7 +7,7 @@ pc05_holes        | The fault with one outside triangle left out (material 2 is 
 pc06_materials    | The two materials of one interface triangle swapped: everything still closes, and the 3 edges around it do not agree. Two triangles with a wrong material, one on each side: open edges, and patches of their own. Every triangle's materials swapped: negative volumes, inside out.
 pc07_geometry     | A cube with one thing wrong at a time: a triangle of zero area; the same triangle twice; a top with its own vertices, so that 24 vertices are at the same place as another and the seam is open; vertices on no triangle.
 pc08_utm          | pc02 at UTM coordinates (5e5, 3.6e6): the same counts, angles and volumes.
-pc09_no_materials | No itetclr0 and itetclr1: a cube; a cube with some triangles turned over, whose edges are counted; a cube without its top, whose rim is open.
+pc09_no_materials | No itetclr0 and itetclr1: a cube; a cube with some triangles turned over, whose edges are counted; a cube without its top, whose rim is open; the fault, where three triangles meet at an edge: not open.
 pc10_options      | The keywords in any order give the same lines and corners; without patch the surface is not changed; patch can use an attribute that is there (itetclr); the current mesh object stays current.
 pc11_errors       | Twenty-two commands that must fail, each with its own message; LaGriT goes on, and the correct command after them works.
 pc12_rare         | A roof whose ridge goes straight on through a vertex, with a flat disc that shares only half of it: 4 triangles meet on one half and 2 on the other, so the vertex is a corner although the line does not bend. And the same triangle twice with nothing else on its edges.

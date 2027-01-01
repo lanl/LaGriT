@@ -380,7 +380,7 @@ def thin(ck, work, name, r, tmin, places, bad, short, gap, tol):
        abs(got - bad) <= tol * bad + 1e-5 * whole)
     ck(tag + 'verdict', 'fit' if r['fit'] else 'not fit',
        r['fit'] == (places + short == 0) and
-       r['fine'] == (c0 is not None) and r['agree'])
+       r['fine'] and r['agree'])
     X, _, A, _ = read_if(work, name + '_thin.inp')
     g = [q for q, i in zip(A.get('gap', []), A.get('id_place', [])) if i]
     ck(tag + 'thin: points, places, area, short lines', len(X),
@@ -481,7 +481,8 @@ CHECKS = {
     'pc07': many(('pc07_flat', D), ('pc07_twice', D), ('pc07_seam', D),
                  ('pc07_unused', D), by_hand=hand07),
     'pc08': pc08,
-    'pc09': many(('pc09_cube', D), ('pc09_turned', D), ('pc09_open', D)),
+    'pc09': many(('pc09_cube', D), ('pc09_turned', D), ('pc09_open', D),
+                 ('pc09_contact', D)),
     'pc10': pc10, 'pc11': pc11,
     'pc12': many(('pc12_ridge', D), ('pc12_twice', D), by_hand=hand12),
     'pc13': pc13, 'pc14': pc14, 'pc15': pc15}

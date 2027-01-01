@@ -1,0 +1,43 @@
+test_plc_labels -- compute / plc_labels (Dec 2026)
+=======================================================================
+
+QUICK START
+
+  sh run_plc_labels_tests.sh [path-to-lagrit]     8 decks, about 2 s
+  open summary.html
+
+WHAT IT TESTS
+
+  compute / plc_labels / mo_plc
+  finds the regions that a surface of triangles encloses, from the
+  surface alone, and writes their numbers on the two sides of every
+  triangle (itetclr0, itetclr1). 0 is outside.
+
+  pl01, pl04     three materials with a fault, also at UTM coordinates
+  pl02           random blocks with islands and hollows
+  pl03           separate pieces: spheres in spheres, linked rings, two
+                 cubes that touch at one vertex
+  pl05           the order of the numbers
+  pl06           what is changed and what is not
+  pl07           the ERRORs
+  pl08           from the bare surface to the Voronoi cells
+  cases.txt says more about each.
+
+WHAT IS CHECKED (check_plc_labels.py)
+
+  Every surface is written without labels, about half of its triangles
+  turned over. make_plc_labels.py knows the right region on each side of
+  every triangle from how the surface was made (for the blocks: a flood
+  fill), and LaGriT must have one number for each of them. The order of
+  the numbers, the volumes and the centers are computed again from the
+  surface.
+
+  When the suite was written, 10 mistakes were put into
+  src/plc_labels_lg.f90 one at a time: each made at least one case fail,
+  but one that only makes it slower.
+
+FILES
+
+  make_plc_labels.py   writes the decks and the surfaces (work/)
+  check_plc_labels.py  the checks, summary.html
+  cases.txt            what each case does

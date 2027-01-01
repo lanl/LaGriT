@@ -32,7 +32,7 @@ module plc_surface_lg
    ! its number among all the edges; nopen(m) at how many edges the
    ! triangles around material m do not close (0: they hold a volume),
    ! and eopen(k) if edge k is one of those (without materials: if it is
-   ! not on an even number of triangles).
+   ! on one triangle only; three meet where two regions touch).
    type :: surface_t
       integer :: nn = 0, nf = 0, ne = 0, npatch = 0, nedge = 0
       logical :: labels = .false.
@@ -252,7 +252,7 @@ contains
             call settle(s%etri(q))
          end do
          if (.not. s%labels) &
-            s%eopen(k) = mod(s%eoff(k + 1) - s%eoff(k), 2) == 1
+            s%eopen(k) = s%eoff(k + 1) - s%eoff(k) == 1
          feat = s%eoff(k + 1) - s%eoff(k) /= 2
          if (.not. feat) then
             q = s%eoff(k) + 1

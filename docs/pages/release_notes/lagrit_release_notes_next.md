@@ -59,6 +59,15 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   volume before and after. See [CONDITION](../docs/commands/CONDITION.md).
   New suite test_condition.
 
+- **compute / plc_labels:** gives a surface of triangles its materials. It
+  finds the regions that the triangles enclose, from the surface alone, and
+  writes their numbers into `itetclr0` and `itetclr1`: 0 outside, then 1, 2,
+  3, ... from the lowest center up. The triangles can be turned either way,
+  any number can meet at an edge, and pieces can lie inside each other. A
+  hollow is a region like the others. A bare surface is then ready for
+  `createpts / conforming_voronoi`. See [COMPUTE](../docs/commands/COMPUTE.md).
+  New suite test_plc_labels.
+
 - **compute / plc_check / ... / t_min, distance:** is anything in the surface
   thinner, closer or shorter than this distance? Patches and feature lines
   that do not touch must be that far apart; those that touch may be closer
@@ -967,3 +976,5 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-31 | | compute / cv_check, dump / fehm, stor, pflotran, control_volume: a short report, every number if a check is not OK, and what to try; `mode / verbose / on` prints every line; new suite test_short_reports |
 | 2026-12-31 | | screen output: no prompt and none of LaGriT's own commands for an input file; short reports of stack, hextotet, condition, extract, plc_check, createpts / conforming_voronoi, connect; a summary at the end; vertices in no cell are a check |
 | 2026-12-31 | | createpts / conforming_voronoi: no stop on rough or steep closed surfaces; suite test_cvor_rough |
+| 2026-12-31 | | compute / plc_labels, a new command: itetclr0 and itetclr1 of a closed surface without materials; suite test_plc_labels |
+| 2026-12-31 | | compute / plc_check without itetclr0 and itetclr1: an edge where three triangles meet is no longer an open edge; it says that plc_labels sets them. Suite case pc09 |
