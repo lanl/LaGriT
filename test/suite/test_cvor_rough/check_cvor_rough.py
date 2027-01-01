@@ -6,10 +6,13 @@ compares with are computed here from the triangles; and the vertices with a
 material must be inside it, the ghosts outside (some hundred of them, with
 the solid angle of the surface around it). Writes summary.html
 (../cv_dual_tools), with a picture of each case: its surface, and a cut
-through the cells. cr05 and cr06 must stop: whether the two triangles that
+through the cells. cr07: at thousands of points of the surface, the nearest
+vertex inside and the nearest outside must be about as far away. cr05 and
+cr06 must stop: whether the two triangles that
 the message names touch or cross is found here again, with exact fractions.
 """
 
+import bisect
 import math
 import os
 import random
@@ -39,9 +42,52 @@ CASES = {
              ('cone100b', 'cone100', 2350, 0.015, 0.003, 0.3),
              ('cone_utm', 'cone_utm', 2350, 0.015, 0.003, 0.3)],
     'cr03': [('sphere', 'sphere', 15600, 0.002, 0.06, 0.2)],
-    'cr04': [('units', 'units', 41200, 0.001, 0.005, 1.0)]}
+    'cr04': [('units', 'units', 41200, 0.001, 0.01, 1.0)],
+    'cr07': [('coarse', 'coarse', 3100, 0.003, 0.01, 0.25),
+             ('finer', 'sphere', 14000, 0.002, 0.01, 0.25)]}
+# where a cell once stuck out (x, y, z), for the pictures of cr07
+HOLES = {'coarse': (-0.3724, -0.1731, 0.8664),
+         'finer': (-0.9410, 0.2049, 0.2448)}
 # how far the two parts are from each other, where that is known
 APART = {'near': 1e-9, 'close': 1e-8}
+
+
+def uneven(S, X, imt, h, n=20000):
+    """At n random points of the surface: the distances to the nearest vertex
+    inside and to the nearest outside; their difference as a share of the
+    larger one. 0 where the faces of the cells lie on the surface; large where
+    a cell sticks out. Out: the largest, and where"""
+    P, T = S[:2]
+    bins, w = {}, h / 2            # the vertices in boxes of size w
+    for p, m in zip(X, imt):
+        bins.setdefault(tuple(math.floor(x / w) for x in p),
+                        []).append((p, m == 99))
+    area = [0.0]                   # so that all points are equally likely
+    for t in T:
+        a, b, c = (P[v] for v in t)
+        k = C.cross(C.sub(b, a), C.sub(c, a))
+        area.append(area[-1] + math.sqrt(C.dot(k, k)))
+    rnd, most, at = random.Random(5), 0.0, None
+    for _ in range(n):
+        t = T[bisect.bisect(area, rnd.random() * area[-1]) - 1]
+        u, v = rnd.random(), rnd.random()
+        if u + v > 1:
+            u, v = 1 - u, 1 - v
+        a, b, c = (P[q] for q in t)
+        p = tuple(a[k] + u * (b[k] - a[k]) + v * (c[k] - a[k])
+                  for k in range(3))
+        d = [h, h]                 # no cell is wider
+        i, j, k = (math.floor(x / w) for x in p)
+        for x in range(i - 2, i + 3):
+            for y in range(j - 2, j + 3):
+                for z in range(k - 2, k + 3):
+                    for q, out in bins.get((x, y, z), ()):
+                        r = C.sub(p, q)
+                        d[out] = min(d[out], math.sqrt(C.dot(r, r)))
+        e = abs(d[0] - d[1]) / max(d)
+        if e > most:
+            most, at = e, p
+    return most, at
 
 
 class Checks:
@@ -179,9 +225,10 @@ def cut_view(s, S, X, imt, y, h, box, window=None):
 
 
 def picture(path, name, S, X, imt, h):
-    """The surface; a cut near the middle; for a cone also its tip."""
-    tip = name.startswith('cone')
-    s = Svg(1060 if tip else 760, 400)
+    """The surface; a cut near the middle; for a cone also its tip, and for
+    cr07 the place where a cell once stuck out."""
+    tip, hole = name.startswith('cone'), HOLES.get(name)
+    s = Svg(1060 if tip or hole else 760, 400)
     P = S[0]
     lo = [min(p[k] for p in P) for k in range(3)]
     hi = [max(p[k] for p in P) for k in range(3)]
@@ -196,6 +243,12 @@ def picture(path, name, S, X, imt, h):
         s.text(770, 20, 'its tip', size=14, bold=True)
         cut_view(s, S, X, imt, y, h, (770, 45, 280, 340),
                  (-0.14, 1.68, 0.14, 2.02))
+    if hole:
+        x, y, z = hole
+        s.text(770, 20, 'where a cell stuck out', size=14, bold=True)
+        s.text(770, 36, 'a cut at y = %g' % y, size=12)
+        cut_view(s, S, X, imt, y, h, (770, 45, 280, 340),
+                 (x - 0.28, z - 0.34, x + 0.28, z + 0.34))
     s.save(path)
 
 
@@ -278,6 +331,11 @@ def main(work, logs):
                 raise StopIteration
             for rep, c in zip(reps, CASES[name[:4]]):
                 shown = mesh(ck, work, rep, *c)
+                if c[0] in HOLES:
+                    e, at = uneven(*shown[1:])
+                    ck(c[0] + ': no cell sticks out', 'distances to the two '
+                       'sides at most %.0f %% different, at %.3f %.3f %.3f' %
+                       ((100 * e,) + tuple(at)), e < 0.4)
                 if pic is None:     # the first mesh of each case
                     pic = name + '.svg'
                     picture(os.path.join(logs, pic), *shown)

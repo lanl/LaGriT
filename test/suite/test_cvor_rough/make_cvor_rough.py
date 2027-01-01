@@ -42,13 +42,13 @@ def cone(n, o=(0.0, 0.0, 0.0)):
     return [tuple(x + c for x, c in zip(p, o)) for p in P], T
 
 
-def rough_sphere():
-    """A sphere of 1,280 triangles, 2% noise on its radius."""
-    P, T = C.icosphere(1.0, 3)
-    rnd = random.Random(1)
+def rough_sphere(level=3, noise=0.02, seed=1):
+    """A sphere of 1,280 triangles (level 2: 320), 2% noise on its radius."""
+    P, T = C.icosphere(1.0, level)
+    rnd = random.Random(seed)
     out = []
     for p in P:
-        s = 1 + 0.02 * rnd.gauss(0, 1)
+        s = 1 + noise * rnd.gauss(0, 1)
         out.append(tuple(s * x for x in p))
     return out, T
 
@@ -171,6 +171,7 @@ def main(work):
     put('cone100', cone(100))
     put('cone_utm', cone(100, UTM))
     put('sphere', rough_sphere())
+    put('coarse', rough_sphere(2, 0.03, 2))
     for k in range(4):
         sheet(os.path.join(work, 's%d.inp' % k), 3.0 * k, 0.4 * (k > 0), k)
     deck('cr01_cone14', READ.format(p='cone14') +
@@ -193,6 +194,9 @@ def main(work):
                 write_lines(os.path.join(work, n + '.inp'), S)
             text += READ.format(p=n) + STOP.format(p=n)
         deck(name, text)
+    deck('cr07_holes', READ.format(p='coarse') + READ.format(p='sphere') +
+         MESH.format(n='coarse', p='coarse', h='0.25 / seed, 15') +
+         MESH.format(n='finer', p='sphere', h='0.25 / seed, 4'))
 
 
 if __name__ == '__main__':

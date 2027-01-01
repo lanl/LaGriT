@@ -122,6 +122,10 @@ module cvor_c_lg
          real(c_double), value :: be, g
          integer(c_long), value :: maxb
       end function cvor_facets
+      integer(c_long) function cvor_holes(maxb) bind(c)
+         import :: c_long
+         integer(c_long), value :: maxb
+      end function cvor_holes
       subroutine cvor_small(o, w) bind(c)
          import :: c_int, c_double
          real(c_double), intent(out) :: o(5)
@@ -1261,8 +1265,9 @@ contains
    end subroutine find_pair
 
    ! Rounds: cover the n lines seg (feature edges and ridges, with what
-   ! they lie on: lp, ll) and the surfaces, make the triples, shrink the
-   ! balls that cover one seed of a pair, and fill the gaps that opens;
+   ! they lie on: lp, ll) and the surfaces, and the small holes left in
+   ! them; make the triples, shrink the balls that cover one seed of a
+   ! pair, and fill the gaps that opens;
    ! until nothing shrinks (one round if all is flat). full: see above.
    subroutine cover_all(n, seg, lp, ll, t, full)
       integer, intent(in) :: n
@@ -1286,6 +1291,7 @@ contains
                                    lp%vec, ll%off, ll%id, ll%vec, &
                                    closest, depth, max_balls)
          if (k >= 0) k = cvor_facets(closest, depth, max_balls)
+         if (k >= 0) k = cvor_holes(max_balls)
          full = k < 0
          if (full) exit
          if (r == 0) then

@@ -240,6 +240,16 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   The triangle that the ball is on no longer counts, and a vertex gets a ball
   where a triangle on its other side would limit the balls beside it. Meshes
   that worked before are the same, or nearly. New suite test_cvor_rough.
+- **createpts / conforming_voronoi, a cell that sticks out of a rough
+  surface:** the balls could leave a hole in the surface beside a feature line,
+  mostly less than 1% of a ball wide. The vertices around it were missing, or
+  all on one side, and a cell stuck out there. In three of four meshes of a
+  statue the worst face was off by 104% to 167% of its cell's size. Now LaGriT
+  looks at every point where two balls cross on the surface: if no third ball
+  covers it, it is the corner of a hole, however small, and gets a ball. The
+  worst face is off by 22% to 29% in all four. This takes about 5% longer.
+  Models with flat surfaces had no such holes, and their meshes are the same as
+  before.
 - **connect in 2D left vertices out where triangles are very small:** a new
   triangle was refused if its area was under a limit that comes from the size
   of the whole mesh. In a conforming Voronoi mesh with an angle under about 1

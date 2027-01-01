@@ -41,6 +41,7 @@
        add_ball, cover, grade_cap, radius_at, cvor_cap
      Sampling: cvor_corners, cvor_vertices, vertex_ball, cvor_lines, in_ball,
        sheet_normal, cvor_facets
+     Holes: meeting, facets_in, pair_on_facets, cvor_holes
      Seeds: three_balls, two_disks, cvor_triples, cvor_nball, cvor_getballs,
        cvor_seeds, points_near, cvor_thin
      Interior fill: size_search, fill_size, octree, quadtree, cvor_cand,
@@ -55,8 +56,8 @@
    - the state (PLC, size field, balls, seeds) is in static variables: one
      model at a time, one thread. Order of calls: cvor_seed, cvor_geom,
      cvor_size, cvor_reset, cvor_corners, cvor_vertices (3D), then rounds of
-     cvor_lines, cvor_facets and cvor_triples, then cvor_thin, cvor_cand and
-     cvor_poisson; cvor_free last.
+     cvor_lines, cvor_facets, cvor_holes and cvor_triples, then cvor_thin,
+     cvor_cand and cvor_poisson; cvor_free last.
    - an int has 4 bytes and a long 8; LaGriT's Fortran integers have 8, so the
      Fortran side converts (iso_c_binding).
 
@@ -1189,7 +1190,8 @@ long cvor_facets(D be, D g, long maxb) {
                     if (in_ball(x->v, q, g)) continue;
                 } /* else: cut the piece; its parts are looked at again */
             } else if (dm < .01 * B[4 * q + 3])
-                continue; /* a sliver along a line ball's edge: leave it */
+                continue; /* a sliver along a line ball's edge: leave it. A
+                             hole that is left there is found by cvor_holes */
             area -= piece;
             /* cut it in 4 at the middles M of its edges */
             D M[9];
@@ -1214,6 +1216,194 @@ long cvor_facets(D be, D g, long maxb) {
         n = m;
     }
     free(A);
+    return add;
+}
+
+/* ================================ Holes ================================= */
+
+/* meeting: the balls that meet ball i.
+   In:  all  0: only those of its own and larger classes, and of its own class
+             only later ones, so that each pair is found once; 1: all of them
+   Out: N    their numbers (room for nb); returns how many */
+static int meeting(int i, int all, int *N) {
+    const D *p = B + 4 * i;
+    int n = 0;
+    for (int l = all ? lmin : blv[i]; l <= lmax; l++) {
+        if (!lcount[l + 64]) continue; /* no ball of this class */
+        D c = cell_size(l), rr = p[3] + .5 * c; /* radius <= c / 2 */
+        long lo[3], hi[3];
+        for (int y = 0; y < 3; y++) {
+            lo[y] = floor((p[y] - rr) / c);
+            hi[y] = floor((p[y] + rr) / c);
+        }
+        for (long a = lo[0]; a <= hi[0]; a++)
+        for (long b = lo[1]; b <= hi[1]; b++)
+        for (long d = lo[2]; d <= hi[2]; d++)
+            for (int q = hh[cell_key(l, a, b, d) & (hm - 1)]; q >= 0;
+                 q = bn[q])
+                if (blv[q] == l && q != i && (all || l > blv[i] || q > i) &&
+                    dist(p, B + 4 * q) < p[3] + B[4 * q + 3]) {
+                    /* two cells can share a chain: not twice */
+                    int s = 0;
+                    for (int y = 0; y < n; y++)
+                        if (N[y] == q) s = 1;
+                    if (!s) N[n++] = q;
+                }
+    }
+    return n;
+}
+
+static int *Fb;      /* the facets found by facets_in */
+static long nFb, mFb; /* how many; how many there is room for */
+
+/* facets_in: add the facets whose own box meets the box lo-hi to the list Fb.
+   In: k  the node of the facets' tree to search (0 = all of it) */
+static void facets_in(int k, const D *lo, const D *hi) {
+    const Node *q = tf.nd + k;
+    for (int c = 0; c < 3; c++)
+        if (q->lo[c] > hi[c] || q->hi[c] < lo[c]) return;
+    if (q->a >= 0) {
+        facets_in(q->a, lo, hi);
+        facets_in(q->b, lo, hi);
+        return;
+    }
+    for (int i = q->s; i < q->s + q->n; i++) {
+        int f = tf.id[i], out = 0;
+        const D *t = T + 9 * f;
+        for (int c = 0; c < 3; c++)
+            if (fmin(t[c], fmin(t[3 + c], t[6 + c])) > hi[c] ||
+                fmax(t[c], fmax(t[3 + c], t[6 + c])) < lo[c])
+                out = 1;
+        if (out) continue;
+        if (nFb == mFb) {
+            mFb = mFb ? 2 * mFb : 256;
+            Fb = more(Fb, 4 * mFb);
+        }
+        Fb[nFb++] = f;
+    }
+}
+
+/* pair_on_facets: where the spheres of balls i and j cross each other on the
+   surfaces and no third ball covers the point: the corners of holes.
+   In:     old   1: only near the balls that were shrunk last (as cvor_facets)
+   In/Out: H, n, room  the list of corners: x y z and the facet's number */
+static void pair_on_facets(int i, int j, int old, D **H, long *n, long *room) {
+    const D *p = B + 4 * i, *b = B + 4 * j;
+    D w[3], L = dist(p, b); /* w: the way from i to j */
+    if (L < 1e-14 * p[3]) return;
+    for (int c = 0; c < 3; c++) w[c] = (b[c] - p[c]) / L;
+    /* the circle where the spheres cross: middle m, radius squared h2 */
+    D t = .5 * (L + (p[3] * p[3] - b[3] * b[3]) / L), h2 = p[3] * p[3] - t * t;
+    if (h2 <= 0) return;
+    D m[3], lo[3], hi[3]; /* the circle's box */
+    for (int c = 0; c < 3; c++) {
+        m[c] = p[c] + t * w[c];
+        D e = sqrt(h2 * fmax(0, 1 - w[c] * w[c]));
+        lo[c] = m[c] - e;
+        hi[c] = m[c] + e;
+    }
+    if (old && !touches(&tR, 0, lo, hi)) return;
+    nFb = 0;
+    facets_in(0, lo, hi);
+    for (long z = 0; z < nFb; z++) {
+        int f = Fb[z];
+        const D *q = Nf + 3 * f, *v = T + 9 * f;
+        /* the facet's plane cuts the circle's plane in a line: its point
+           nearest to m is m + s g, and it runs along u */
+        D qw = DOT(q, w), g[3], d = 0;
+        for (int c = 0; c < 3; c++) {
+            g[c] = q[c] - qw * w[c];
+            d += (v[c] - m[c]) * q[c];
+        }
+        D gg = DOT(g, g);
+        if (gg < 1e-20) continue; /* the planes are parallel */
+        D s = d / gg, r2 = h2 - s * s * gg;
+        if (r2 <= 0) continue; /* the line misses the circle */
+        D u[3] = {w[1] * g[2] - w[2] * g[1], w[2] * g[0] - w[0] * g[2],
+                  w[0] * g[1] - w[1] * g[0]};
+        D k = sqrt(r2 / DOT(u, u));
+        for (int e = -1; e <= 1; e += 2) {
+            D x[3];
+            for (int c = 0; c < 3; c++) x[c] = m[c] + s * g[c] + e * k * u[c];
+            if (tri_dist(x, f) > 1e-9 * p[3]) continue; /* not on the facet */
+            /* a point that four spheres share is no hole: 1 + 1e-9 */
+            int two[2] = {i, j};
+            if (cover(x, 1 + 1e-9, 1 + 1e-9, two, 2) >= 0) continue;
+            if (*n == *room) {
+                *room = *room ? 2 * *room : 256;
+                *H = more(*H, 32L * *room);
+            }
+            memcpy(*H + 4 * *n, x, 24);
+            (*H)[4 * (*n)++ + 3] = f;
+        }
+    }
+}
+
+/* cvor_holes: put a ball in every hole that cvor_facets has left. Call it
+   after cvor_facets (in 2D there are no facets, and it does nothing).
+   cvor_facets tries random points, and gives up on a piece that is small next
+   to the ball around its point. So a hole smaller than that can be left,
+   beside corner and line balls. However small it is, the seeds around it are
+   missing or all on one side of the surface, and a cell sticks out there by
+   about its own size.
+   This looks at no random points. The edge of a hole is made of arcs of
+   spheres, and where two arcs meet, two spheres cross on the surface. So there
+   is no hole if each such point is inside a third ball; and a point that is
+   not is the corner of a hole, and gets a ball.
+   In:  maxb  stop when there are more balls than this
+   Out: returns how many balls it added; negative if it stopped, as
+        cvor_lines */
+long cvor_holes(long maxb) {
+    long add = 0, n = 0, room = 0;
+    D *H = 0; /* the corners */
+    int *N = 0;
+    /* after cvor_triples has shrunk balls, only what touches the old extent
+       of one of those can have a hole (nR < 0: this is the first time) */
+    int old = nR >= 0;
+    if (!nf) return 0;
+    for (int from = 0, to = nb; from < to; from = to, to = nb) {
+        /* first all balls, then again only the ones added here */
+        N = more(N, 4L * nb);
+        n = 0;
+        for (int i = from; i < to; i++) {
+            if (from == 0 && old) {
+                const D *p = B + 4 * i;
+                D lo[3], hi[3];
+                for (int c = 0; c < 3; c++) {
+                    lo[c] = p[c] - p[3];
+                    hi[c] = p[c] + p[3];
+                }
+                if (nR == 0 || !touches(&tR, 0, lo, hi)) continue;
+            }
+            int k = meeting(i, from > 0, N);
+            for (int a = 0; a < k; a++)
+                pair_on_facets(i, N[a], from == 0 && old, &H, &n, &room);
+        }
+        for (long i = 0; i < n; i++) {
+            const D *p = H + 4 * i;
+            int f = (int)p[3];
+            /* still open? The ball in one corner often covers the others */
+            while (cover(p, 1 - 1e-9, 1 - 1e-9, 0, 0) < 0) {
+                /* a ball as in cvor_facets */
+                D no[6];
+                sheet_normal(f, p, no);
+                memcpy(no + 3, Nf + 3 * f, 24);
+                int pp[2] = {pat[f], pat[f]};
+                Sig s = {2, 0, pp, no, 0, 0};
+                D r = grade_cap(p, radius_at(p, &s));
+                add++;
+                if (vertex_ball(Fv + 3 * f, 3, .9)) continue;
+                add_ball(p, r, 2, f);
+                if (too_small(p, r, 1, f) || nb > maxb) {
+                    free(H);
+                    free(N);
+                    return -add;
+                }
+            }
+        }
+    }
+    free(H);
+    free(N);
     return add;
 }
 
@@ -1315,30 +1505,9 @@ long cvor_triples(int shrink, D keep, D htol, D etol, long *out) {
     for (int i = 0; i < nb; i++) {
         if (i % 256 == 0) cvor_tell(i, nb, nS);
         const D *p = B + 4 * i;
-        int n = 0;
-        /* the balls that meet ball i, in its own and larger classes only:
-           each triple is then found once, from its smallest ball */
-        for (int l = blv[i]; l <= lmax; l++) {
-            D c = cell_size(l), rr = p[3] + .5 * c; /* radius <= c / 2 */
-            long lo[3], hi[3];
-            for (int y = 0; y < 3; y++) {
-                lo[y] = floor((p[y] - rr) / c);
-                hi[y] = floor((p[y] + rr) / c);
-            }
-            for (long a = lo[0]; a <= hi[0]; a++)
-            for (long b = lo[1]; b <= hi[1]; b++)
-            for (long d = lo[2]; d <= hi[2]; d++)
-                for (int q = hh[cell_key(l, a, b, d) & (hm - 1)]; q >= 0;
-                     q = bn[q])
-                    if (blv[q] == l && (l > blv[i] || q > i) &&
-                        dist(p, B + 4 * q) < p[3] + B[4 * q + 3]) {
-                        /* two cells can share a chain: not twice */
-                        int s = 0;
-                        for (int y = 0; y < n; y++)
-                            if (N[y] == q) s = 1;
-                        if (!s) N[n++] = q;
-                    }
-        }
+        /* in its own and larger classes only: each triple is then found
+           once, from its smallest ball */
+        int n = meeting(i, 0, N);
         /* every two of them that also meet each other */
         for (int a = 0; a < n; a++)
         for (int b = flat ? a : a + 1; b < (flat ? a + 1 : n); b++) {
@@ -1846,11 +2015,12 @@ long cvor_poisson(long nfix, const D *X, long n, const D *C, D ff, char *keep) {
 void cvor_free(void) {
     free_geom();
     free(B); free(R0); free(bk); free(bf); free(bn); free(blv); free(bsrc);
-    free(hh); free(Rb); free(Sd_); free(St); free(nl_); free(Cq);
+    free(hh); free(Rb); free(Sd_); free(St); free(nl_); free(Cq); free(Fb);
     B = R0 = Rb = Sd_ = Cq = 0;
-    bk = bf = bn = blv = bsrc = hh = St = nl_ = 0;
+    bk = bf = bn = blv = bsrc = hh = St = nl_ = Fb = 0;
     nb = mb = nn_ = mn_ = 0;
     nS = mS = nC = mC = hm = 0;
+    nFb = mFb = 0;
     tree_free(&tR);
     tree_free(&tb);
 }
