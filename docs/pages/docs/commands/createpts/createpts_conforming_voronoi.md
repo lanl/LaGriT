@@ -114,6 +114,7 @@ At each vertex of `mo_plc` LaGriT finds the largest ball that fits into the mate
 - **The vertices of `mo_plc` are where the thickness is measured.** They must be close enough together to show how it changes; a box with vertices at its corners only gives a WARNING, and the size is `h_ceiling`.
 - Where a small piece of a unit has few vertices of its own, or three units meet, the size comes from the vertices around, and there can be fewer cells.
 - [`compute / plc_check`](../COMPUTE.md#plc_check) prints a table of the thickness of each material. Look at it first to choose n and `h_ceiling`.
+- [`compute / plc_check / mo_plc / h_ceiling, size`](../COMPUTE.md#ball_size) says beforehand where the cells will be small, and why.
 
 
 <a name="sharp_angle_logic" style="scroll-margin-top: 90px;"></a>
@@ -247,6 +248,8 @@ createpts / conforming_voronoi / mo_vor / mo_plc / hfield, hf
 - `ERROR ... a place in mo_plc is too narrow`: nothing touches, but a cell there would be smaller than 1e-7 of the model. The message says between which two triangles, where, and how far they are apart there: a very sharp wedge, or two surfaces that almost touch. `condition / thin_units` takes such places out of the units.
 - `ERROR ... a cell would be too small`: the size asked for is less than 1e-7 of the model.
 - `ERROR ... more than 2000000 balls`: the model needs far too many cells at this size. The message shows where the smallest one is.
+
+**A mesh with far more cells than expected.** Often one small place takes most of them: a fold in a scanned surface, or a sharp wedge. [`compute / plc_check / mo_plc / h_ceiling, size`](../COMPUTE.md#ball_size) finds such places in seconds, without a mesh, and `ball_size` colors the surface by the size that it needs.
 
 **Small angles.** Where two surfaces meet at a small angle the cells near the edge are small. `compute / plc_check / t_min` lists the places under 15 degrees.
 

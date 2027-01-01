@@ -380,7 +380,10 @@ MESSAGES = [
     'sharp_angle needs degrees', 'patch would write over itet',
     'xic is there already', 't_min needs a distance',
     't_min needs a distance', 'thin needs t_min', 'thin needs a name',
-    'thin needs a name of its own']
+    'thin needs a name of its own', 'h_ceiling needs a size',
+    'h_ceiling needs a size', 'ball_size needs h_ceiling',
+    'ball_size needs a name', 'itetclr is there already',
+    'patch and ball_size need two names', 'sharp_angle can be up to 50']
 
 
 def pc11(ck, work, R):
@@ -515,6 +518,97 @@ def pc17(ck, work, R):
     return out
 
 
+def pc18(ck, work, R, out):
+    """h_ceiling and ball_size. The same balls as createpts makes, which ran
+    after each check; the rest by hand."""
+    names = ('cube', 'plate', 'crack', 'utm', 'lines', 'smooth', 'fold',
+             'stop', 'plain', 'open')
+    ck('reports', len(R), len(R) == len(names))
+    got = {}
+    for n, r in zip(names, R):
+        m = re.search(r'^  balls for cells of h_ceiling (\S+): (\d+) +'
+                      r'(OK|NOTE|LOOK)$', r['short'], re.M)
+        q = re.search(r'radius: largest (\S+), half are under (\S+), '
+                      r'smallest (\S+)', r['short'])
+        got[n] = m and dict(
+            h=float(m[1]), n=int(m[2]), word=m[3],
+            r=[float(x) for x in q.groups()],
+            at=[(int(a), [float(x) for x in b.split()]) for a, b in re.findall(
+                r'^ +(\d+)% of them are at(.*)$', r['short'], re.M)],
+            why=re.findall(r'triangles (\d+) and (\d+) (?:are|have) (\S+) ',
+                           r['short']))
+    # what createpts said, in the same order
+    made = [sum(int(x) for x in m) for m in re.findall(
+        r'balls on corners: (\d+), on lines: (\d+), on surfaces: (\d+)',
+        out)]
+    ck('runs of createpts', len(made), len(made) == 7)
+    tags = {}
+    for n, k in zip(names[:7], made):
+        g = got[n]
+        # (the fold is on a curved surface: there createpts repairs, and
+        # adds a few)
+        ck(n + ': balls, as createpts makes', '%d, %d' % (g['n'], k),
+           g['n'] == k or n == 'fold' and g['n'] <= k < 1.01 * g['n'])
+        P, T, _, _, A = surface(work, 'pc18_%s_out.inp' % n)
+        t = tags[n] = [float(x) for x in A['size']]
+        ck(n + ': ball_size', '%g to %g' % (min(t), max(t)),
+           min(t) <= g['r'][2] * 1.005 and min(t) >= g['r'][2] * 0.995 and
+           max(t) <= g['h'] * (1 + 1e-12) and
+           g['r'][2] <= g['r'][1] <= g['r'][0] <= g['h'])
+    ck('cube, plate, prisms: OK', 'no place', all(
+        got[n]['word'] == 'OK' and not got[n]['at']
+        for n in ('cube', 'plate', 'lines', 'smooth')))
+    # the plate is 0.04 thick, and a ball reaches 0.48 of that
+    P, T = surface(work, 'pc18_plate_out.inp')[:2]
+    mid = [q for t, q in zip(T, tags['plate']) if all(
+        P[v][2] in (1.0, 1.04) and 0 < P[v][0] < 1 and 0 < P[v][1] < 1
+        for v in t)]
+    ck('plate: 0.48 x 0.04 in its middle', mid and max(mid),
+       len(mid) == 16 and all(abs(q - 0.0192) < 1e-12 for q in mid))
+    # e: what the 7 digits of a place leave open
+    for n, o, e in (('crack', (0., 0., 0.), 0.),
+                    ('utm', (5e5, 3.6e6, 1024.), 0.5)):
+        g = got[n]
+        ck(n + ': most balls in the crack', g['at'], g['word'] == 'NOTE' and
+           sum(a for a, _ in g['at']) > 80 and all(
+               9.5 - e < p[0] - o[0] < 10 + e and
+               -e < p[1] - o[1] < 1 + e and
+               abs(p[2] - o[2] - 5) < 0.5 for _, p in g['at']))
+        # the two sides of the crack: triangles that reach its tip, and lie
+        # flat (the walls in front of and behind it do not)
+        P, T = surface(work, 'pc18_%s_out.inp' % n)[:2]
+        ok = bool(g['why'])
+        for a, b, _ in g['why']:
+            for i in (int(a) - 1, int(b) - 1):
+                Q = [[x - y for x, y in zip(P[v], o)] for v in T[i]]
+                ok &= all(q[0] >= 9.5 and abs(q[2] - 5) < 0.02 for q in Q)
+        ck(n + ': because its two sides are near', g['why'], ok)
+    ck('utm: as at 0', '%d, %d balls' % (got['crack']['n'], got['utm']['n']),
+       abs(got['crack']['n'] / got['utm']['n'] - 1) < 0.02)
+    g = got['fold']
+    ck('fold: most balls there', g['at'], g['word'] == 'NOTE' and
+       g['at'] and g['at'][0][0] > 50)
+    fin = range(len(tags['fold']) - 3, len(tags['fold']) + 1)
+    ck('fold: between two of its four triangles', g['why'], g['why'] and all(
+        int(v) in fin for v in g['why'][-1][:2]))
+    ck('fold: the smallest balls are on it', '%g' % min(tags['fold']),
+       min(tags['fold'][-4:]) == min(tags['fold']))
+    ck('sides that turn by 36 degrees: lines at 30, not at 40',
+       '%d, %d balls' % (got['lines']['n'], got['smooth']['n']),
+       got['lines']['n'] > got['smooth']['n'])
+    s = R[7]['short']
+    ck('stop: createpts would stop', got['stop']['word'],
+       got['stop']['word'] == 'LOOK' and
+       'RESULT: NOT fit to mesh: createpts would stop' in s and
+       re.search(r'createpts stops at  3.0+E\+00', s) and
+       'triangles 1 and 2 have ' in s)
+    for n, r in zip(names[8:], R[8:]):
+        ck(n + ': not counted', 'says so, no ball_size',
+           'balls for the cells: not counted' in r['short'] and
+           'size' not in surface(work, 'pc18_%s_out.inp' % n)[4])
+    return [(n, tags[n], got[n]['h']) for n in names[:7] if n != 'utm']
+
+
 def hand16(ck, R):
     ck('by hand: angles', '10.1, 9.9, 2', [
         r['angle'] for r in R] == [10.1, 9.9, 2.0])
@@ -623,6 +717,43 @@ def picture(path, work, title, shown):
     s.save(path)
 
 
+# how small the balls are, as a part of h_ceiling: down to this, color, text
+SIZES = [(1 / 2, '#e3e6ea', 'to 1/2'), (1 / 5, '#fdd9a8', 'to 1/5'),
+         (1 / 10, '#fdae61', 'to 1/10'), (1 / 30, '#ee7030', 'to 1/30'),
+         (1 / 100, '#c4281c', 'to 1/100'), (0.0, '#5c0016', 'smaller')]
+
+
+def size_picture(path, work, title, shown):
+    """Each surface, its triangles colored by ball_size"""
+    w, h = 250, 250
+    s = Svg(20 + w * 3, 90 + (h + 24) * 2)
+    s.text(12, 22, title, size=15, bold=True)
+    s.text(12, 44, 'the smallest ball on each triangle, h_ceiling down',
+           size=12)
+    for k, (_, c, t) in enumerate(SIZES):
+        s.polygon([(290 + 78 * k, 34), (304 + 78 * k, 34), (304 + 78 * k, 46),
+                   (290 + 78 * k, 46)], fill=c, stroke='#555', width=0.5)
+        s.text(308 + 78 * k, 45, t, size=11)
+    for n, (name, tag, hc) in enumerate(shown):
+        P, T = surface(work, 'pc18_%s_out.inp' % name)[:2]
+        x0, y0 = 14 + w * (n % 3), 60 + (h + 24) * (n // 3)
+        pr = Projector(P, x0 + 6, y0 + 26, w - 30, h - 46)
+        s.text(x0 + 4, y0 + 12, '%s, h_ceiling %g' % (name, hc), size=13,
+               bold=True)
+        u, e = math.radians(35), math.radians(25)
+
+        def far(t):
+            """along the view, from the eye"""
+            c = [sum(P[v][k] for v in t) / len(t) for k in range(3)]
+            return math.cos(e) * (math.sin(u) * c[0] + math.cos(u) * c[1]) - \
+                math.sin(e) * c[2]
+        for i in sorted(range(len(T)), key=lambda i: -far(T[i])):
+            c = next(c for a, c, _ in SIZES if tag[i] >= a * hc)
+            s.polygon([pr(P[v]) for v in T[i]], fill=c, stroke='#555',
+                      width=0.5)
+    s.save(path)
+
+
 TITLES = {
     'pc01': 'pc01: a cube', 'pc02': 'pc02: a fault and a block',
     'pc03': 'pc03: smooth surfaces',
@@ -638,7 +769,8 @@ TITLES = {
     'pc14': 'pc14: t_min: the fault and the block',
     'pc15': 'pc15: how thick each material is',
     'pc16': 'pc16: small angles between triangles',
-    'pc17': 'pc17: triangles that cross or touch (red)'}
+    'pc17': 'pc17: triangles that cross or touch (red)',
+    'pc18': 'pc18: how small the cells have to be'}
 
 
 def main(work, logs):
@@ -660,9 +792,14 @@ def main(work, logs):
                'MMVERIFY' not in out)
             if key != 'pc11':
                 ck('ERROR lines', out.count('ERROR'), 'ERROR' not in out)
-            shown = CHECKS[key](ck, work, reports(out))
+            path = os.path.join(logs, key + '.svg')
+            if key == 'pc18':
+                shown = pc18(ck, work, reports(out), out)
+                size_picture(path, work, TITLES[key], shown)
+            else:
+                shown = CHECKS[key](ck, work, reports(out))
+                picture(path, work, TITLES[key], shown)
             pic = key + '.svg'
-            picture(os.path.join(logs, pic), work, TITLES[key], shown)
         except Exception as e:  # a missing or broken output file
             ck('could not check', '%s: %s' % (type(e).__name__, e), False)
         fails = [c for c in ck.rows if c[2] == 'FAIL']

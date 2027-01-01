@@ -90,6 +90,13 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   surface. Cells get very small there. The result stays GOOD. Triangles that
   cross or touch each other are found, too, exactly: then the surface is NOT fit
   to mesh. Before, such a surface was called GOOD.
+- **compute / plc_check / mo_plc / h_ceiling, size:** how small will the cells of a
+  conforming Voronoi mesh have to be, and where? Without making a mesh it counts
+  the balls that `createpts / conforming_voronoi` would put on the surface, and
+  names the places where many of them are close together and the two
+  triangles that are to blame: one fold of 2 degrees took 70% of the balls on a
+  scanned fist. `ball_size, size_name` keeps the smallest radius on each triangle,
+  to color the surface by. See [COMPUTE](../docs/commands/COMPUTE.md#ball_size).
 
 - **compute / cv_check:** how well the control volumes of a tet mesh
   follow the input surface they were made for. For every control-volume
@@ -1027,3 +1034,4 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-31 | | compute / plc_check: the smallest angle between two triangles and where it is; a NOTE under 10 degrees: a sharp wedge, or a fold |
 | 2026-12-31 | | compute / plc_check finds triangles that cross or touch each other (exactly; new file src/lg_tri_cross.c); before, such a surface was called GOOD |
 | 2027-01-01 | | createpts / conforming_voronoi: the search for holes between the balls was very slow where large balls are near very small ones: more than 30 minutes on two scanned models, now 7% of the time; suite case cr08 |
+| 2027-01-01 | | compute / plc_check / h_ceiling, ball_size: how small the cells have to be, and where, before there is a mesh; suite case pc18 |

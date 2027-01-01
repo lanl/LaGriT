@@ -41,7 +41,8 @@ Jump to a command:
                  [<b>bad_faces</b>, mo_bad [, threshold]]
 
 <b><a href="#plc_check">compute/plc_check</a></b>/mo_plc/[<b>lines</b>, mo_lines]/[<b>corners</b>, mo_corners]/
-                  [<b>patch</b>, patch_name]/[<b>sharp_angle</b>, angle]/[<b>t_min</b>, distance]/[<b>thin</b>, mo_thin]
+                  [<b>patch</b>, patch_name]/[<b>sharp_angle</b>, angle]/[<b>t_min</b>, distance]/[<b>thin</b>, mo_thin]/
+                  [<b>h_ceiling</b>, size]/[<b>ball_size</b>, size_name]
 
 <b><a href="#plc_labels">compute/plc_labels</a></b>/mo_plc
 </pre>
@@ -384,7 +385,8 @@ that connects the seeds and checks them takes about 3 s.
   material on the side the normal points to) and `itetclr1` (the other
   side), 0 for outside, as `extract / surfmesh` or
   [`compute / plc_labels`](#plc_labels) makes them. Without them
-  the materials are not checked. `mo_plc` is changed only by `patch`.
+  the materials are not checked. `mo_plc` is changed only by `patch` and
+  `ball_size`.
 - `lines`, mo_lines: the feature lines as a new mesh object of line cells
   (replaced if it exists).
 - `corners`, mo_corners: the corners as a new mesh object of points.
@@ -398,6 +400,13 @@ that connects the seeds and checks them takes about 3 s.
   that you want to mesh.
 - `thin`, mo_thin: with `t_min`, the points where something is too close or
   too short, as a new mesh object of points (replaced if it exists).
+- `h_ceiling`, size: how small do the cells have to be, and where? Give the
+  `h_ceiling` that you want to use in
+  [`createpts / conforming_voronoi`](createpts/createpts_conforming_voronoi.md)
+  (below).
+- `ball_size`, size_name: with `h_ceiling`, the radius of the smallest ball on
+  each triangle, as a cell attribute of `mo_plc`. It is made if it is not there.
+  Color the surface by it to see where the cells will be small.
 
 **What is checked.**
 
@@ -444,6 +453,37 @@ The table helps to choose the size of the cells: with a size of a quarter of
 the thickness about 4 cells fit across. `createpts / conforming_voronoi` does
 that by itself with
 [`cells_across`](createpts/createpts_conforming_voronoi.md#cells_across).
+
+<a name="ball_size" style="scroll-margin-top: 90px;"></a>
+
+**How small do the cells have to be, and where? (`h_ceiling`)** A conforming
+Voronoi mesh starts with balls on the surface, and a ball may not reach another
+part of the surface. So the cells are small where two parts are near each other:
+in thin units, sharp wedges, and folds. One small fold can take most of the cells of a
+mesh, and nobody sees it in a picture of the surface. With `h_ceiling`,
+`plc_check` puts the balls on the surface as `createpts / conforming_voronoi`
+does, without making a mesh, and says what it found:
+
+- how many balls there are. The mesh has about 4 cells for each of them, and
+  more where there is a fold;
+- the largest radius, the one that half of the balls are under, and the
+  smallest;
+- up to three places where more than 10% of the balls are close together,
+  within 2% of the model's size. Each gets its share of the balls, where it is,
+  and the two triangles that are near each other there. The line gets a NOTE. That
+  is not wrong: a well in a large model is such a place, too. If it is a mistake
+  in the surface, mend it there;
+- a remark if there is no such place, but half of the balls are under a tenth of
+  `h_ceiling`: then thin parts, bends and edges all over the surface decide the size
+  of the cells;
+- LOOK, and `NOT fit to mesh: createpts would stop`, where
+  `createpts / conforming_voronoi` would stop, and why.
+
+If none of this is there the line says OK, and the surface needs nothing much smaller
+than `h_ceiling`. The surface needs materials, and no PROBLEM. `sharp_angle` counts here,
+too; without it the balls use 25 degrees, the default of `createpts`. It takes
+about as long as the first step of `createpts`: a second for 20,000 balls, and 17
+seconds for 57,000 with 70% of them in one fold.
 
 **What is found.**
 
@@ -501,6 +541,9 @@ unless they face each other.
 | | `opens_at` | the angle at which the two open, in degrees; -1 if they do not touch near there |
 | | `surf_area` | the area of surface the point stands for; 0 on a feature line |
 | | `id_place` | the number of the place; 0 for a line that is too short |
+
+| `mo_plc` (cells) | `patch_name` | the number of the triangle's patch |
+| | `size_name` | the radius of the smallest ball on the triangle |
 
 With no feature line, `mo_lines` and `mo_corners` are empty, and
 `dump / avs` writes no file for them. The current mesh object stays
@@ -936,6 +979,29 @@ LaGriT says `NOT fit to mesh`, and among the numbers below the report:
 ```
 
 ![The interface and the block, with red dots along both edges of the fault, on top of the block and on the surface above it, and circles at the two short lines](figures/plc_check_t_min.svg)
+
+How small do the cells have to be? A ball of radius 1 has a fold in its surface: a
+thin fin, 0.12 high:
+
+```
+ read / avs / folded.inp / mo_ball
+ compute / plc_check / mo_ball / h_ceiling, 0.15 / ball_size, size
+ dump / avs / ball_size.inp / mo_ball
+```
+
+```
+  smallest angle between two triangles: 3.82 degrees                NOTE
+      at -5.825322E-01 -8.831013E-01 -2.271000E-02, triangles 1286 and 1283
+      (a sharp wedge, or a fold: cells get very small there)
+  balls for cells of h_ceiling 0.15: 3741                           NOTE
+      radius: largest 0.15, half are under 0.00101, smallest 5.62E-04
+       86% of them are at -5.950207E-01 -8.528542E-01 -4.198917E-02
+           triangles 1285 and 1284 have 3.82 degrees between them
+```
+
+![A ball, gray but for a small spot: a dark fold with rings of orange triangles around it; and the fold from near](figures/plc_check_ball_size.svg)
+
+86% of the balls are in the fold. Without the fold it is 485 balls for the whole surface, with all radii 0.15.
 
 The figures and the input files are made by
 [figures/make_plc_check_figure.py](https://github.com/lanl/LaGriT/blob/master/docs/pages/docs/commands/figures/make_plc_check_figure.py). The test suite [test/suite/test_plc_check](https://github.com/lanl/LaGriT/tree/master/test/suite/test_plc_check)
