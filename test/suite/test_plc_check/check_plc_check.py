@@ -34,8 +34,9 @@ def reports(text):
         blk, short = blk[:k], blk[k:]
         assert k > 0 and ('RESULT: GOOD' in short) == (
             'PROBLEM: ' not in blk and 'NOT fit to mesh' not in blk), short
+        whole = short
         blk = '\n'.join(x.rstrip() for x in blk.split('\n'))
-        r = {'text': blk, 'n': {}, 'at': {}, 'mat': {},
+        r = {'text': blk, 'short': whole, 'n': {}, 'at': {}, 'mat': {},
              'problems': re.findall(r'^  PROBLEM: (.*)$', blk, re.M),
              # with t_min and places too thin the last line says so (never
              # "NOT fit to mesh" and then "no problem found")
@@ -185,6 +186,22 @@ def compare(ck, tag, r, work, name, angle=30.0):
         ck(tag + 'smallest angle', r['angle'],
            abs(r['angle'] - low) < 0.006 and len(e) == 1 and
            abs(a['feat'][e[0]][1] - low) < 1e-6)
+        # the line in the short report: a NOTE under 10 degrees, with the two
+        # triangles, and the result is GOOD with a note
+        m = re.search(r'\n  smallest angle between two triangles: (\S+) '
+                      r'degrees +(OK|NOTE)\n(?: +at .*triangles (\d+) and '
+                      r'(\d+)\n)?', r['short'])
+        if low < 180 and not a['flat']:
+            e = set()
+            if m[2] == 'NOTE':
+                e = set(T[int(m[3]) - 1]) & set(T[int(m[4]) - 1])
+            ck(tag + 'short report', '%s %s' % m.groups()[:2],
+               abs(float(m[1]) - low) < 0.006 * max(low, 0.1) and
+               (m[2] == 'NOTE') == (low < 10) == ('with 1 note' in r['short']
+                                                 or bool(r['problems'] and
+                                                         low < 10)) and
+               (low >= 10 or
+                a['feat'].get(tuple(sorted(e)), (0, low))[1] - low < 1e-6))
     # the kinds of problem
     want = [t for t, k in (
         ('triangles of zero area', a['flat']),
@@ -459,6 +476,14 @@ def pc15(ck, work, R):
             for n, r in zip(('layers', 'ball', 'tube', 'corners'), R)]
 
 
+def hand16(ck, R):
+    ck('by hand: angles', '10.1, 9.9, 2', [
+        r['angle'] for r in R] == [10.1, 9.9, 2.0])
+    ck('by hand: results', 'GOOD, with a note, with a note', [
+        'with 1 note' in r['short'] for r in R] == [False, True, True] and
+       all('RESULT: GOOD, no problem found' in r['short'] for r in R))
+
+
 def hand12(ck, R):
     # all 9 vertices: the rims bend sharply everywhere, and v
     ck('by hand: the ridge has a corner at v', '3 patches, 9 corners',
@@ -485,7 +510,9 @@ CHECKS = {
                  ('pc09_contact', D)),
     'pc10': pc10, 'pc11': pc11,
     'pc12': many(('pc12_ridge', D), ('pc12_twice', D), by_hand=hand12),
-    'pc13': pc13, 'pc14': pc14, 'pc15': pc15}
+    'pc13': pc13, 'pc14': pc14, 'pc15': pc15,
+    'pc16': many(('pc16_wide', D), ('pc16_narrow', D), ('pc16_crack', D),
+                 by_hand=hand16)}
 
 
 # ---- the pictures
@@ -566,7 +593,8 @@ TITLES = {
     'pc12': 'pc12: two rare surfaces',
     'pc13': 'pc13: t_min: a layer, a wedge, a tube, a pillow',
     'pc14': 'pc14: t_min: the fault and the block',
-    'pc15': 'pc15: how thick each material is'}
+    'pc15': 'pc15: how thick each material is',
+    'pc16': 'pc16: small angles between triangles'}
 
 
 def main(work, logs):
