@@ -252,6 +252,13 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 - **connect in 2D, vertices at the same place as another:** connect still leaves
   them out, and prints one list of the first ten, not three lists and a line
   each time one is tried. `mode / verbose / on` prints all of it.
+- **createpts / conforming_voronoi: the message where it stops.** It said "touch
+  or cross without a common vertex" also where nothing touches and a cell would
+  only be too small, and named no triangles. Now there are two messages: two
+  parts of the surfaces touch or cross, or a place is too narrow for the size of
+  the model. Both give the numbers of the two triangles (2D: line cells) and the
+  place; the second also how far apart they are. Whether two triangles touch or
+  cross is decided exactly (src/lg_tri_cross.c).
 - **addmesh / delete**. Cells of mesh1 were left that overlap mesh2, when only
   their edges or faces cut through it: a few in most meshes, all of them for a
   small turned hex in coarse hexes. They are removed now. Results without such
@@ -1002,3 +1009,4 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-31 | | compute / plc_check without itetclr0 and itetclr1: an edge where three triangles meet is no longer an open edge; it says that plc_labels sets them. Suite case pc09 |
 | 2026-12-31 | | connect in 2D: no vertices left out where triangles are very small; no stop where one vertex replaces more than 1152 triangles; suite cases cd15 to cd19, cv26 |
 | 2026-12-31 | | docs: tutorial From Surfaces to a Conforming Voronoi Mesh |
+| 2026-12-31 | | createpts / conforming_voronoi: where it stops it says why, with the numbers of the two triangles: they touch or cross, or the place is too narrow; once it always said touch or cross |

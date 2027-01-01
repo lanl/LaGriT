@@ -30,10 +30,11 @@ def cross(u, v):
             u[0] * v[1] - u[1] * v[0])
 
 
-def surface_view(s, S, box):
+def surface_view(s, S, box, mark=(), at=None):
     """Draw the surface S into box (x, y, width, height), seen from the front
     and a little above: the far triangles first, each darker the more it is
-    turned away from the light."""
+    turned away from the light. mark: triangles to show in red through all
+    others; at: a place for a dot"""
     P, T, c0, c1 = S
     # eye: toward the viewer; right and up: the axes of the picture
     eye = (-0.45, -0.80, 0.40)
@@ -65,6 +66,13 @@ def surface_view(s, S, box):
                     box[1] + f * (hi[1] - q[v][1])) for v in t],
                   fill='#%02x%02x%02x' % tuple(c), stroke='#4a5a66',
                   width=0.4)
+    for k in mark:
+        s.polygon([(x0 + f * (q[v][0] - lo[0]),
+                    box[1] + f * (hi[1] - q[v][1])) for v in T[k]],
+                  fill='#d1242f', stroke='#d1242f', width=1.2, opacity=0.35)
+    if at:
+        s.circle(x0 + f * (dot(at, right) - lo[0]),
+                 box[1] + f * (hi[1] - dot(at, up)), 3.5, fill='#222')
 
 
 def region_cut(s, S, y, box, names=12):

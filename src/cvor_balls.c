@@ -299,8 +299,19 @@ static D tri_dist(const D *p, int f) {
 }
 
 static D rtiny;      /* a radius below this, 1e-7 x the model's size: things
-                        touch or cross that have no vertex there in common.
-                        Then the sampling would never end, so it stops */
+                        touch or cross that have no vertex there in common, or
+                        nearly so. Then the sampling may never end, so it
+                        stops: see too_small */
+
+/* Where the sampling stopped at a ball smaller than rtiny, and why, for the
+   message. */
+static struct {
+    D p[3], r, d; /* the ball; its distance to what limited its radius */
+    int w[4];     /* what the ball is on, its number, what limited it, its
+                     number. What: 0 nothing, 1 a facet, 2 a segment, 3 a
+                     vertex, number -1: the one at p (a corner that limited
+                     it is a segment of no length) */
+} small;
 
 /* free_geom: free what cvor_geom made. */
 static void free_geom(void) {
@@ -486,9 +497,10 @@ typedef struct {
     const D *d;   /* each line's direction at the point */
 } Sig;
 
-/* What the last radius_at measured the distance to: the facet's number; -1 if
-   it was a line, or if nothing was near enough to matter. */
+/* What the last radius_at measured the distance to: the facet's number; for
+   segment e, -2 - e; -1 if nothing was near enough to matter. */
 static int limit;
+static D apart;      /* and that distance */
 
 /* nearest_other: the distance from p to the nearest facet (seg = 0) or
    segment (seg = 1) that is not on one of the point's own sheets or lines.
@@ -524,7 +536,7 @@ static void nearest_other(const Tree *t, int k, const D *p, const Sig *s,
                       : tri_dist(p, e);
             if (d < *best) {
                 *best = d;
-                limit = seg ? -1 : e;
+                limit = seg ? -2 - e : e;
             }
         }
         return;
@@ -629,6 +641,7 @@ static void link_ball(int i) {
 void cvor_reset(D base) {
     nb = 0;
     nflag = 0;
+    small.w[0] = 0;
     nR = -1;
     b0 = base;
     lmin = 99;
@@ -741,12 +754,13 @@ static D grade_cap(const D *p, D r) {
 /* radius_at: THE SIZE RULE: min(h, frac x distance to other surfaces and
    lines), not below rmin.
    In: p, a point of the PLC; s, the sheets and lines it lies on.
-   Sets limit */
+   Sets limit and apart */
 static D radius_at(const D *p, const Sig *s) {
     limit = -1;
     D h = h_at(p), b = h / frac; /* farther than b does not matter */
     if (nf) nearest_other(&tf, 0, p, s, 0, &b);
     if (ns) nearest_other(&ts, 0, p, s, 1, &b);
+    apart = b;
     D r = fmin(h, frac * b);
     return fmax(r, rmin);
 }
@@ -761,19 +775,52 @@ D cvor_cap(const D *p, int np, const int *pp, const D *n, int nl, const int *l,
 
 /* ============================== Sampling ================================ */
 
+/* too_small: a ball at p, on what (see small) number i, with radius r: is it
+   too small? Call it after radius_at, before limit changes. The first one
+   found is kept: the others only follow from it. */
+static int too_small(const D *p, D r, int what, int i) {
+    if (r >= rtiny) return 0;
+    if (small.w[0]) return 1;
+    memcpy(small.p, p, 24);
+    small.r = r;
+    small.d = apart;
+    small.w[0] = what;
+    small.w[1] = i;
+    small.w[2] = small.w[3] = 0;
+    if (limit == -1 || frac * apart >= rtiny)
+        return 1; /* not near anything: the size asked for is that small */
+    small.w[2] = limit < 0 ? 2 : 1;
+    small.w[3] = limit < 0 ? -2 - limit : limit;
+    return 1;
+}
+
 /* cvor_corners: a ball at every corner.
    In: n, X         how many corners; their coordinates
        po, pp, pn   CSR lists: the patch and normal of each facet at the
                     corner
        lo, ll, ld   CSR lists: the number and direction of each line that
-                    ends there, and the corner's own number */
+                    ends there, and the corner's own number
+   One that is too small is only noted: cvor_lines and cvor_facets stop at
+   the balls beside it. */
 void cvor_corners(int n, const D *X, const int *po, const int *pp, const D *pn,
                 const int *lo, const int *ll, const D *ld) {
     for (int i = 0; i < n; i++) {
         Sig s = {po[i + 1] - po[i], lo[i + 1] - lo[i], pp + po[i],
                  pn + 3 * po[i],    ll + lo[i],        ld + 3 * lo[i]};
-        add_ball(X + 3 * i, radius_at(X + 3 * i, &s), 0, i);
+        D r = radius_at(X + 3 * i, &s);
+        too_small(X + 3 * i, r, 3, -1);
+        add_ball(X + 3 * i, r, 0, i);
     }
+}
+
+/* cvor_small: small for Fortran. o: p, r, d; w: as there, numbers from 0.
+   A segment that a ball is on is one of cvor_lines; one that limited it is
+   one of cvor_geom. */
+void cvor_small(D *o, int *w) {
+    memcpy(o, small.p, 24);
+    o[3] = small.r;
+    o[4] = small.d;
+    memcpy(w, small.w, 16);
 }
 
 /* copy: the n bytes at a, in memory of its own. */
@@ -816,10 +863,12 @@ void cvor_vertices(int nv, const int *fv, const int *voff, const int *vf,
    In:  own, n  the vertices of the point's facet (3) or segment (2)
         fs      see cover: how far inside a facet ball is well inside. 0 for a
                 segment, which needs balls of its own
-   Out: returns 1 if it made a ball: then look at the point again */
+   Out: returns 1 if it made a ball: then look at the point again. limit and
+        apart are still those of the point */
 static int vertex_ball(const int *own, int n, D fs) {
     static const D deep = .9;
     int e = limit, made = 0;
+    D d = apart;
     if (e < 0) return 0;
     for (int i = 0; i < n; i++) {
         int v = own[i], c = 0;
@@ -841,11 +890,14 @@ static int vertex_ball(const int *own, int n, D fs) {
         D r = grade_cap(x, radius_at(x, &s));
         free(p);
         free(no);
-        /* too small: something else touches here, and the caller stops */
-        if (r < rtiny) continue;
+        /* something else touches the vertex: then the balls near it get
+           smaller and smaller, and the caller stops */
+        if (too_small(x, r, 3, v)) continue;
         add_ball(x, r, 0, -1);
         made = 1;
     }
+    limit = e; /* as it was for the point */
+    apart = d;
     return made;
 }
 
@@ -893,7 +945,7 @@ long cvor_lines(int n, const D *seg, const int *po, const int *pp, const D *pn,
                 }
                 q = add_ball(p, r, 1, i);
                 add++;
-                if (r < rtiny || nb > maxb) {
+                if (too_small(p, r, 2, i) || nb > maxb) {
                     free(st);
                     return -add;
                 }
@@ -931,7 +983,7 @@ long cvor_lines(int n, const D *seg, const int *po, const int *pp, const D *pn,
                 }
                 add_ball(m, r, 1, i);
                 add++;
-                if (r < rtiny || nb > maxb) {
+                if (too_small(m, r, 2, i) || nb > maxb) {
                     free(st);
                     return -add;
                 }
@@ -1129,7 +1181,7 @@ long cvor_facets(D be, D g, long maxb) {
                 add++;
                 if (!vertex_ball(Fv + 3 * f, 3, .9)) {
                     q = add_ball(p, r, 2, f);
-                    if (r < rtiny || nb > maxb) {
+                    if (too_small(p, r, 1, f) || nb > maxb) {
                         free(A);
                         free(C);
                         return -add;

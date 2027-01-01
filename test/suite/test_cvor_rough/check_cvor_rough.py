@@ -6,7 +6,8 @@ compares with are computed here from the triangles; and the vertices with a
 material must be inside it, the ghosts outside (some hundred of them, with
 the solid angle of the surface around it). Writes summary.html
 (../cv_dual_tools), with a picture of each case: its surface, and a cut
-through the cells.
+through the cells. cr05 and cr06 must stop: whether the two triangles that
+the message names touch or cross is found here again, with exact fractions.
 """
 
 import math
@@ -14,16 +15,20 @@ import os
 import random
 import re
 import sys
+from fractions import Fraction
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'test_cv_check'))
 sys.path.insert(0, os.path.join(HERE, '..', 'test_conforming_voronoi'))
 sys.path.insert(0, os.path.join(HERE, '..', 'cv_dual_tools'))
 import cvlib as C  # noqa: E402
 import cvorlib as V  # noqa: E402
+from make_cvor_rough import STOPS  # noqa: E402
 from pagekit import read_cases, write_case_page  # noqa: E402
 from surfdraw import COLORS, surface_view  # noqa: E402
 from svgdraw import Svg  # noqa: E402
+from tricross import common  # noqa: E402
 
 # case: for each mesh its name, its surface, how many cells about, how far a
 # volume may be off, how many of the faces may be more than 10% off, and its
@@ -35,6 +40,8 @@ CASES = {
              ('cone_utm', 'cone_utm', 2350, 0.015, 0.003, 0.3)],
     'cr03': [('sphere', 'sphere', 15600, 0.002, 0.06, 0.2)],
     'cr04': [('units', 'units', 41200, 0.001, 0.005, 1.0)]}
+# how far the two parts are from each other, where that is known
+APART = {'near': 1e-9, 'close': 1e-8}
 
 
 class Checks:
@@ -64,6 +71,66 @@ def inside(p, S):
         w[a] = w.get(a, 0.0) - s
     m = [k for k, s in w.items() if k and s > 2 * math.pi]
     return m[0] if len(m) == 1 else (0 if not m else -1)
+
+
+def stop(ck, name, kind, S, rep):
+    """What createpts says where it must stop. Out: the two triangles, and
+    the place"""
+    P, T = S[:2]
+    head = '(two parts of|a place in) %s\n' % name
+    m = re.search(head, rep)
+    want = 'a place in' if kind == 'narrow' else 'two parts of'
+    ck(name + ': stopped', m and m[1], m and m[1] == want)
+    m = re.search(r'(?:triangles|line cells) (\d+) and (\d+)', rep)
+    a, b = (int(x) - 1 for x in m.groups())
+    A, B = ([P[v] for v in T[k]] for k in (a, b))
+    both = [[Fraction(x) for x in P[v]] for v in T[a] if v in T[b]]
+    meet = any(p not in both for p in common(A, B))
+    ck(name + ': %d and %d' % (a + 1, b + 1), '%s, %d common vertices' % (
+        'touch or cross' if meet else 'do not touch', len(both)),
+        meet == (kind != 'narrow') and (kind == 'narrow' or
+                                        bool(both) == (kind == 'cross')))
+    ck(name + ': says so', kind, {
+        'touch': 'touch or cross without a common vertex',
+        'cross': 'cross or lie on each other',
+        'narrow': 'is too narrow'}[kind] in rep)
+    at = [float(x) for x in re.search(r'\n  at +(\S+) +(\S+) +(\S+)',
+                                      rep).groups()]
+    size = max(max(p[k] for p in P) - min(p[k] for p in P) for k in range(3))
+    d = max(C.d_tri(at, *(Q if len(Q) == 3 else Q + Q[1:])) for Q in (A, B))
+    ck(name + ': the place is on both', 'within %.1g' % d, d < 2e-6 * size)
+    if kind == 'narrow':
+        m = re.search(r'They are (\S+) apart there, and have (.*)\.', rep)
+        x = float(m[1])
+        ck(name + ': apart', m[1], abs(x / APART[name] - 1) < 0.01
+           if name in APART else 0 < x < 1e-6 * size)
+        ck(name + ': in common', m[2], m[2] == (
+            'no common vertex', 'a common vertex', 'a common edge')[len(both)])
+    return a, b, at
+
+
+def stop_picture(path, shown):
+    """Each model, the two triangles (or line cells) in red, and the place"""
+    n = len(shown)
+    s = Svg(250 * min(n, 4), 260 * ((n + 3) // 4))
+    for k, (name, S, (a, b, at)) in enumerate(shown):
+        x0, y0 = 250 * (k % 4) + 15, 260 * (k // 4)
+        s.text(x0, y0 + 20, name, size=14, bold=True)
+        P, T = S[:2]
+        if len(T[0]) == 3:
+            surface_view(s, S, (x0, y0 + 40, 215, 200), (a, b), at)
+            continue
+        lo = [min(p[i] for p in P) for i in (0, 1)]
+        hi = [max(p[i] for p in P) for i in (0, 1)]
+        f = min(215 / (hi[0] - lo[0]), 200 / (hi[1] - lo[1]))
+
+        def q(p):
+            return x0 + f * (p[0] - lo[0]), y0 + 40 + f * (hi[1] - p[1])
+        for i, t in enumerate(T):
+            s.polyline([q(P[v]) for v in t], width=2.5 if i in (a, b) else 1,
+                       color='#d1242f' if i in (a, b) else '#4a5a66')
+        s.circle(*q(at), 3.5, fill='#222')
+    s.save(path)
 
 
 def cut_view(s, S, X, imt, y, h, box, window=None):
@@ -197,15 +264,26 @@ def main(work, logs):
                'LaGriT successfully completed' in out and
                'Program received signal' not in out and
                'MMVERIFY' not in out)
-            ck('ERROR lines', out.count('ERROR'), 'ERROR' not in out)
-            reps = out.split('\ncreatepts / conforming_voronoi: the '
-                             'surfaces ')[1:]
+            models = STOPS.get(name[:4], [])
+            n = out.count('ERROR')
+            ck('ERROR lines', n, n == len(models))
+            reps = re.split(r'\ncreatepts / conforming_voronoi: the '
+                            r'(?:surfaces|lines) ', out)[1:]
+            if models:
+                ck('models', len(reps), len(reps) == len(models))
+                pic = name + '.svg'
+                stop_picture(os.path.join(logs, pic), [
+                    (n, S, stop(ck, n, kind, S, rep))
+                    for rep, (n, kind, S) in zip(reps, models)])
+                raise StopIteration
             for rep, c in zip(reps, CASES[name[:4]]):
                 shown = mesh(ck, work, rep, *c)
                 if pic is None:     # the first mesh of each case
                     pic = name + '.svg'
                     picture(os.path.join(logs, pic), *shown)
             ck('meshes', len(reps), len(reps) == len(CASES[name[:4]]))
+        except StopIteration:
+            pass
         except Exception as e:  # a missing or broken output file
             ck('could not check', '%s: %s' % (type(e).__name__, e), False)
         fails = [c for c in ck.rows if c[2] == 'FAIL']
