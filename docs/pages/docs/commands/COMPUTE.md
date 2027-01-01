@@ -413,7 +413,15 @@ that connects the seeds and checks them takes about 3 s.
    two materials are swapped, which leave everything closed. A material
    with a negative volume is inside out. Without materials: two triangles
    that share an edge must be turned the same way.
-4. *The smallest angle* between two triangles at an edge, and where it is.
+4. *Triangles that cross or touch*: two triangles may have only whole vertices
+   or one whole edge in common. Any other point that they have in common is a
+   mistake, also where one only touches the other: a vertex on the inside of a
+   triangle, or two bodies side by side whose triangles do not match. This is
+   decided exactly, so two surfaces that are very close but do not touch are
+   fine here (`t_min` finds them). Places that cross can come from filling the
+   holes of a scanned surface, for example. Nothing can be meshed from such a
+   surface. A million triangles take about 2 seconds.
+5. *The smallest angle* between two triangles at an edge, and where it is.
    Under 10 degrees it gets a NOTE. That is not wrong: units can end in a
    sharp wedge, and such a model can be meshed. But the cells there get very
    small, and on a scanned surface it can be a fold, where the surface
@@ -829,6 +837,7 @@ plc_check: the surface mo_plc, 740 triangles, 360 vertices
   no flat or double triangles, no loose or double vertices          OK
   closed around every material: 0 open edges                        OK
   the materials on both sides of the triangles agree                OK
+  triangles that cross or touch: 0 pairs                            OK
   smallest angle between two triangles: 90 degrees                  OK
                                thickness (the largest ball that fits)
     material          volume       least      median     largest
@@ -852,6 +861,7 @@ plc_check: the surface mo_broken, 739 triangles, 360 vertices
   no flat or double triangles, no loose or double vertices          OK
   closed around every material: 3 open edges                        LOOK
   the materials on both sides of the triangles agree                LOOK
+  triangles that cross or touch: 0 pairs                            OK
   smallest angle between two triangles: 90 degrees                  OK
     material          volume
            1      not closed
@@ -885,6 +895,8 @@ plc_check: the surface mo_broken
            1   not closed               3
            2   not closed               3
            3   1.00000000E+00           0
+  crossing
+    pairs of triangles that cross or touch: 0
   features, turns of more than  30.00 degrees
     patches: 19, feature lines: 42 (153 edges), corners: 27
     smallest angle between triangles at a feature line:  90.00 degrees

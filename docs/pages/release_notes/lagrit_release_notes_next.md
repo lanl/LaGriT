@@ -87,7 +87,9 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
   and a cell attribute. See [COMPUTE](../docs/commands/COMPUTE.md). New
   suite test_plc_check. It gives the smallest angle between two triangles and
   its place, with a NOTE under 10 degrees: a sharp wedge, or a fold in a scanned
-  surface. Cells get very small there. The result stays GOOD.
+  surface. Cells get very small there. The result stays GOOD. Triangles that
+  cross or touch each other are found, too, exactly: then the surface is NOT fit
+  to mesh. Before, such a surface was called GOOD.
 
 - **compute / cv_check:** how well the control volumes of a tet mesh
   follow the input surface they were made for. For every control-volume
@@ -1013,3 +1015,4 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-31 | | docs: tutorial From Surfaces to a Conforming Voronoi Mesh |
 | 2026-12-31 | | createpts / conforming_voronoi: where it stops it says why, with the numbers of the two triangles: they touch or cross, or the place is too narrow; once it always said touch or cross |
 | 2026-12-31 | | compute / plc_check: the smallest angle between two triangles and where it is; a NOTE under 10 degrees: a sharp wedge, or a fold |
+| 2026-12-31 | | compute / plc_check finds triangles that cross or touch each other (exactly; new file src/lg_tri_cross.c); before, such a surface was called GOOD |

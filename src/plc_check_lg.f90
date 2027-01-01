@@ -26,7 +26,10 @@
 !      share an edge are turned the same way.
 !   3. Geometry: triangles of zero area, the same triangle twice,
 !      separate vertices at the same place, vertices on no triangle.
-!   Triangles that cut through each other are not looked for.
+!   4. Triangles that cross or touch: two triangles may have only whole
+!      vertices or a whole edge in common. Any other point that they have
+!      in common is a mistake. Decided exactly (lg_tri_cross.c). Only
+!      triangles whose boxes touch are tested.
 !
 !   The smallest angle between two triangles at an edge. Under 10 degrees
 !   it gets a NOTE: cells there get very small. That is no PROBLEM: units
@@ -110,10 +113,10 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    character(len=32) :: plc, lines, corners, patch, thin, current
    character(len=132) :: ln, why
    real*8 :: angle, tmin, pi, t0
-   ! for the short report: problems of the triangles, of open edges and
-   ! of the materials; per material: volume, is it there, and its least,
+   ! for the short report: problems of the triangles, of open edges, of
+   ! the materials and of crossing; ncross: how many pairs cross; per material: volume, is it there, and its least,
    ! median and largest thickness (-1: no ball)
-   integer :: nbad(3)
+   integer :: nbad(4), ncross
    real*8, allocatable :: volm(:), thk(:, :)
    logical, allocatable :: havem(:)
    ! per triangle: it has no area
@@ -168,6 +171,8 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    nbad(2) = nprob - nbad(1)
    call check_materials()
    nbad(3) = nprob - nbad(1) - nbad(2)
+   call check_crossing()
+   nbad(4) = nprob - nbad(1) - nbad(2) - nbad(3)
    if (s%labels .and. nprob == 0) call report_thickness()
    call find_lines()
    call find_least()
@@ -375,6 +380,9 @@ contains
       else
          call verdict('  the triangles are turned the same way', nbad(3))
       end if
+      write (ln, '(a,i0,a)') '  triangles that cross or touch: ', ncross, &
+         ' pairs'
+      call verdict(ln, nbad(4))
       note = ' '
       if (least_edge > 0) then
          ln = '  smallest angle between two triangles: '// &
@@ -719,6 +727,64 @@ contains
       end do
       if (n > 0) call problem('materials turned inside out')
    end subroutine check_materials
+
+   ! 4. The pairs of triangles that have more in common than whole
+   ! vertices or a whole edge. For each triangle, down the tree to the
+   ! ones after it whose boxes touch its own. Triangles of zero area have
+   ! no sides and are left out; they are a problem already. So is the
+   ! same triangle twice.
+   subroutine check_crossing()
+      type(tree_t) :: t1
+      real*8 :: p(3, 3), q(3, 3), lo(3), hi(3), x(3), at(3, nshow)
+      integer :: stack(200), top, j, k, m, n, yes, pair(2, nshow)
+      ncross = 0
+      call tree_make(s%x, s%y, s%z, s%tri, [(j, j=1, s%nf)], t1, ierr)
+      if (ierr /= 0) then
+         call fail('the search tree could not be made: crossing '// &
+                   'triangles are not looked for')
+         return
+      end if
+      do j = 1, s%nf
+         if (noarea(j)) cycle
+         do m = 1, 3
+            p(:, m) = point(s%tri(m, j))
+         end do
+         lo = minval(p, 2)
+         hi = maxval(p, 2)
+         top = 1
+         stack(1) = 1
+         do while (top > 0)
+            n = stack(top)
+            top = top - 1
+            if (any(t1%sbox(1, :, n) > hi .or. t1%sbox(2, :, n) < lo)) cycle
+            k = t1%link(n)
+            if (k > 0) then
+               stack(top + 1) = k
+               stack(top + 2) = k + 1
+               top = top + 2
+               cycle
+            end if
+            k = -k
+            if (k <= j .or. noarea(k)) cycle
+            do m = 1, 3
+               q(:, m) = point(s%tri(m, k))
+            end do
+            call lg_tri_cross(p, q, yes, x)
+            if (yes == 0) cycle
+            ncross = ncross + 1
+            if (ncross > nshow) cycle
+            pair(:, ncross) = [j, k]
+            at(:, ncross) = x
+         end do
+      end do
+      call tree_free(t1)
+      call to_writloga('  crossing')
+      call count_line('pairs of triangles that cross or touch', ncross)
+      do m = 1, min(ncross, nshow)
+         call place(at(:, m), 'triangles', pair(1, m), pair(2, m))
+      end do
+      if (ncross > 0) call problem('triangles that cross or touch')
+   end subroutine check_crossing
 
    ! The thickness of each material. Every vertex with a ball in the
    ! material counts with a third of the area of the material's triangles

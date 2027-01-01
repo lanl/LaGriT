@@ -1012,13 +1012,13 @@ contains
       ! vertices?
       logical function meet(i, j)
          integer, intent(in) :: i, j
-         real*8 :: p(3, 3), q(3, 3)
+         real*8 :: p(3, 3), q(3, 3), x(3)
          integer :: k, yes
          do k = 1, 3
             p(:, k) = point(s%tri(k, i))
             q(:, k) = point(s%tri(k, j))
          end do
-         call lg_tri_cross(p, q, yes)
+         call lg_tri_cross(p, q, yes, x)
          meet = yes == 1
       end function meet
 
@@ -2111,14 +2111,15 @@ contains
       end if
       if (t%cross) call to_writloga('  The model must be mended there.')
       if (flat .or. t%small == 1) return
+      if (t%cross) then
+         call to_writloga('  compute / plc_check / '//trim(mo_plc)// &
+                          ' finds all such places.')
+         return
+      end if
       call to_writloga('  compute / plc_check / '//trim(mo_plc)// &
                        ' / t_min, distance shows places')
-      if (t%cross) then
-         call to_writloga('  that are thin or close, this one too.')
-      else
-         call to_writloga('  that are thin or close. condition / '// &
-                          'thin_units takes thin parts away.')
-      end if
+      call to_writloga('  that are thin or close. condition / '// &
+                       'thin_units takes thin parts away.')
    end subroutine too_many
 
    ! xf, mf: well-spaced seeds inside the materials, away from the balls

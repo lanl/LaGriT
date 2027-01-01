@@ -16,9 +16,9 @@
  * the caller leaves those out.
  *
  * Called from Fortran (8-byte integers):
- *   call lg_tri_cross(a, b, iyes)   a(3,3), b(3,3): the vertices
- *   call lg_seg_cross(a, b, iyes)   a(2,2), b(2,2): the ends
- * iyes = 1 or 0.
+ *   call lg_tri_cross(a, b, iyes, p)   a(3,3), b(3,3): the vertices
+ *   call lg_seg_cross(a, b, iyes)      a(2,2), b(2,2): the ends
+ * iyes = 1 or 0. p(3): if 1, a point that they have in common (rounded).
  * Written for LaGriT, Dec 2026.
  */
 
@@ -86,8 +86,35 @@ static void axes(const double *t, int *i, int *j)
     if (n[2] > n[0] && n[2] > n[1]) *i = 0, *j = 1;
 }
 
-/* seg_tri: do the segment p-q and the triangle t have a point in common? */
-static int seg_tri(const double *p, const double *q, const double *t)
+/* between: x = the point of the segment p-q where a quantity that is u at p
+   and v at q is 0 (u and v are not of the same sign) */
+static void between(const double *p, const double *q, double u, double v,
+                    double *x)
+{
+    double t = u == v ? 0.5 : u / (u - v);
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    for (int k = 0; k < 3; k++) x[k] = p[k] + t * (q[k] - p[k]);
+}
+
+/* height: how far p is from the plane a, b, c, times twice its area */
+static double height(const double *a, const double *b, const double *c,
+                     const double *p)
+{
+    double u[3], v[3], w[3];
+    for (int k = 0; k < 3; k++) {
+        u[k] = b[k] - a[k];
+        v[k] = c[k] - a[k];
+        w[k] = p[k] - a[k];
+    }
+    return w[0] * (u[1] * v[2] - u[2] * v[1]) +
+           w[1] * (u[2] * v[0] - u[0] * v[2]) +
+           w[2] * (u[0] * v[1] - u[1] * v[0]);
+}
+
+/* seg_tri: do the segment p-q and the triangle t have a point in common?
+   x: such a point */
+static int seg_tri(const double *p, const double *q, const double *t,
+                   double *x)
 {
     const double *a = t, *b = t + 3, *c = t + 6;
     int s1 = or3(a, b, c, p), s2 = or3(a, b, c, q);
@@ -95,6 +122,8 @@ static int seg_tri(const double *p, const double *q, const double *t)
     if (s1 || s2) {
         /* the line p-q goes through the plane: inside the triangle? */
         int u = or3(p, q, a, b), v = or3(p, q, b, c), w = or3(p, q, c, a);
+        between(p, q, s1 ? height(a, b, c, p) : 0.0,
+                s2 ? height(a, b, c, q) : 0.0, x);
         return (u >= 0 && v >= 0 && w >= 0) || (u <= 0 && v <= 0 && w <= 0);
     }
     /* all in one plane: p is in the triangle, or p-q meets a side */
@@ -102,10 +131,19 @@ static int seg_tri(const double *p, const double *q, const double *t)
     axes(t, &i, &j);
     int u = or2(a, b, p, i, j), v = or2(b, c, p, i, j),
         w = or2(c, a, p, i, j);
-    if ((u >= 0 && v >= 0 && w >= 0) || (u <= 0 && v <= 0 && w <= 0))
+    if ((u >= 0 && v >= 0 && w >= 0) || (u <= 0 && v <= 0 && w <= 0)) {
+        for (int k = 0; k < 3; k++) x[k] = p[k];
         return 1;
-    return seg_seg(p, q, a, b, i, j) || seg_seg(p, q, b, c, i, j) ||
-           seg_seg(p, q, c, a, i, j);
+    }
+    for (int k = 0; k < 3; k++) {
+        const double *e = t + 3 * k, *f = t + 3 * ((k + 1) % 3);
+        if (!seg_seg(p, q, e, f, i, j)) continue;
+        double dx = f[i] - e[i], dy = f[j] - e[j];
+        between(p, q, dx * (p[j] - e[j]) - dy * (p[i] - e[i]),
+                dx * (q[j] - e[j]) - dy * (q[i] - e[i]), x);
+        return 1;
+    }
+    return 0;
 }
 
 /* match: which of the n points a are also among the n points b (d numbers
@@ -136,7 +174,7 @@ static int match(const double *a, const double *b, int n, int d, int *ia,
     return m;
 }
 
-void lg_tri_cross_(const double *a, const double *b, int64_t *iyes)
+void lg_tri_cross_(const double *a, const double *b, int64_t *iyes, double *x)
 {
     int ia[3], ib[3], m = match(a, b, 3, 3, ia, ib);
     const double *p[3], *q[3];
@@ -148,12 +186,12 @@ void lg_tri_cross_(const double *a, const double *b, int64_t *iyes)
     if (m == 0) {
         /* one of the sides of one must meet the other */
         for (int k = 0; k < 3 && !*iyes; k++)
-            *iyes = seg_tri(a + 3 * k, a + 3 * ((k + 1) % 3), b) ||
-                    seg_tri(b + 3 * k, b + 3 * ((k + 1) % 3), a);
+            *iyes = seg_tri(a + 3 * k, a + 3 * ((k + 1) % 3), b, x) ||
+                    seg_tri(b + 3 * k, b + 3 * ((k + 1) % 3), a, x);
     } else if (m == 1) {
         /* what they have in common reaches from the common vertex to the
            side across from it, of one or the other */
-        *iyes = seg_tri(p[1], p[2], b) || seg_tri(q[1], q[2], a);
+        *iyes = seg_tri(p[1], p[2], b, x) || seg_tri(q[1], q[2], a, x);
     } else if (m == 2) {
         /* only if one lies on the other: in one plane, on the same side of
            the common edge */
@@ -162,6 +200,7 @@ void lg_tri_cross_(const double *a, const double *b, int64_t *iyes)
             axes(a, &i, &j);
             *iyes = or2(p[0], p[1], p[2], i, j) ==
                     or2(p[0], p[1], q[2], i, j);
+            for (int k = 0; k < 3; k++) x[k] = 0.5 * (p[0][k] + p[1][k]);
         }
     }
     /* m = 3: the same triangle twice. Not asked here */
