@@ -42,6 +42,7 @@
      Sampling: cvor_corners, cvor_vertices, vertex_ball, cvor_lines, in_ball,
        sheet_normal, cvor_facets
      Holes: meeting, facets_in, pair_on_facets, cvor_holes
+     For compute / plc_check: cvor_places, cvor_facet_sizes, cvor_why
      Seeds: three_balls, two_disks, cvor_triples, cvor_nball, cvor_getballs,
        cvor_seeds, points_near, cvor_thin
      Interior fill: size_search, fill_size, octree, quadtree, cvor_cand,
@@ -1670,6 +1671,167 @@ void cvor_getballs(D *o, int *k, int *s) {
     memcpy(o, B, 32L * nb);
     memcpy(k, bk, 4L * nb);
     memcpy(s, bsrc, 4L * nb);
+}
+
+/* ================ What a surface needs (compute / plc_check) ============= */
+
+/* For cvor_places: a ball and the number of the box of space it is in. */
+typedef struct { uint64_t box; int ball; } Boxed;
+static int by_box(const void *a, const void *b) {
+    const Boxed *x = a, *y = b;
+    if (x->box != y->box) return x->box < y->box ? -1 : 1;
+    return x->ball - y->ball;
+}
+
+/* cvor_places: where many of the balls are close together.
+   Space is cut into boxes w wide. The box with the most balls gives a place:
+   the middle of its balls, and all the balls not farther than w from that.
+   Then the same again with the balls that are left.
+   In:  w     how large a place is
+        least a place has at least so many balls
+        most  not more places than this
+   Out: x     3 per place: its middle
+        n     1 per place: how many balls
+        returns how many places */
+int cvor_places(D w, long least, int most, D *x, int *n) {
+    /* a place can lie across boxes, and its fullest box has less than least:
+       so look at a few more boxes than there are places to find */
+    static const int tries = 4;
+    Boxed *a = grab(16L * nb + 16);
+    char *gone = grab(nb + 1L);
+    int np = 0;
+    memset(gone, 0, nb + 1L);
+    for (int t = 0; t < tries * most && np < most; t++) {
+        long m = 0;
+        for (int i = 0; i < nb; i++) {
+            const D *p = B + 4 * i;
+            if (gone[i]) continue;
+            a[m].box = cell_key(0, floor(p[0] / w), floor(p[1] / w),
+                                floor(p[2] / w));
+            a[m++].ball = i;
+        }
+        if (m < least) break;
+        qsort(a, m, sizeof *a, by_box);
+        /* the longest run of one box: balls a[at] to a[at + len - 1] */
+        long at = 0, len = 0;
+        for (long i = 0, j; i < m; i = j) {
+            for (j = i; j < m && a[j].box == a[i].box; j++);
+            if (j - i > len) len = j - i, at = i;
+        }
+        D c[3] = {0, 0, 0};
+        for (long i = at; i < at + len; i++)
+            for (int y = 0; y < 3; y++) c[y] += B[4 * a[i].ball + y] / len;
+        long k = 0;
+        for (int i = 0; i < nb; i++) {
+            if (gone[i] || dist(B + 4 * i, c) > w) continue;
+            gone[i] = 1;
+            k++;
+        }
+        for (long i = at; i < at + len; i++) gone[a[i].ball] = 1;
+        if (k < least) continue;
+        memcpy(x + 3 * np, c, 24);
+        n[np++] = (int)k;
+    }
+    free(a);
+    free(gone);
+    return np;
+}
+
+/* cvor_facet_sizes: how small the balls are on each facet.
+   Out: r  per facet: the smallest radius of the balls whose center is on it
+           (also on its edges and vertices); without one, the radius of a ball
+           that covers its middle */
+void cvor_facet_sizes(D *r) {
+    for (int f = 0; f < nf; f++) r[f] = -1;
+    for (int i = 0; i < nb; i++) {
+        const D *p = B + 4 * i;
+        D e = 1e-6 * p[3], lo[3], hi[3];
+        for (int c = 0; c < 3; c++) {
+            lo[c] = p[c] - e;
+            hi[c] = p[c] + e;
+        }
+        nFb = 0;
+        facets_in(0, lo, hi);
+        for (long z = 0; z < nFb; z++) {
+            int f = Fb[z];
+            if (tri_dist(p, f) <= e && (r[f] < 0 || p[3] < r[f])) r[f] = p[3];
+        }
+        /* a facet ball's own facet, whatever the rounding */
+        if (bk[i] == 2 && (r[bsrc[i]] < 0 || p[3] < r[bsrc[i]]))
+            r[bsrc[i]] = p[3];
+    }
+    for (int f = 0; f < nf; f++) {
+        if (r[f] >= 0) continue;
+        const D *t = T + 9 * f;
+        D m[3];
+        for (int c = 0; c < 3; c++) m[c] = (t[c] + t[3 + c] + t[6 + c]) / 3;
+        int q = cover(m, 1, 1, 0, 0);
+        r[f] = q >= 0 ? B[4 * q + 3] : h_at(m);
+    }
+}
+
+/* For cvor_why: facet ball i, its facet and what limits its radius (see
+   limit), as one number. */
+typedef struct { uint64_t pair; int ball; } Limited;
+static int by_pair(const void *a, const void *b) {
+    const Limited *x = a, *y = b;
+    if (x->pair != y->pair) return x->pair < y->pair ? -1 : 1;
+    return x->ball - y->ball;
+}
+
+/* what_limits: radius_at again for facet ball i: sets limit and apart. */
+static void what_limits(int i) {
+    int f = bsrc[i], pp[2] = {pat[f], pat[f]};
+    D no[6];
+    sheet_normal(f, B + 4 * i, no);
+    memcpy(no + 3, Nf + 3 * f, 24);
+    Sig s = {2, 0, pp, no, 0, 0};
+    radius_at(B + 4 * i, &s);
+}
+
+/* cvor_why: why are the balls small around x? Each facet ball there is on one
+   facet and too near to another one, or to a segment. The pair that most of
+   the balls have goes to small, for cvor_small, with its smallest ball. If
+   there is no such pair small.w[2] is 0.
+   In: x, w  a place of cvor_places: its middle, how large it is */
+void cvor_why(const D *x, D w) {
+    /* enough balls for a vote; with more than these, every kth one */
+    static const long enough = 1000;
+    long n = 0, k = 0, m = 0;
+    Limited *a = grab(16L * 2 * enough + 16);
+    small.w[0] = 1;
+    small.w[1] = small.w[2] = small.w[3] = 0;
+    for (int i = 0; i < nb; i++)
+        n += bk[i] == 2 && dist(B + 4 * i, x) <= w;
+    long step = n / enough + 1;
+    for (int i = 0; i < nb; i++) {
+        if (bk[i] != 2 || dist(B + 4 * i, x) > w || k++ % step) continue;
+        what_limits(i);
+        if (limit == -1) continue; /* nothing is near: h is the limit */
+        uint64_t f = bsrc[i], g = limit < 0 ? (uint64_t)nf - limit : limit;
+        a[m].pair = f < g ? f << 32 | g : g << 32 | f;
+        a[m++].ball = i;
+    }
+    qsort(a, m, sizeof *a, by_pair);
+    long at = 0, len = 0;
+    for (long i = 0, j; i < m; i = j) {
+        for (j = i; j < m && a[j].pair == a[i].pair; j++);
+        if (j - i > len) len = j - i, at = i;
+    }
+    if (len) {
+        long s = at;
+        for (long i = at; i < at + len; i++)
+            if (B[4 * a[i].ball + 3] < B[4 * a[s].ball + 3]) s = i;
+        int i = a[s].ball;
+        what_limits(i);
+        memcpy(small.p, B + 4 * i, 24);
+        small.r = B[4 * i + 3];
+        small.d = apart;
+        small.w[1] = bsrc[i];
+        small.w[2] = limit < 0 ? 2 : 1;
+        small.w[3] = limit < 0 ? -2 - limit : limit;
+    }
+    free(a);
 }
 
 /* cvor_seeds: copy the last cvor_triples' seeds out.

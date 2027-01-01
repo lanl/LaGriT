@@ -5,13 +5,14 @@ plc_check in COMPUTE.md. Python 3 standard library.
       writes DIR/surface.inp, DIR/broken.inp and DIR/example.lgi, the
       examples of COMPUTE.md: run lagrit < example.lgi in DIR
   python3 -I make_plc_check_figure.py draw DIR
-      writes plc_check_example.svg and plc_check_t_min.svg here, from what
-      the example wrote
+      writes plc_check_example.svg, plc_check_t_min.svg and
+      plc_check_ball_size.svg here, from what the example wrote
 
 surface.inp: blocks of three materials with a fault at x = 2 that lifts
 the interface between materials 1 and 2 by 0.25, and a block of material
 3. broken.inp: the same with one triangle of that interface missing and
-the two materials of another swapped. It uses the shapes and drawing
+the two materials of another swapped. folded.inp: a ball with a thin fold
+in its surface. It uses the shapes and drawing
 tools of test/suite (test_cv_check, test_plc_check, cv_dual_tools).
 """
 
@@ -25,7 +26,8 @@ sys.path[:0] = [os.path.join(SUITE, x) for x in (
     'test_cv_check', 'test_plc_check', 'cv_dual_tools')]
 import cvlib as C  # noqa: E402
 import plclib as L  # noqa: E402
-from make_plc_check import fault  # noqa: E402
+from check_plc_check import SIZES  # noqa: E402
+from make_plc_check import fault, folded  # noqa: E402
 from svgdraw import Svg, Projector  # noqa: E402
 
 DECK = """read / avs / surface.inp / mo_plc
@@ -40,6 +42,10 @@ compute / plc_check / mo_broken
 * is anything thinner, closer or shorter than 0.3?
 compute / plc_check / mo_plc / t_min, 0.3 / thin, mo_thin
 dump / avs / thin.inp / mo_thin
+* how small do the cells have to be?
+read / avs / folded.inp / mo_ball
+compute / plc_check / mo_ball / h_ceiling, 0.15 / ball_size, size
+dump / avs / ball_size.inp / mo_ball
 finish
 """
 COLORS = ['#8ecae6', '#ffd166', '#a8dba8', '#f4a6a6', '#c8b6ff', '#ffb77a',
@@ -61,6 +67,7 @@ def broken():
 def write_input(d):
     C.write_surface(os.path.join(d, 'surface.inp'), *fault())
     C.write_surface(os.path.join(d, 'broken.inp'), *broken())
+    C.write_surface(os.path.join(d, 'folded.inp'), *folded())
     with open(os.path.join(d, 'example.lgi'), 'w') as f:
         f.write(DECK)
 
@@ -136,6 +143,31 @@ def draw(d):
     s.text(16, 408, 'dots: too close; circles: feature lines that are too '
            'short', size=12, color='#a00000')
     s.save(os.path.join(HERE, 'plc_check_t_min.svg'))
+
+    # ball_size: LaGriT's own sizes, as parts of h_ceiling
+    s = Svg(1000, 430)
+    P, T, _, A = C.read_avs(os.path.join(d, 'ball_size.inp'))
+    h = 0.15
+
+    def color(i):
+        return next(c for a, c, _ in SIZES if A['size'][i] >= a * h)
+    s.text(16, 24, 'The smallest ball on each triangle', size=15, bold=True)
+    triangles(s, Projector(P, 20, 40, 380, 350), P, T, color, 1.0)
+    # the fold from near: the triangles around it
+    at = [sum(P[v][k] for v in T[-1]) / 3 for k in range(3)]
+    near = [i for i, t in enumerate(T) if all(
+        C.dot(q, q) < 0.35 ** 2 for q in (C.sub(P[v], at) for v in t))]
+    used = {v for i in near for v in T[i]}
+    s.text(440, 24, 'The fold', size=15, bold=True)
+    triangles(s, Projector([P[v] for v in used], 440, 50, 350, 320), P,
+              [T[i] for i in near], lambda i: color(near[i]), 1.0)
+    s.text(830, 70, 'h_ceiling down', size=13)
+    for k, (_, c, t) in enumerate(SIZES):
+        y = 90 + 26 * k
+        s.polygon([(830, y), (852, y), (852, y + 16), (830, y + 16)], fill=c,
+                  stroke='#555', width=0.5)
+        s.text(860, y + 13, t, size=13)
+    s.save(os.path.join(HERE, 'plc_check_ball_size.svg'))
 
 
 if __name__ == '__main__':

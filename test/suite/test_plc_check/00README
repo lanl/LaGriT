@@ -3,7 +3,7 @@ test_plc_check -- compute / plc_check (Dec 2026)
 
 QUICK START
 
-  sh run_plc_check_tests.sh [path-to-lagrit]     17 decks, about 12 s
+  sh run_plc_check_tests.sh [path-to-lagrit]     18 decks, about 30 s
   open summary.html
 
 WHAT IT TESTS
@@ -11,6 +11,7 @@ WHAT IT TESTS
   compute / plc_check / mo_plc / [lines, mo_lines]
           / [corners, mo_corners] / [patch, patch_name]
           / [sharp_angle, angle] / [t_min, distance] / [thin, mo_thin]
+          / [h_ceiling, size] / [ball_size, size_name]
   checks a surface of triangles with a material on each side (a PLC)
   before anyone meshes from it, and finds its smooth patches, feature
   lines and corners.
@@ -28,6 +29,7 @@ WHAT IT TESTS
   pc15           how thick each material is
   pc16           the smallest angle between two triangles
   pc17           triangles that cross or touch
+  pc18           how small the cells have to be (h_ceiling, ball_size)
   cases.txt says more about each.
 
 WHAT IS CHECKED (check_plc_check.py)
@@ -41,6 +43,7 @@ WHAT IS CHECKED (check_plc_check.py)
   the patch of every triangle. Some answers are also given by hand; those
   of t_min all are (places, areas, gaps, short lines). Triangles that
   cross or touch: every pair in exact fractions (../cv_dual_tools/tricross.py).
+  The balls of pc18: as many as createpts / conforming_voronoi makes.
 
   When the suite was written, 19 mistakes were put into
   src/plc_check_lg.f90 and src/plc_surface_lg.f90 one at a time: each

@@ -5,6 +5,7 @@
 !           [/ lines, mo_lines] [/ corners, mo_corners]
 !           [/ patch, patch_name] [/ sharp_angle, angle]
 !           [/ t_min, distance] [/ thin, mo_thin]
+!           [/ h_ceiling, size] [/ ball_size, size_name]
 !
 ! Checks a triangle surface with materials on its two sides (a PLC)
 ! before anyone meshes from it, and finds its smooth patches, feature
@@ -73,6 +74,18 @@
 !                          point is on a feature line that is too short
 !                          (gap: its length)
 !
+! h_ceiling   how small do the cells have to be? The balls that
+!             createpts / conforming_voronoi puts on these surfaces with
+!             this h_ceiling (and its sharp_angle, 25 degrees if none is
+!             given): its own first round, without the repair and the
+!             vertices. How many, their radii, and the places where many
+!             of them are close together, each with the two triangles that
+!             are near each other there. A place gets a NOTE, no PROBLEM.
+!             A PROBLEM: createpts would stop there. Only for a surface
+!             with materials and without another PROBLEM.
+! ball_size   (with h_ceiling) the cell attribute size_name of mo_plc: the
+!             radius of the smallest ball on each triangle
+!
 ! Edges, patches and volumes: plc_surface_lg.f90, as for cv_check.
 !-----------------------------------------------------------------------
 subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
@@ -82,9 +95,14 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    use cv_check_lg, only: tree_t, tree_make, tree_near, tree_free
    use plc_thin_lg, only: thin_t, thin_find
    use ball_size_lg, only: ball_sizes, no_ball
+   use cvor_sample_lg, only: sample_t, sample_surface, need_t, max_balls, &
+                             place_wide, turn
+   use cvor_c_lg, only: cvor_free
+   use cvor_tell_lg, only: tell_start
    use dump_control_volume_lg, only: to_writloga, num_short, &
                                      clock_now, done_line
-   use log_hold_lg, only: hold_begin, hold_speak, hold_end, is_verbose
+   use log_hold_lg, only: hold_begin, hold_speak, hold_quiet, hold_end, &
+                          is_verbose
    use cv_report_lg, only: line_ok
    use run_summary_lg, only: summary_add
    implicit none
@@ -103,6 +121,10 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    real*8, parameter :: flat = 1.0d-10
    ! a smaller angle between two triangles than this, degrees: a NOTE
    real*8, parameter :: sharp_note = 10.0d0
+   ! sharp_angle for the balls, if none is given: as in createpts
+   real*8, parameter :: ball_angle = 25.0d0
+   ! the report says so if half of the balls are under this x h_ceiling
+   real*8, parameter :: far_smaller = 0.1d0
    ! how many places of each kind of problem are printed
    integer, parameter :: nshow = 3
    ! how many places that are too close, and lines that are too short
@@ -111,11 +133,14 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    type(surface_t) :: s
    type(thin_t) :: th
    character(len=32) :: plc, lines, corners, patch, thin, current
+   character(len=32) :: size_name
    character(len=132) :: ln, why
-   real*8 :: angle, tmin, pi, t0
+   ! hceil: h_ceiling, 0: not given; bangle: sharp_angle for the balls
+   real*8 :: angle, tmin, pi, t0, hceil, bangle
    ! for the short report: problems of the triangles, of open edges, of
-   ! the materials and of crossing; ncross: how many pairs cross; per material: volume, is it there, and its least,
-   ! median and largest thickness (-1: no ball)
+   ! the materials and of crossing; ncross: how many pairs cross; per
+   ! material: volume, is it there, and its least, median and largest
+   ! thickness (-1: no ball)
    integer :: nbad(4), ncross
    real*8, allocatable :: volm(:), thk(:, :)
    logical, allocatable :: havem(:)
@@ -133,6 +158,11 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    logical :: quads
    ! t_min: places too thin were found
    logical :: notfit
+   ! the balls that the surface needs; how it was for createpts, which
+   ! stopped early if full. have_need: they were counted
+   type(need_t) :: need
+   type(sample_t) :: smp
+   logical :: full, have_need
    ! the kinds of problem found, nprob of them (each check adds its own)
    character(len=48) :: problems(10)
 
@@ -186,6 +216,13 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
       end if
       call report_thin()
    end if
+   ! (its progress lines are not held back)
+   have_need = .false.
+   if (hceil > 0.0d0 .and. s%labels .and. nprob == 0) then
+      call hold_speak()
+      call count_balls()
+      call hold_quiet()
+   end if
    if (nprob == 0 .and. notfit) then
       call to_writloga('  no problem in the surfaces themselves, but they '// &
                        'are NOT fit to mesh')
@@ -202,6 +239,7 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    if (lines /= ' ') call make_lines()
    if (corners /= ' ') call make_corners()
    if (patch /= ' ') call make_patch()
+   if (size_name /= ' ' .and. have_need) call make_size()
    if (thin /= ' ') call make_thin()
    call done_line('COMPUTE plc_check', t0)
    if ((nprob > 0 .or. notfit) .and. .not. is_verbose()) &
@@ -231,8 +269,11 @@ contains
       corners = ' '
       patch = ' '
       thin = ' '
+      size_name = ' '
       tmin = 0.0d0
+      hceil = 0.0d0
       angle = 30.0d0
+      bangle = ball_angle
       if (nwds < 3) then
          call fail('mo_plc is needed:')
          call to_writloga('  compute / plc_check / mo_plc '// &
@@ -241,6 +282,8 @@ contains
                           '[/ patch, patch_name]')
          call to_writloga('          [/ sharp_angle, angle] '// &
                           '[/ t_min, distance [/ thin, mo_thin]]')
+         call to_writloga('          [/ h_ceiling, size '// &
+                          '[/ ball_size, size_name]]')
          return
       end if
       if (msgtype(3) /= 3) then
@@ -257,7 +300,7 @@ contains
          end if
          key = cmsgin(k)
          select case (key)
-         case ('lines', 'corners', 'patch', 'thin')
+         case ('lines', 'corners', 'patch', 'thin', 'ball_size')
             ! a name follows
             name = ' '
             if (k < nwds) then
@@ -271,7 +314,8 @@ contains
             if (key == 'corners') corners = name
             if (key == 'patch') patch = name
             if (key == 'thin') thin = name
-         case ('sharp_angle', 't_min')
+            if (key == 'ball_size') size_name = name
+         case ('sharp_angle', 't_min', 'h_ceiling')
             ! a number follows
             v = 0.0d0
             if (k < nwds) then
@@ -287,7 +331,17 @@ contains
                k = k + 2
                cycle
             end if
+            if (key == 'h_ceiling') then
+               hceil = v
+               if (hceil <= 0.0d0) then
+                  call fail('h_ceiling needs a size, over 0')
+                  return
+               end if
+               k = k + 2
+               cycle
+            end if
             angle = v
+            bangle = v
             if (angle <= 0.0d0 .or. angle >= 180.0d0) then
                call fail('sharp_angle needs degrees, over 0 and under 180')
                return
@@ -320,38 +374,56 @@ contains
          call fail('thin needs a name of its own')
          return
       end if
+      if (hceil > 0.0d0 .and. bangle > turn) then
+         call fail('with h_ceiling, sharp_angle can be up to 50 degrees')
+         return
+      end if
+      if (size_name /= ' ' .and. hceil <= 0.0d0) then
+         call fail('ball_size needs h_ceiling')
+         return
+      end if
+      if (size_name /= ' ' .and. size_name == patch) then
+         call fail('patch and ball_size need two names')
+         return
+      end if
       if (patch /= ' ') then
-         call patch_name_ok(e)
+         call att_name_ok('patch', patch, 'VINT', 'whole numbers', e)
+         if (e /= 0) return
+      end if
+      if (size_name /= ' ') then
+         call att_name_ok('ball_size', size_name, 'VDOUBLE', 'numbers', e)
          if (e /= 0) return
       end if
       ier = 0
    end subroutine read_command
 
-   ! patch may be a new attribute of mo_plc, or one of whole numbers
-   ! per cell that is there already, but not one the mesh object needs.
-   subroutine patch_name_ok(ier)
+   ! name, for the keyword key, may be a new attribute of mo_plc, or one of
+   ! this type per cell that is there already (kind: the type in words),
+   ! but not one the mesh object needs.
+   subroutine att_name_ok(key, name, atype, kind, ier)
+      character(len=*), intent(in) :: key, name, atype, kind
       integer, intent(out) :: ier
       integer :: ind, e
       character(len=32) :: ctype, crank, clen, cinter, cpers, cio
       ier = 1
-      select case (patch)
+      select case (name)
       case ('itettyp', 'itetoff', 'jtetoff', 'itet', 'jtet', &
             'itetclr0', 'itetclr1')
-         call fail('patch would write over '//trim(patch))
+         call fail(key//' would write over '//trim(name))
          return
       end select
-      call cmo_get_attparam(patch, plc, ind, ctype, crank, clen, &
+      call cmo_get_attparam(name, plc, ind, ctype, crank, clen, &
                             cinter, cpers, cio, e)
       if (e == 0) then
-         if (ctype /= 'VINT' .or. crank /= 'scalar' .or. &
+         if (ctype /= atype .or. crank /= 'scalar' .or. &
              clen /= 'nelements') then
-            call fail(trim(patch)//' is there already, and is not '// &
-                      'whole numbers per cell')
+            call fail(trim(name)//' is there already, and is not '// &
+                      kind//' per cell')
             return
          end if
       end if
       ier = 0
-   end subroutine patch_name_ok
+   end subroutine att_name_ok
 
    ! ---- the parts of the report
 
@@ -360,7 +432,7 @@ contains
    ! feature lines. The numbers and places follow only if a check is not
    ! OK (or with mode / verbose / on).
    subroutine short_report()
-      integer :: m, k, no
+      integer :: m, k, no, nnote
       character(len=24) :: w(3)
       character(len=16) :: note
       logical :: thick
@@ -383,7 +455,7 @@ contains
       write (ln, '(a,i0,a)') '  triangles that cross or touch: ', ncross, &
          ' pairs'
       call verdict(ln, nbad(4))
-      note = ' '
+      nnote = 0
       if (least_edge > 0) then
          ln = '  smallest angle between two triangles: '// &
               trim(num_short(least, 3))//' degrees'
@@ -391,7 +463,7 @@ contains
             call line_ok(trim(ln), 'OK')
          else
             call line_ok(trim(ln), 'NOTE')
-            note = ', with 1 note'
+            nnote = nnote + 1
             call place(middle(least_edge), 'triangles', least_tri(1), &
                        least_tri(2))
             call to_writloga('      (a sharp wedge, or a fold: cells '// &
@@ -404,6 +476,10 @@ contains
          call verdict('  condition: nothing is thinner, closer, or '// &
                       'shorter than t_min, '//trim(num_short(tmin, 6)), k)
       end if
+      if (hceil > 0.0d0) call report_balls(nnote)
+      note = ' '
+      if (nnote > 0) write (note, '(a,i0,a)') ', with ', nnote, ' note'
+      if (nnote > 1) note = trim(note)//'s'
       if (.not. s%labels) then
          call to_writloga('  '//trim(plc)//' has no itetclr0 and '// &
                           'itetclr1: the materials are not checked')
@@ -463,6 +539,104 @@ contains
                           't_min on the model, or a smaller t_min')
       end if
    end subroutine short_report
+
+   ! h_ceiling: the first round of createpts / conforming_voronoi. The
+   ! surface is read again, for its sharp_angle can be another one. If
+   ! createpts would stop, that is a problem.
+   subroutine count_balls()
+      type(surface_t) :: sb
+      call surface_read(plc, sb, why, quads)
+      call surface_edges(sb)
+      call surface_features(sb, bangle)
+      call tell_start()
+      call sample_surface(sb, hceil, .false., 1_8, smp, full, need)
+      call cvor_free()
+      have_need = .true.
+      if (.not. full) return
+      call problem('createpts would stop')
+   end subroutine count_balls
+
+   ! The balls in the short report; nnote: one more, if there are places
+   ! where many of them are.
+   subroutine report_balls(nnote)
+      integer, intent(inout) :: nnote
+      integer :: k
+      if (.not. have_need) then
+         call to_writloga('  balls for the cells: not counted; they need '// &
+                          'a surface with materials')
+         call to_writloga('      and without a problem')
+         return
+      end if
+      write (ln, '(a,i0)') '  balls for cells of h_ceiling '// &
+         trim(num_short(hceil, 6))//': ', need%nball
+      if (full) then
+         call line_ok(trim(ln), 'LOOK')
+      else if (need%nplace > 0) then
+         call line_ok(trim(ln), 'NOTE')
+         nnote = nnote + 1
+      else
+         call line_ok(trim(ln), 'OK')
+      end if
+      call to_writloga('      radius: largest '// &
+                       trim(num_short(need%rmax, 3))//', half are under '// &
+                       trim(num_short(need%rmed, 3))//', smallest '// &
+                       trim(num_short(need%rmin, 3)))
+      if (need%nplace == 0 .and. need%rmed < far_smaller*hceil .and. &
+          .not. full) call to_writloga('      (thin parts, bends, or '// &
+                           'edges ask for far smaller cells than that)')
+      do k = 1, need%nplace
+         write (ln, '(i9,a,3es14.6)') &
+            nint(100.0d0*dble(need%n(k))/dble(need%nball)), &
+            '% of them are at', need%x(:, k)
+         call to_writloga(ln)
+         if (need%pair(1, k) > 0) call to_writloga('           '// &
+            trim(near_text(need%pair(:, k), need%apart(k))))
+      end do
+      if (.not. full) return
+      if (smp%small == 0) then
+         write (ln, '(a,i0,a)') '      more than ', max_balls, &
+            ' balls: createpts stops there'
+         call to_writloga(ln)
+      else
+         write (ln, '(a,3es14.6)') '      createpts stops at', smp%xmin
+         call to_writloga(ln)
+         if (smp%small == 2) call to_writloga('      '// &
+            trim(near_text(smp%pair, smp%apart)))
+      end if
+   end subroutine report_balls
+
+   ! How near the two triangles are to each other: the angle between them
+   ! at a common edge; if they have none, the distance d.
+   function near_text(pair, d) result(text)
+      integer, intent(in) :: pair(2)
+      real*8, intent(in) :: d
+      character(len=100) :: text
+      integer :: j, k, m, v(3), n
+      real*8 :: e(3), a(3), b(3)
+      n = 0
+      do j = 1, 3
+         if (.not. any(s%tri(:, pair(2)) == s%tri(j, pair(1)))) cycle
+         n = n + 1
+         v(n) = s%tri(j, pair(1))
+      end do
+      write (text, '(a,i0,a,i0)') 'triangles ', pair(1), ' and ', pair(2)
+      if (n < 2) then
+         text = trim(text)//' are '//trim(num_short(d, 3))//' apart'
+         if (n == 1) text = trim(text)//', near their common vertex'
+         return
+      end if
+      ! both third vertices, seen along the common edge
+      k = sum(s%tri(:, pair(1))) - v(1) - v(2)
+      m = sum(s%tri(:, pair(2))) - v(1) - v(2)
+      e = point(v(2)) - point(v(1))
+      e = e/norm2(e)
+      a = cross(e, point(k) - point(v(1)))
+      b = cross(e, point(m) - point(v(1)))
+      text = trim(text)//' have '// &
+             trim(num_short(atan2(norm2(cross(a, b)), &
+                                  dot_product(a, b))*180.0d0/pi, 3))// &
+             ' degrees between them'
+   end function near_text
 
    subroutine verdict(text, bad)
       character(len=*), intent(in) :: text
@@ -1411,5 +1585,24 @@ contains
          s%npatch, ' patches'
       call to_writloga(ln)
    end subroutine make_patch
+
+   ! the radius of the smallest ball on each triangle as the cell
+   ! attribute size_name of mo_plc
+   subroutine make_size()
+      pointer (ipr, rad)
+      real*8 :: rad(*)
+      integer :: ilen, ityp, ind, ier
+      character(len=32) :: ctype, crank, clen, cinter, cpers, cio
+      call hf_quiet(1_8)
+      call cmo_get_attparam(size_name, plc, ind, ctype, crank, clen, &
+                            cinter, cpers, cio, ier)
+      if (ier /= 0) call add(plc, size_name, 'VDOUBLE', 'nelements')
+      call put_back()
+      call hf_quiet(0_8)
+      call cmo_get_info(size_name, plc, ipr, ilen, ityp, ier)
+      rad(1:s%nf) = need%size
+      call to_writloga('  '//trim(plc)//' '//trim(size_name)// &
+                       ': the radius of the smallest ball on each triangle')
+   end subroutine make_size
 
 end subroutine plc_check

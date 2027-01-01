@@ -176,6 +176,23 @@ module cvor_c_lg
          real(c_double), value :: ff
          character(kind=c_char), intent(out) :: keep(*)
       end function cvor_poisson
+      integer(c_int) function cvor_places(w, least, most, x, n) bind(c)
+         import :: c_int, c_long, c_double
+         real(c_double), value :: w
+         integer(c_long), value :: least
+         integer(c_int), value :: most
+         real(c_double), intent(out) :: x(3, *)
+         integer(c_int), intent(out) :: n(*)
+      end function cvor_places
+      subroutine cvor_facet_sizes(r) bind(c)
+         import :: c_double
+         real(c_double), intent(out) :: r(*)
+      end subroutine cvor_facet_sizes
+      subroutine cvor_why(x, w) bind(c)
+         import :: c_double
+         real(c_double), intent(in) :: x(3)
+         real(c_double), value :: w
+      end subroutine cvor_why
       subroutine cvor_free() bind(c)
       end subroutine cvor_free
       integer(c_int) function cvor_octree_build(box, floor, name, &
@@ -352,7 +369,8 @@ module cvor_sample_lg
    use plc_surface_lg, only: surface_t, tri_normal, root, number_roots
    implicit none
    private
-   public :: sample_t, sample_surface, outline_t, sample_outline
+   public :: sample_t, sample_surface, outline_t, sample_outline, &
+             need_t, max_place, place_wide, place_share
 
    ! The numbers of the method.
    ! A ball is not larger than frac x the distance to the nearest other
@@ -408,6 +426,28 @@ module cvor_sample_lg
       integer(c_int), allocatable :: m(:)
    end type sample_t
 
+   ! For compute / plc_check: places with many balls. A place is place_wide
+   ! x the model's size wide to each side, and has at least place_share of
+   ! all the balls, and place_least
+   integer, parameter :: max_place = 3
+   real*8, parameter :: place_wide = 0.02d0, place_share = 0.1d0
+   integer, parameter :: place_least = 200
+
+   ! What a surface needs: the balls of the first round, before any repair.
+   ! nball of them; rmin, rmed, rmax: the smallest radius, the one that
+   ! half of them are under, the largest. size(i): the smallest ball on
+   ! triangle i. Places with many balls, nplace of them: the middle x(:, k),
+   ! n(k) balls; most of them are small because the triangles pair(:, k)
+   ! are near each other: apart(k) at the smallest of these balls (pair 0:
+   ! nothing is near)
+   type :: need_t
+      integer :: nball = 0, nplace = 0
+      real*8 :: rmin = 0.0d0, rmed = 0.0d0, rmax = 0.0d0
+      real*8 :: x(3, max_place) = 0.0d0, apart(max_place) = 0.0d0
+      integer :: n(max_place) = 0, pair(2, max_place) = 0
+      real(c_double), allocatable :: size(:)
+   end type need_t
+
    ! A 2D model: nn vertices x, y, all at the height z; ns segments from
    ! vertex sg(1, k) to sg(2, k), with the material c0(k) on their right
    ! and c1(k) on their left, c0 <= c1. cell(k): its number in the mesh
@@ -425,13 +465,17 @@ contains
    ! ask the octree. seed: of the random numbers. full: there were more
    ! than max_balls balls, or one that is too small (then only t%nball,
    ! rmin, xmin, and small and what follows it, are set).
-   subroutine sample_surface(s, hmax, oct, seed, t, full)
+   ! need: only the first round of balls, and what they say about the
+   ! surface. No vertices then. It is set when full is, too: with the balls
+   ! that there were
+   subroutine sample_surface(s, hmax, oct, seed, t, full, need)
       type(surface_t), intent(in) :: s
       real*8, intent(in) :: hmax
       logical, intent(in) :: oct
       integer, intent(in) :: seed
       type(sample_t), intent(out) :: t
       logical, intent(out) :: full
+      type(need_t), intent(out), optional :: need
 
       ! per triangle: its unit normal, to the same side all over a patch;
       ! the smoothed normals at its vertices (the mean over the triangles
@@ -465,10 +509,11 @@ contains
       call own_sheets()
       call peaks()
       call give_vertices()
-      call cover_all(nfe + nrd, seg, lp, ll, t, full)
-      if (full) then
-         call too_near()
-      else
+      call cover_all(nfe + nrd, seg, lp, ll, t, full, present(need))
+      if (full) call too_near(t)
+      if (present(need)) then
+         call what_it_needs(need)
+      else if (.not. full) then
          call take_seeds(s%hmean, t)
       end if
 
@@ -958,9 +1003,48 @@ contains
                                        op%vec, ol%off, ol%id, ol%vec)
       end subroutine peaks
 
+      ! What the balls that there are say about the surface
+      subroutine what_it_needs(d)
+         type(need_t), intent(out) :: d
+         type(sample_t) :: w
+         real(c_double), allocatable :: b(:, :)
+         integer(c_int), allocatable :: kind(:), from(:)
+         integer(c_int) :: n(max_place)
+         integer, allocatable :: at(:)
+         real*8 :: wide
+         integer :: i, k
+         d%nball = int(cvor_nball())
+         allocate (d%size(s%nf), b(4, d%nball), kind(d%nball), &
+                   from(d%nball))
+         call cvor_facet_sizes(d%size)
+         call cvor_getballs(b, kind, from)
+         at = [(i, i=1, d%nball)]
+         call largest_first(b(4, :), at)
+         d%rmax = b(4, at(1))
+         d%rmed = b(4, at(d%nball/2 + 1))
+         d%rmin = b(4, at(d%nball))
+         wide = norm2([maxval(s%x) - minval(s%x), &
+                       maxval(s%y) - minval(s%y), &
+                       maxval(s%z) - minval(s%z)])
+         d%nplace = cvor_places(place_wide*wide, &
+                                int(max(ceiling(place_share*d%nball), &
+                                        place_least), c_long), &
+                                int(max_place, c_int), d%x, n)
+         do k = 1, d%nplace
+            d%n(k) = n(k)
+            call cvor_why(d%x(:, k), place_wide*wide)
+            w = sample_t()
+            call too_near(w)
+            if (w%small /= 2) cycle
+            d%pair(:, k) = w%pair
+            d%apart(k) = w%apart
+         end do
+      end subroutine what_it_needs
+
       ! It stopped at a ball that is too small: the two triangles that
-      ! are to blame.
-      subroutine too_near()
+      ! are to blame. Into t
+      subroutine too_near(t)
+         type(sample_t), intent(inout) :: t
          real(c_double) :: w(5)
          integer(c_int) :: at(4)
          integer :: q, i, j
@@ -1269,12 +1353,14 @@ contains
    ! them; make the triples, shrink the balls that cover one seed of a
    ! pair, and fill the gaps that opens;
    ! until nothing shrinks (one round if all is flat). full: see above.
-   subroutine cover_all(n, seg, lp, ll, t, full)
+   ! first: only the balls of the first round, no triples and no repair.
+   subroutine cover_all(n, seg, lp, ll, t, full, first)
       integer, intent(in) :: n
       real(c_double), intent(in) :: seg(:, :)
       type(rows3_t), intent(in) :: lp, ll
       type(sample_t), intent(inout) :: t
       logical, intent(out) :: full
+      logical, intent(in), optional :: first
       real(c_double), allocatable :: b(:, :)
       integer(c_int), allocatable :: kind(:), from(:)
       integer(c_long) :: k, cnt(8)
@@ -1296,6 +1382,9 @@ contains
          if (full) exit
          if (r == 0) then
             call tell_end(int(cvor_nball()))
+            if (present(first)) then
+               if (first) return
+            end if
             call tell_step('making vertices where the balls meet', &
                            'vertices')
          end if
