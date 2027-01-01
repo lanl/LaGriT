@@ -21,6 +21,7 @@ connect / exact / noadd
 compute / cv_check / vor / {p} / exclude, 99
 dump / avs / {n}_vor.inp / vor
 """
+STOP = 'createpts / conforming_voronoi / vor / {p} / h_ceiling, 0.5\n'
 READ = 'read / avs / {p}.inp / {p}\n'
 
 UNITS = """cmo / create / st
@@ -65,6 +66,96 @@ def sheet(path, z, noise, seed, n=12):
     C.write_surface(path, P, T)
 
 
+# ---- models where createpts must stop: vertices, triangles (or segments),
+#      and the two materials of each
+
+TETS = ((0, 2, 1), (0, 1, 3), (1, 2, 3), (2, 0, 3))
+
+
+def solids(*parts):
+    """Each part: its vertices, and its triangles by their numbers there,
+    facing out. Vertices at the same place become one. Part k: material k"""
+    P, T, c1 = [], [], []
+    for k, (Q, t) in enumerate(parts):
+        for q in Q:
+            if q not in P:
+                P.append(q)
+        T += [tuple(P.index(Q[v]) for v in f) for f in t]
+        c1 += [k + 1] * len(t)
+    return P, T, [0] * len(T), c1
+
+
+def box(lo, hi):
+    P = [(x, y, z) for z in (lo[2], hi[2]) for y in (lo[1], hi[1])
+         for x in (lo[0], hi[0])]
+    T = []
+    for a, b, c, d in ((0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4),
+                       (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)):
+        T += [(a, b, c), (a, c, d)]
+    return P, T
+
+
+def tet(*P):
+    return list(P), TETS
+
+
+def polygons(*parts):
+    """2D: each part a list of vertices, counterclockwise"""
+    P, S, c1 = [], [], []
+    for k, q in enumerate(parts):
+        n = len(P)
+        P += [(x, y, 0.0) for x, y in q]
+        S += [(n + i, n + (i + 1) % len(q)) for i in range(len(q))]
+        c1 += [k + 1] * len(q)
+    return P, S, [0] * len(S), c1
+
+
+# a box with a valley of 0.06 degrees that ends 0.01 above its bottom. So
+# the ball at the end of the valley is small, and just above it the sides of
+# the valley are only 5e-6 apart
+SPIKE = [(0., 4.99), (41., 4.99), (41., 15.), (26.6952, 15.), (26.69, 5.),
+         (26.6848, 15.), (0., 15.)]
+low = box((0., 0., 0.), (4., 4., 1.))
+# what the message must say: 'touch' without a common vertex, 'cross' with
+# one or two, or 'narrow'
+STOPS = {
+    'cr05': [
+        ('face', 'touch', solids(low, box((1., 1., 1.), (3., 2., 2.)))),
+        ('tip', 'touch', solids(low, tet(
+            (1., 1., 2.), (1.5, 2.5, 2.), (2.5, 1., 2.), (1.25, 2.5, 1.)))),
+        ('through', 'touch', solids(low, box((1., 1., .5), (3., 2., 2.)))),
+        ('flat', 'cross', solids(
+            tet((0., 0., 0.), (0., 3., 0.), (3., 0., 0.), (0., 0., -1.)),
+            tet((0., 0., 0.), (3., 0., 0.), (1., 2.5, 0.), (0., 0., 1.)))),
+        ('near', 'narrow', solids(low, box((1., 1., 1 + 1e-9),
+                                           (3., 2., 2.)))),
+        ('wedge', 'narrow', solids(tet(
+            (0., 0., 0.), (3., 1., 0.), (3., 0., 2e-7), (3., -1., 0.))))],
+    'cr06': [
+        ('side', 'touch', polygons([(0., 0.), (4., 0.), (4., 1.), (0., 1.)],
+                                   [(1., 1.), (2., 1.), (2., 2.), (1., 2.)])),
+        ('over', 'touch', polygons([(0., 0.), (4., 0.), (4., 1.), (0., 1.)],
+                                   [(1., .5), (2., .5), (2., 2.), (1., 2.)])),
+        ('close', 'narrow', polygons(
+            [(0., 0.), (4., 0.), (4., 1.), (0., 1.)],
+            [(1., 1 + 1e-8), (2., 1 + 1e-8), (2., 2.), (1., 2.)])),
+        ('spike', 'narrow', polygons(SPIKE))]}
+
+
+def write_lines(path, S):
+    """A 2D model"""
+    P, L, c0, c1 = S
+    with open(path, 'w') as f:
+        f.write('%d %d 0 2 0\n' % (len(P), len(L)))
+        for i, p in enumerate(P):
+            f.write('%d %r %r %r\n' % ((i + 1,) + p))
+        for i, (a, b) in enumerate(L):
+            f.write('%d 1 line %d %d\n' % (i + 1, a + 1, b + 1))
+        f.write('2 1 1\nitetclr0, integer\nitetclr1, integer\n')
+        for i, (a, b) in enumerate(zip(c0, c1)):
+            f.write('%d %d %d\n' % (i + 1, a, b))
+
+
 def main(work):
     def put(name, S):
         """one material, triangles that face out"""
@@ -92,6 +183,16 @@ def main(work):
          MESH.format(n='sphere', p='sphere', h='0.2 / sharp_angle, 50'))
     deck('cr04_units', UNITS +
          MESH.format(n='units', p='units', h='1. / sharp_angle, 50'))
+    for name, models in (('cr05_stops', STOPS['cr05']),
+                         ('cr06_stops_2d', STOPS['cr06'])):
+        text = ''
+        for n, _, S in models:
+            if len(S[1][0]) == 3:
+                C.write_surface(os.path.join(work, n + '.inp'), *S)
+            else:
+                write_lines(os.path.join(work, n + '.inp'), S)
+            text += READ.format(p=n) + STOP.format(p=n)
+        deck(name, text)
 
 
 if __name__ == '__main__':

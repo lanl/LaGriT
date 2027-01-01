@@ -243,7 +243,9 @@ createpts / conforming_voronoi / mo_vor / mo_plc / hfield, hf
 - `ERROR ... mo_plc has no itetclr0 and itetclr1`: the surface has no materials. In 3D [`compute / plc_labels`](../COMPUTE.md#plc_labels) finds them.
 - `the section faces -z (right-hand rule): read from that side`: only for your information, the mesh is the same.
 - `ERROR ... material n of mo_plc is inside out`: by the right-hand rule its surfaces face the other way than those of the other materials.
-- `ERROR ... parts of mo_plc touch or cross without a common vertex`: the message shows where. The lines or triangles must share their vertices where they meet.
+- `ERROR ... two parts of mo_plc touch or cross without a common vertex: triangles 13 and 3`: the message shows where. The lines or triangles must share their vertices where they meet. `cross or lie on each other`: the two have a common vertex or edge, but meet somewhere else too. Both are mistakes in the model and must be mended there. The numbers are those of the cells of mo_plc (2D: `line cells`).
+- `ERROR ... a place in mo_plc is too narrow`: nothing touches, but a cell there would be smaller than 1e-7 of the model. The message says between which two triangles, where, and how far they are apart there: a very sharp wedge, or two surfaces that almost touch. `condition / thin_units` takes such places out of the units.
+- `ERROR ... a cell would be too small`: the size asked for is less than 1e-7 of the model.
 - `ERROR ... more than 2000000 balls`: the model needs far too many cells at this size. The message shows where the smallest one is.
 
 **Small angles.** Where two surfaces meet at a small angle the cells near the edge are small. `compute / plc_check / t_min` lists the places under 15 degrees.

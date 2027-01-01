@@ -122,6 +122,11 @@ module cvor_c_lg
          real(c_double), value :: be, g
          integer(c_long), value :: maxb
       end function cvor_facets
+      subroutine cvor_small(o, w) bind(c)
+         import :: c_int, c_double
+         real(c_double), intent(out) :: o(5)
+         integer(c_int), intent(out) :: w(4)
+      end subroutine cvor_small
       integer(c_long) function cvor_triples(shrink, keep, htol, etol, &
                                             out) bind(c)
          import :: c_int, c_long, c_double
@@ -387,25 +392,35 @@ module cvor_sample_lg
       integer :: nround = 0, nlone = 0, nhalf = 0, nmiss = 0, nsame = 0
       integer :: nthin = 0
       real*8 :: rmin = 0.0d0, rmax = 0.0d0, xmin(3) = 0.0d0
+      ! It stopped at the ball rmin, xmin because that is too small.
+      ! small: 0 no, 1 yes, with nothing near it, 2 yes: for pair(1) and
+      ! pair(2), two triangles of the surface (2D: two line cells). They
+      ! are apart from each other at that place, have ncommon vertices in
+      ! common, and may touch or cross elsewhere than there
+      integer :: small = 0, pair(2) = 0, ncommon = 0
+      real*8 :: apart = 0.0d0
+      logical :: cross = .false.
       real(c_double), allocatable :: x(:, :)
       integer(c_int), allocatable :: m(:)
    end type sample_t
 
    ! A 2D model: nn vertices x, y, all at the height z; ns segments from
    ! vertex sg(1, k) to sg(2, k), with the material c0(k) on their right
-   ! and c1(k) on their left, c0 <= c1. hmean: their mean length
+   ! and c1(k) on their left, c0 <= c1. cell(k): its number in the mesh
+   ! object. hmean: their mean length
    type :: outline_t
       integer :: nn = 0, ns = 0
       real*8 :: z = 0.0d0, hmean = 0.0d0
       real*8, allocatable :: x(:), y(:)
-      integer, allocatable :: sg(:, :), c0(:), c1(:)
+      integer, allocatable :: sg(:, :), c0(:), c1(:), cell(:)
    end type outline_t
 
 contains
 
    ! s: with edges and features. hmax: the largest size; oct: it varies,
    ! ask the octree. seed: of the random numbers. full: there were more
-   ! than max_balls balls (then only t%nball, rmin and xmin are set).
+   ! than max_balls balls, or one that is too small (then only t%nball,
+   ! rmin, xmin, and small and what follows it, are set).
    subroutine sample_surface(s, hmax, oct, seed, t, full)
       type(surface_t), intent(in) :: s
       real*8, intent(in) :: hmax
@@ -447,7 +462,11 @@ contains
       call peaks()
       call give_vertices()
       call cover_all(nfe + nrd, seg, lp, ll, t, full)
-      if (.not. full) call take_seeds(s%hmean, t)
+      if (full) then
+         call too_near()
+      else
+         call take_seeds(s%hmean, t)
+      end if
 
    contains
 
@@ -935,6 +954,74 @@ contains
                                        op%vec, ol%off, ol%id, ol%vec)
       end subroutine peaks
 
+      ! It stopped at a ball that is too small: the two triangles that
+      ! are to blame.
+      subroutine too_near()
+         real(c_double) :: w(5)
+         integer(c_int) :: at(4)
+         integer :: q, i, j
+         integer, allocatable :: a(:), b(:)
+         logical, allocatable :: yes(:, :)
+         call cvor_small(w, at)
+         call set_small(w, at, t)
+         if (t%small /= 2) return
+         q = int(at(2)) + 1
+         if (q == 0) q = minloc((s%x - w(1))**2 + (s%y - w(2))**2 + &
+                                (s%z - w(3))**2, 1)
+         a = around(int(at(1)), q, .true.)
+         b = around(int(at(3)), int(at(4)) + 1, .false.)
+         allocate (yes(size(a), size(b)))
+         do i = 1, size(a)
+            do j = 1, size(b)
+               yes(i, j) = meet(a(i), b(j))
+            end do
+         end do
+         call find_pair(a, b, yes, s%tri, 3, &
+                        max(maxval(abs(s%x)), maxval(abs(s%y)), &
+                            maxval(abs(s%z))), t)
+      end subroutine too_near
+
+      ! The triangles at a facet (what = 1), a segment (2) or a vertex (3)
+      ! of cvor_balls.c, number k. own: a segment of cvor_lines, else of
+      ! cvor_geom
+      function around(what, k, own) result(a)
+         integer, intent(in) :: what, k
+         logical, intent(in) :: own
+         integer, allocatable :: a(:)
+         integer :: q
+         select case (what)
+         case (1)
+            a = [k]
+         case (2)
+            if (k <= nfe) then
+               q = fe(k)
+            else if (own) then
+               q = rd(k - nfe)
+            else
+               q = corner(k - nfe)
+               a = vtri(voff(q) + 1:voff(q + 1))
+               return
+            end if
+            a = s%etri(s%eoff(q) + 1:s%eoff(q + 1))
+         case default
+            a = vtri(voff(k) + 1:voff(k + 1))
+         end select
+      end function around
+
+      ! Do the triangles i and j touch or cross, other than at common
+      ! vertices?
+      logical function meet(i, j)
+         integer, intent(in) :: i, j
+         real*8 :: p(3, 3), q(3, 3)
+         integer :: k, yes
+         do k = 1, 3
+            p(:, k) = point(s%tri(k, i))
+            q(:, k) = point(s%tri(k, j))
+         end do
+         call lg_tri_cross(p, q, yes)
+         meet = yes == 1
+      end function meet
+
    end subroutine sample_surface
 
    ! The same for a 2D model. sharp: a line that turns by more than this
@@ -1049,7 +1136,11 @@ contains
       call rows_open(ll)
       call line_ends()
       call cover_all(o%ns, seg, lp, ll, t, full)
-      if (.not. full) call take_seeds(o%hmean, t)
+      if (full) then
+         call too_near()
+      else
+         call take_seeds(o%hmean, t)
+      end if
 
    contains
 
@@ -1083,7 +1174,91 @@ contains
          end do
       end subroutine line_ends
 
+      ! It stopped at a ball that is too small: the two segments that are
+      ! to blame.
+      subroutine too_near()
+         real(c_double) :: w(5)
+         integer(c_int) :: kd(4)
+         real*8 :: p(2, 2), r(2, 2)
+         integer, allocatable :: ow(:), ot(:)
+         logical, allocatable :: yes(:, :)
+         call cvor_small(w, kd)
+         call set_small(w, kd, t)
+         if (t%small /= 2) return
+         ow = [int(kd(2)) + 1]
+         if (kd(1) == 3) then
+            ! the corner at w
+            v = minloc((o%x - w(1))**2 + (o%y - w(2))**2, 1)
+            ow = lst(off(v) + 1:off(v + 1))
+         end if
+         k = int(kd(4)) + 1
+         if (k <= o%ns) then
+            ot = [k]
+         else
+            ! a corner: the segments there
+            do v = 1, o%nn
+               if (cnum(v) == k - o%ns) exit
+            end do
+            ot = lst(off(v) + 1:off(v + 1))
+         end if
+         allocate (yes(size(ow), size(ot)))
+         do a = 1, size(ow)
+            do b = 1, size(ot)
+               do j = 1, 2
+                  p(:, j) = [o%x(o%sg(j, ow(a))), o%y(o%sg(j, ow(a)))]
+                  r(:, j) = [o%x(o%sg(j, ot(b))), o%y(o%sg(j, ot(b)))]
+               end do
+               call lg_seg_cross(p, r, q)
+               yes(a, b) = q == 1
+            end do
+         end do
+         call find_pair(ow, ot, yes, o%sg, 2, &
+                        max(maxval(abs(o%x)), maxval(abs(o%y))), t)
+         t%pair = o%cell(t%pair)
+      end subroutine too_near
+
    end subroutine sample_outline
+
+   ! cvor_small's answer w, at into t: why it stopped, at which ball.
+   subroutine set_small(w, at, t)
+      real(c_double), intent(in) :: w(5)
+      integer(c_int), intent(in) :: at(4)
+      type(sample_t), intent(inout) :: t
+      if (at(1) == 0) return
+      t%small = merge(1, 2, at(3) == 0)
+      t%xmin = w(1:3)
+      t%rmin = w(4)
+      t%apart = w(5)
+   end subroutine set_small
+
+   ! Of the cells a at one place and b at another: two that are not the
+   ! same. yes(i, j): a(i) and b(j) touch or cross. First a pair that does,
+   ! then one with as few vertices in common as there are. vt(:, i): the n
+   ! vertices of cell i. big: the largest coordinate; what is as near as
+   ! its last digits, without a common vertex, touches. Into t
+   subroutine find_pair(a, b, yes, vt, n, big, t)
+      integer, intent(in) :: a(:), b(:), vt(:, :), n
+      logical, intent(in) :: yes(:, :)
+      real*8, intent(in) :: big
+      type(sample_t), intent(inout) :: t
+      integer :: i, j, k, m
+      t%ncommon = n + 1
+      do i = 1, size(a)
+         do j = 1, size(b)
+            if (a(i) == b(j)) cycle
+            if (t%cross .and. .not. yes(i, j)) cycle
+            m = count([(any(vt(1:n, a(i)) == vt(k, b(j))), k=1, n)])
+            if (m >= t%ncommon .and. (t%cross .eqv. yes(i, j))) cycle
+            t%ncommon = m
+            t%pair = [a(i), b(j)]
+            t%cross = yes(i, j)
+         end do
+      end do
+      ! only the same cell on both sides: cannot be
+      if (t%ncommon > n) t%small = 1
+      if (t%ncommon == 0 .and. t%apart <= 4.0d0*spacing(big)) &
+         t%cross = .true.
+   end subroutine find_pair
 
    ! Rounds: cover the n lines seg (feature edges and ridges, with what
    ! they lie on: lp, ll) and the surfaces, make the triples, shrink the
@@ -1656,12 +1831,13 @@ contains
       o%z = z1
       o%x = xic(1:o%nn)
       o%y = yic(1:o%nn)
-      allocate (o%sg(2, n), o%c0(n), o%c1(n))
+      allocate (o%sg(2, n), o%c0(n), o%c1(n), o%cell(n))
       do k = 1, n
          a = itet(itetoff(k) + 1)
          b = itet(itetoff(k) + 2)
          if (o%x(a) == o%x(b) .and. o%y(a) == o%y(b)) cycle
          o%ns = o%ns + 1
+         o%cell(o%ns) = k
          ! the smaller material on the right: turn it round if it is not
          if (ic0(k) <= ic1(k)) then
             o%sg(:, o%ns) = [a, b]
@@ -1884,26 +2060,65 @@ contains
    end subroutine make_octree
 
    ! So many balls, or such a small one, that something must be wrong:
-   ! where?
+   ! what, and where?
    subroutine too_many()
-      if (sum(t%nball) > max_balls) then
+      character(len=12) :: what
+      character(len=60) :: two
+      what = 'triangles'
+      if (flat) what = 'line cells'
+      write (two, '(a,1x,i0,a,i0)') trim(what), t%pair(1), ' and ', &
+         t%pair(2)
+      if (t%small == 2 .and. t%cross) then
+         call fail('stopped: two parts of '//trim(mo_plc))
+         if (t%ncommon == 0) then
+            call to_writloga('  touch or cross without a common vertex: '// &
+                             trim(two))
+         else
+            call to_writloga('  cross or lie on each other: '//trim(two))
+         end if
+      else if (t%small == 2) then
+         call fail('stopped: a place in '//trim(mo_plc))
+         call to_writloga('  is too narrow: a cell there would be '// &
+                          'smaller than 1e-7 of the model.')
+         call to_writloga('  It is between the '//trim(two))
+      else if (t%small == 1) then
+         call fail('stopped: a cell would be too small')
+         write (ln, '(a,es9.2,a)') '  its radius is', t%rmin, &
+            ', less than 1e-7 of the model. Try a larger size.'
+         call to_writloga(ln)
+      else
          write (ln, '(a,i0,a)') 'more than ', max_balls, &
             ' balls: stopped'
          call fail(trim(ln))
          write (ln, '(a,es10.3)') '  the smallest one has the radius', &
             t%rmin
          call to_writloga(ln)
-      else
-         call fail('stopped: parts of '//trim(mo_plc))
-         call to_writloga('  touch or cross without a common vertex')
       end if
       write (ln, '(a,3es14.6)') '  at', t%xmin
       call to_writloga(ln)
-      if (flat) return
+      if (t%small == 2 .and. .not. t%cross) then
+         write (ln, '(a,es9.2,a)') '  They are', t%apart, &
+            ' apart there, and have '
+         select case (t%ncommon)
+         case (0)
+            ln = trim(ln)//' no common vertex.'
+         case (1)
+            ln = trim(ln)//' a common vertex.'
+         case default
+            ln = trim(ln)//' a common edge.'
+         end select
+         call to_writloga(ln)
+      end if
+      if (t%cross) call to_writloga('  The model must be mended there.')
+      if (flat .or. t%small == 1) return
       call to_writloga('  compute / plc_check / '//trim(mo_plc)// &
                        ' / t_min, distance shows places')
-      call to_writloga('  that are thin or close. condition / '// &
-                       'thin_units takes thin parts away.')
+      if (t%cross) then
+         call to_writloga('  that are thin or close, this one too.')
+      else
+         call to_writloga('  that are thin or close. condition / '// &
+                          'thin_units takes thin parts away.')
+      end if
    end subroutine too_many
 
    ! xf, mf: well-spaced seeds inside the materials, away from the balls

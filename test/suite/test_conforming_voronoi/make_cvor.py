@@ -263,9 +263,9 @@ ERRORS = (
     (C + 'mo / mo_apart / h_ceiling, 0.3',
      E + 'material 2 of mo_apart is inside'),
     (C + 'mo / mo_crossed2 / h_ceiling, 0.3',
-     E + 'stopped: parts of mo_crossed2'),
+     E + 'stopped: two parts of mo_crossed2'),
     (C + 'mo / mo_crossed3 / h_ceiling, 0.3',
-     E + 'stopped: parts of mo_crossed3'),
+     E + 'stopped: two parts of mo_crossed3'),
 )
 
 # The examples of the manual page (createpts_conforming_voronoi.md), word for

@@ -5,7 +5,9 @@ on each side of every triangle (NAME_want.inp). LaGriT's numbers may be
 others, but there must be one of its numbers for each region, 0 for
 outside, and they must go up with the height of the centers. The volumes
 and centers are computed here from the surface and compared with what
-LaGriT printed. Writes summary.html (../cv_dual_tools).
+LaGriT printed. Writes summary.html (../cv_dual_tools), with pictures:
+a surface from outside, and a cut with the regions and the numbers that
+LaGriT gave them.
 """
 
 import os
@@ -17,6 +19,8 @@ sys.path.insert(0, os.path.join(HERE, '..', 'test_cv_check'))
 sys.path.insert(0, os.path.join(HERE, '..', 'cv_dual_tools'))
 import cvlib as C  # noqa: E402
 from pagekit import read_cases, write_case_page  # noqa: E402
+from surfdraw import region_cut, surface_view  # noqa: E402
+from svgdraw import Svg  # noqa: E402
 
 LINE = re.compile(r'^ +(\d+)' + r' +(-?\d\.\d+E[-+]\d+)' * 4 + r'$', re.M)
 
@@ -152,6 +156,33 @@ def c_pl06(ck, work, out):
        set(lab[0]) == {7} and set(lab[1]) == {8})
 
 
+# the surfaces in the picture of each case, and where each is cut: this
+# part of the way from the front to the back
+SHOW = {'pl01': [('pl01', 0.47)], 'pl02': [('pl02_0', 0.47), ('pl02_3', 0.47)],
+        'pl03': [('pl03_balls', 0.497), ('pl03_llab', 0.497),
+                 ('pl03_links', 0.497), ('pl03_vertex', 0.497)],
+        'pl04': [('pl04', 0.47)], 'pl05': [('pl05', 0.47)],
+        'pl06': [('pl06', 0.47)], 'pl07': [('pl07', 0.47)],
+        'pl08': [('pl08', 0.47)]}
+
+
+def picture(path, work, shown):
+    """A row for each surface: from outside, and the cut"""
+    s = Svg(660, 300 * len(shown))
+    for k, (name, part) in enumerate(shown):
+        P, T, (a, b), _ = surface(work, name + '_out')
+        S = P, T, a, b
+        y = [p[1] for p in P]
+        s.text(12, 300 * k + 20, '%s: %d triangles' % (name, len(T)),
+               size=14, bold=True)
+        surface_view(s, S, (12, 300 * k + 40, 300, 245))
+        s.text(345, 300 * k + 20, 'a cut: %d regions in all' % len(
+            set(a + b) - {0}), size=14, bold=True)
+        region_cut(s, S, min(y) + part * (max(y) - min(y)),
+                   (345, 300 * k + 40, 300, 245))
+    s.save(path)
+
+
 WRONG = (('compute/plc_labels', 'one mesh object is needed, and'),
          ('compute/plc_labels/7', 'mo_plc must be a mesh object name'),
          ('compute/plc_labels/nosuch', 'no mesh object nosuch'),
@@ -217,7 +248,7 @@ def c_pl08(ck, work, out):
 def main(work, logs):
     rows, bad = [], 0
     for name, about in read_cases(os.path.join(HERE, 'cases.txt'), 2):
-        ck = Checks()
+        ck, pic = Checks(), None
         with open(os.path.join(work, name + '.lgi')) as f:
             deck = f.read()
         cmd = '\n'.join(dict.fromkeys(
@@ -233,6 +264,8 @@ def main(work, logs):
             if name[:4] not in ('pl06', 'pl07'):
                 ck('ERROR lines', out.count('ERROR'), 'ERROR' not in out)
             globals()['c_' + name[:4]](ck, work, out)
+            pic = name + '.svg'
+            picture(os.path.join(logs, pic), work, SHOW[name[:4]])
         except Exception as e:  # a missing or broken output file
             ck('could not check', '%s: %s' % (type(e).__name__, e), False)
         fails = [c for c in ck.rows if c[2] == 'FAIL']
@@ -240,7 +273,7 @@ def main(work, logs):
         print('  %s  %-18s %d checks%s' % (
             'FAIL' if fails else 'PASS', name, len(ck.rows),
             ''.join('\n        FAIL %s: %s' % c[:2] for c in fails)))
-        rows.append((name, about, cmd, ck.rows, None))
+        rows.append((name, about, cmd, ck.rows, pic))
     write_case_page(
         HERE, logs, 'test_plc_labels',
         '<code>compute / plc_labels / mo_plc</code> finds the regions that '
@@ -248,7 +281,8 @@ def main(work, logs):
         'sides of every triangle. The surfaces come without labels, with '
         'half of their triangles turned over; the right regions are known '
         'from how they were made (flood fill of blocks, nested spheres, '
-        'linked rings).', rows)
+        'linked rings). The pictures: a surface from outside, and a cut with '
+        'the regions in colors and the numbers that LaGriT gave them.', rows)
     print('\npassed %d   failed %d' % (len(rows) - bad, bad))
     return 1 if bad else 0
 

@@ -60,6 +60,14 @@ class Svg:
                           '"%.2f" stroke="%s" stroke-width="%.2f"/>'
                           % (p, fill, opacity, stroke, width))
 
+    def rings(self, rings, fill='#ccc', stroke='none', width=1.0):
+        """One area with several outlines: its holes stay empty"""
+        d = ' '.join('M' + ' L'.join('%.2f,%.2f' % q for q in r) + ' Z'
+                     for r in rings)
+        self.items.append('<path d="%s" fill="%s" fill-rule="evenodd" '
+                          'stroke="%s" stroke-width="%.2f"/>'
+                          % (d, fill, stroke, width))
+
     def circle(self, x, y, r, fill='#000', stroke='none', width=1.0):
         self.items.append('<circle cx="%.2f" cy="%.2f" r="%.2f" fill="%s" '
                           'stroke="%s" stroke-width="%.2f"/>'
