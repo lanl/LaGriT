@@ -556,7 +556,7 @@ static D H0;         /* the largest h; the only one where h does not vary */
 static int Hoct;     /* 1: h varies, ask LaGriT's octree; 0: h is H0 */
 static D Hscale;     /* turns the octree's h into a ball radius (rho) */
 static D frac;       /* radius <= frac * distance to other surfaces */
-static D rmin;       /* no radius below this (0: no floor) */
+static D rmin;       /* no radius below this (0: no floor): h_floor */
 static D Lip;        /* how fast radii may grow with distance; 0: any */
 
 /* cvor_octree_h: h at a point, from LaGriT's octree (cvor_octree.cpp). */
@@ -1514,7 +1514,10 @@ static int two_disks(const D *a, const D *b, D *o) {
    are too large for the shape: the largest one shrinks by a quarter.
    In:  etol    see above; 0: no such check
         shrink  1: shrink those balls, and leave those triples out (call
-                cvor_lines and cvor_facets next, to fill the gaps this opens)
+                cvor_lines and cvor_facets next, to fill the gaps this opens).
+                No ball shrinks below rmin: there a detail of the surface is
+                smaller than the cells may be, and to shrink some balls only
+                would make more and more of them, for nothing
                 0: change no ball, and keep the lone seeds
         keep    never shrink a ball below keep x its first radius
         htol    see above
@@ -1569,7 +1572,7 @@ long cvor_triples(int shrink, D keep, D htol, D etol, long *out) {
                     cnt[5]++; /* a near-tie */
                 else {
                     cnt[2]++;
-                    if (d >= keep * R0[q])
+                    if (d >= keep * R0[q] && d >= rmin)
                         nr[q] = fmin(nr[q], d);
                     else
                         cnt[3]++;
@@ -1606,7 +1609,7 @@ long cvor_triples(int shrink, D keep, D htol, D etol, long *out) {
                     if (B[4 * j + 3] > B[4 * q + 3]) q = j;
                     if (B[4 * k + 3] > B[4 * q + 3]) q = k;
                     D n2 = .75 * B[4 * q + 3];
-                    if (shrink && n2 >= .1 * R0[q]) {
+                    if (shrink && n2 >= .1 * R0[q] && n2 >= rmin) {
                         nr[q] = fmin(nr[q], n2);
                         if (!bf[q]) nflag++;
                         bf[q] = 1;

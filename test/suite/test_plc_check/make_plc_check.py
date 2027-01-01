@@ -112,29 +112,6 @@ def boxes(*lohi):
     return P, T, [0] * len(T), c1
 
 
-def folded(high=0.12, half=0.002):
-    """A ball with a fold: along one edge of its surface a thin fin of four
-    triangles stands up, this high, and two times half wide at its foot. The
-    ball is turned so that it is seen in the pictures."""
-    P, T = C.icosphere(1.0, 3)
-    P = [(p[0], -p[1], -p[2]) for p in P]
-    a, b, c = T[0]
-    k = next(i for i, t in enumerate(T) if i and a in t and b in t)
-    d = next(v for v in T[k] if v not in (a, b))
-    mid = [(x + y) / 2 for x, y in zip(P[a], P[b])]
-    u = C.sub(P[c], P[d])
-    u = [x / math.sqrt(C.dot(u, u)) for x in u]
-    up = [x / math.sqrt(C.dot(mid, mid)) for x in mid]
-    m, n, top = len(P), len(P) + 1, len(P) + 2
-    P = P + [tuple(x + half * y for x, y in zip(mid, u)),
-             tuple(x - half * y for x, y in zip(mid, u)),
-             tuple(x + high * y for x, y in zip(mid, up))]
-    T = [t for i, t in enumerate(T) if i not in (0, k)]
-    T += [(m, b, c), (a, m, c), (n, a, d), (b, n, d),
-          (a, top, m), (m, top, b), (b, top, n), (n, top, a)]
-    return P, T, [0] * len(T), [1] * len(T)
-
-
 CROSS = """read / avs / {n}.inp / plc
 compute / plc_check / plc
 cmo / delete / plc
@@ -380,13 +357,14 @@ cmo / status / brief
     block = bars([(9.5, 5.0), (10.0, z), (10.0, 10.0), (0.0, 10.0),
                   (0.0, 0.0), (10.0, 0.0), (10.0, 5.0)])
     put('pc18_cube', cube(2))
+    put('pc18_floor', block)            # the crack again, with h_floor
     put('pc18_plate', layers(0.0, 1.0, 1.04, 2.0))
     put('pc18_crack', block)
     put('pc18_utm', ([(p[0] + 5e5, p[1] + 3.6e6, p[2] + 1024.0)
                       for p in block[0]],) + block[1:])
     put('pc18_lines', lab(L.prism(10)))
     put('pc18_smooth', lab(L.prism(10)))
-    put('pc18_fold', folded())
+    put('pc18_fold', L.folded())
     put('pc18_stop', lab(([(0., 0., 0.), (3., 1., 0.), (3., 0., 2e-7),
                            (3., -1., 0.)],
                           [(0, 2, 1), (0, 1, 3), (1, 2, 3), (2, 0, 3)])))
@@ -397,7 +375,8 @@ cmo / status / brief
         BALLS.format(n='pc18_' + n, h=h, more=m) for n, h, m in (
             ('cube', 0.25, ''), ('plate', 0.25, ''), ('crack', 1.0, ''),
             ('utm', 1.0, ''), ('lines', 0.5, ' / sharp_angle, 30.'),
-            ('smooth', 0.5, ' / sharp_angle, 40.'), ('fold', 0.15, ''))) + ''.join(
+            ('smooth', 0.5, ' / sharp_angle, 40.'), ('fold', 0.15, ''),
+            ('floor', 1.0, ' / h_floor, 0.033'))) + ''.join(
         BALLS.replace('createpts', '* createpts').format(
             n='pc18_' + n, h=0.25, more='') for n in (
                 'stop', 'plain', 'open')))
@@ -438,6 +417,9 @@ compute / plc_check / plc / h_ceiling, 1. / ball_size
 compute / plc_check / plc / h_ceiling, 1. / ball_size, itetclr
 compute / plc_check / plc / h_ceiling, 1. / ball_size, s / patch, s
 compute / plc_check / plc / h_ceiling, 1. / sharp_angle, 60.
+compute / plc_check / plc / h_ceiling, 1. / h_floor
+compute / plc_check / plc / h_ceiling, 1. / h_floor, 1.
+compute / plc_check / plc / h_floor, 0.1
 compute / plc_check / plc / lines, ln
 """)
 

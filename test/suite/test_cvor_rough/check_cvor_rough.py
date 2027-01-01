@@ -6,9 +6,10 @@ compares with are computed here from the triangles; and the vertices with a
 material must be inside it, the ghosts outside (some hundred of them, with
 the solid angle of the surface around it). Writes summary.html
 (../cv_dual_tools), with a picture of each case: its surface, and a cut
-through the cells. cr08: it must be quick. cr07: at thousands of points of the surface, the nearest
-vertex inside and the nearest outside must be about as far away. cr05 and
-cr06 must stop: whether the two triangles that
+through the cells. cr07: at thousands of points of the surface, the nearest
+vertex inside and the nearest outside must be about as far away. cr08: it
+must be quick. cr09: what h_floor saves at a fold, and that it says where
+surfaces cross. cr05 and cr06 must stop: whether the two triangles that
 the message names touch or cross is found here again, with exact fractions.
 """
 
@@ -27,11 +28,11 @@ sys.path.insert(0, os.path.join(HERE, '..', 'test_conforming_voronoi'))
 sys.path.insert(0, os.path.join(HERE, '..', 'cv_dual_tools'))
 import cvlib as C  # noqa: E402
 import cvorlib as V  # noqa: E402
-from make_cvor_rough import STOPS  # noqa: E402
+from make_cvor_rough import CROSS2, CROSS3, STOPS  # noqa: E402
 from pagekit import read_cases, write_case_page  # noqa: E402
 from surfdraw import COLORS, surface_view  # noqa: E402
 from svgdraw import Svg  # noqa: E402
-from tricross import common  # noqa: E402
+from tricross import common, crossing  # noqa: E402
 
 # case: for each mesh its name, its surface, how many cells about, how far a
 # volume may be off, how many of the faces may be more than 10% off, and its
@@ -45,7 +46,9 @@ CASES = {
     'cr04': [('units', 'units', 41200, 0.001, 0.01, 1.0)],
     'cr07': [('coarse', 'coarse', 3100, 0.003, 0.01, 0.25),
              ('finer', 'sphere', 14000, 0.002, 0.01, 0.25)],
-    'cr08': [('tiny', 'tiny', 3450, 0.003, 0.01, 0.25)]}
+    'cr08': [('tiny', 'tiny', 3450, 0.003, 0.01, 0.25)],
+    'cr09': [('fold', 'fold', 7790, 0.01, 0.005, 0.15),
+             ('floor', 'fold', 1460, 0.01, 0.005, 0.15)]}
 # where a cell once stuck out (x, y, z), for the pictures of cr07
 HOLES = {'coarse': (-0.3724, -0.1731, 0.8664),
          'finer': (-0.9410, 0.2049, 0.2448)}
@@ -253,6 +256,51 @@ def picture(path, name, S, X, imt, h):
     s.save(path)
 
 
+def floor_picture(path, fine, rough):
+    """cr09: the ball with its fold, and the cells at the fold in both
+    meshes"""
+    s = Svg(1120, 400)
+    S = fine[1]
+    s.text(12, 20, 'a ball with a fold', size=14, bold=True)
+    surface_view(s, S, (12, 45, 340, 340))
+    for k, (t, (_, _, X, imt, h)) in enumerate((('without h_floor', fine),
+                                                ('h_floor 0.03', rough))):
+        x0 = 380 + 370 * k
+        s.text(x0, 20, '%s: %d cells' % (t, sum(m != 99 for m in imt)),
+               size=14, bold=True)
+        s.text(x0, 36, 'a cut through the fold', size=12)
+        # across the fold, a little beside its highest point
+        cut_view(s, S, X, imt, 0.0137, h, (x0, 45, 350, 340),
+                 (-0.13, 0.88, 0.13, 1.14))
+    s.save(path)
+
+
+def floor(ck, reps):
+    """cr09: what the reports of its four runs say about h_floor. The last
+    two models cross themselves."""
+    for k, (name, f) in enumerate((('fold', None), ('floor', 0.03),
+                                   ('box2', 0.1), ('flat2', 0.05))):
+        r = float(re.search(r'smallest (?:ball|disk): radius (\S+),',
+                            reps[k])[1])
+        ck(name + ': smallest', r, r < 0.001 if f is None else r == f)
+        m = re.search(r'(\d+) of (\d+) (ball|disk)s are at h_floor', reps[k])
+        ck(name + ': at h_floor', m and m[0], m is None if f is None else
+           0 < int(m[1]) < int(m[2]) and m[3] == (
+               'disk' if name == 'flat2' else 'ball'))
+        w = re.search(r'WARNING .*: (\d+) pairs of (triangles|lines) cross or '
+                      r'touch,\n  the first (\d+) and (\d+) at', reps[k])
+        if k < 2:
+            ck(name + ': nothing crosses', 'no WARNING', w is None)
+            continue
+        P, T = (CROSS3, CROSS2)[k - 2][:2]
+        n = len(crossing(P, T)) if k == 2 else 2     # 2D: by hand
+        ck(name + ': pairs that cross', '%s, %d' % (w and w[1], n),
+           w and int(w[1]) == n)
+        A, B = ([P[v] for v in T[int(q) - 1]] for q in (w[3], w[4]))
+        ck(name + ': %s and %s do' % (w[3], w[4]), 'exact fractions',
+           bool(common(A, B)))
+
+
 def mesh(ck, work, rep, name, plc, cells, voff, foff, h):
     """One mesh. rep: createpts' report and all up to the next createpts.
     Out: what its picture needs: name, surface, vertices, materials, h"""
@@ -329,6 +377,13 @@ def main(work, logs):
                 stop_picture(os.path.join(logs, pic), [
                     (n, S, stop(ck, n, kind, S, rep))
                     for rep, (n, kind, S) in zip(reps, models)])
+                raise StopIteration
+            if name.startswith('cr09'):
+                floor(ck, reps)
+                shown = [mesh(ck, work, rep, *c)
+                         for rep, c in zip(reps, CASES['cr09'])]
+                pic = name + '.svg'
+                floor_picture(os.path.join(logs, pic), *shown)
                 raise StopIteration
             for rep, c in zip(reps, CASES[name[:4]]):
                 shown = mesh(ck, work, rep, *c)

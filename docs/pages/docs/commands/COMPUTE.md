@@ -42,7 +42,7 @@ Jump to a command:
 
 <b><a href="#plc_check">compute/plc_check</a></b>/mo_plc/[<b>lines</b>, mo_lines]/[<b>corners</b>, mo_corners]/
                   [<b>patch</b>, patch_name]/[<b>sharp_angle</b>, angle]/[<b>t_min</b>, distance]/[<b>thin</b>, mo_thin]/
-                  [<b>h_ceiling</b>, size]/[<b>ball_size</b>, size_name]
+                  [<b>h_ceiling</b>, size]/[<b>h_floor</b>, size]/[<b>ball_size</b>, size_name]
 
 <b><a href="#plc_labels">compute/plc_labels</a></b>/mo_plc
 </pre>
@@ -404,6 +404,9 @@ that connects the seeds and checks them takes about 3 s.
   `h_ceiling` that you want to use in
   [`createpts / conforming_voronoi`](createpts/createpts_conforming_voronoi.md)
   (below).
+- `h_floor`, size: with `h_ceiling`, no ball is smaller than this, as with
+  [`h_floor`](createpts/createpts_conforming_voronoi.md#h_floor) in
+  `createpts / conforming_voronoi`.
 - `ball_size`, size_name: with `h_ceiling`, the radius of the smallest ball on
   each triangle, as a cell attribute of `mo_plc`. It is made if it is not there.
   Color the surface by it to see where the cells will be small.
@@ -476,6 +479,8 @@ does, without making a mesh, and says what it found:
 - a remark if there is no such place, but half of the balls are under a tenth of
   `h_ceiling`: then thin parts, bends and edges all over the surface decide the size
   of the cells;
+- in both cases also how many balls there would be with an `h_floor` of about 1/100,
+  1/30 and 1/10 of `h_ceiling`;
 - LOOK, and `NOT fit to mesh: createpts would stop`, where
   `createpts / conforming_voronoi` would stop, and why.
 
@@ -991,17 +996,22 @@ thin fin, 0.12 high:
 
 ```
   smallest angle between two triangles: 3.82 degrees                NOTE
-      at -5.825322E-01 -8.831013E-01 -2.271000E-02, triangles 1286 and 1283
+      at  4.802414E-17  3.457079E-02  1.057607E+00, triangles 1284 and 1285
       (a sharp wedge, or a fold: cells get very small there)
-  balls for cells of h_ceiling 0.15: 3741                           NOTE
-      radius: largest 0.15, half are under 0.00101, smallest 5.62E-04
-       86% of them are at -5.950207E-01 -8.528542E-01 -4.198917E-02
-           triangles 1285 and 1284 have 3.82 degrees between them
+  balls for cells of h_ceiling 0.15: 3756                           NOTE
+      radius: largest 0.15, half are under 0.00101, smallest 5.61E-04
+       86% of them are at  1.367236E-03  9.889800E-03  1.034488E+00
+           triangles 1283 and 1286 have 3.82 degrees between them
+      with h_floor 0.0015              2109 balls
+      with h_floor 0.005                649 balls
+      with h_floor 0.015                547 balls
 ```
 
 ![A ball, gray but for a small spot: a dark fold with rings of orange triangles around it; and the fold from near](figures/plc_check_ball_size.svg)
 
 86% of the balls are in the fold. Without the fold it is 485 balls for the whole surface, with all radii 0.15.
+[`h_floor`](createpts/createpts_conforming_voronoi.md#h_floor) has a picture of the
+cells there.
 
 The figures and the input files are made by
 [figures/make_plc_check_figure.py](https://github.com/lanl/LaGriT/blob/master/docs/pages/docs/commands/figures/make_plc_check_figure.py). The test suite [test/suite/test_plc_check](https://github.com/lanl/LaGriT/tree/master/test/suite/test_plc_check)

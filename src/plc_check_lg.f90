@@ -5,7 +5,8 @@
 !           [/ lines, mo_lines] [/ corners, mo_corners]
 !           [/ patch, patch_name] [/ sharp_angle, angle]
 !           [/ t_min, distance] [/ thin, mo_thin]
-!           [/ h_ceiling, size] [/ ball_size, size_name]
+!           [/ h_ceiling, size] [/ h_floor, size]
+!           [/ ball_size, size_name]
 !
 ! Checks a triangle surface with materials on its two sides (a PLC)
 ! before anyone meshes from it, and finds its smooth patches, feature
@@ -83,6 +84,10 @@
 !             are near each other there. A place gets a NOTE, no PROBLEM.
 !             A PROBLEM: createpts would stop there. Only for a surface
 !             with materials and without another PROBLEM.
+!             If cells far smaller than h_ceiling are needed: also how many
+!             balls there would be with an h_floor of 1/100, 1/30 and 1/10
+!             of h_ceiling.
+! h_floor     (with h_ceiling) as in createpts: no ball is smaller
 ! ball_size   (with h_ceiling) the cell attribute size_name of mo_plc: the
 !             radius of the smallest ball on each triangle
 !
@@ -98,6 +103,7 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    use cvor_sample_lg, only: sample_t, sample_surface, need_t, max_balls, &
                              place_wide, turn
    use cvor_c_lg, only: cvor_free
+   use plc_cross_lg, only: crossing_triangles
    use cvor_tell_lg, only: tell_start
    use dump_control_volume_lg, only: to_writloga, num_short, &
                                      clock_now, done_line
@@ -136,7 +142,8 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    character(len=32) :: size_name
    character(len=132) :: ln, why
    ! hceil: h_ceiling, 0: not given; bangle: sharp_angle for the balls
-   real*8 :: angle, tmin, pi, t0, hceil, bangle
+   ! hfloor: h_floor, 0: not given
+   real*8 :: angle, tmin, pi, t0, hceil, bangle, hfloor
    ! for the short report: problems of the triangles, of open edges, of
    ! the materials and of crossing; ncross: how many pairs cross; per
    ! material: volume, is it there, and its least, median and largest
@@ -163,6 +170,11 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    type(need_t) :: need
    type(sample_t) :: smp
    logical :: full, have_need
+   ! the balls with an h_floor of hceil/floors(k): that floor, how many
+   ! balls (0: not counted)
+   real*8, parameter :: floors(3) = [100.0d0, 30.0d0, 10.0d0]
+   real*8 :: fsize(3)
+   integer :: fball(3)
    ! the kinds of problem found, nprob of them (each check adds its own)
    character(len=48) :: problems(10)
 
@@ -272,6 +284,7 @@ contains
       size_name = ' '
       tmin = 0.0d0
       hceil = 0.0d0
+      hfloor = 0.0d0
       angle = 30.0d0
       bangle = ball_angle
       if (nwds < 3) then
@@ -283,6 +296,8 @@ contains
          call to_writloga('          [/ sharp_angle, angle] '// &
                           '[/ t_min, distance [/ thin, mo_thin]]')
          call to_writloga('          [/ h_ceiling, size '// &
+                          '[/ h_floor, size]')
+         call to_writloga('                              '// &
                           '[/ ball_size, size_name]]')
          return
       end if
@@ -315,7 +330,7 @@ contains
             if (key == 'patch') patch = name
             if (key == 'thin') thin = name
             if (key == 'ball_size') size_name = name
-         case ('sharp_angle', 't_min', 'h_ceiling')
+         case ('sharp_angle', 't_min', 'h_ceiling', 'h_floor')
             ! a number follows
             v = 0.0d0
             if (k < nwds) then
@@ -335,6 +350,15 @@ contains
                hceil = v
                if (hceil <= 0.0d0) then
                   call fail('h_ceiling needs a size, over 0')
+                  return
+               end if
+               k = k + 2
+               cycle
+            end if
+            if (key == 'h_floor') then
+               hfloor = v
+               if (hfloor <= 0.0d0) then
+                  call fail('h_floor needs a size, over 0')
                   return
                end if
                k = k + 2
@@ -376,6 +400,10 @@ contains
       end if
       if (hceil > 0.0d0 .and. bangle > turn) then
          call fail('with h_ceiling, sharp_angle can be up to 50 degrees')
+         return
+      end if
+      if (hfloor > 0.0d0 .and. hfloor >= hceil) then
+         call fail('h_floor needs h_ceiling, and must be under it')
          return
       end if
       if (size_name /= ' ' .and. hceil <= 0.0d0) then
@@ -545,13 +573,35 @@ contains
    ! createpts would stop, that is a problem.
    subroutine count_balls()
       type(surface_t) :: sb
+      type(need_t) :: nd
+      type(sample_t) :: sp
+      logical :: fl
+      integer :: k, p
+      real*8 :: r
+      fball = 0
       call surface_read(plc, sb, why, quads)
       call surface_edges(sb)
       call surface_features(sb, bangle)
       call tell_start()
-      call sample_surface(sb, hceil, .false., 1_8, smp, full, need)
+      call sample_surface(sb, hceil, .false., hfloor, 1_8, smp, full, need)
       call cvor_free()
       have_need = .true.
+      ! what a floor would save, if there is something to save: the largest
+      ! floor first, for it is the quickest. Not if things touch
+      if (hfloor <= 0.0d0 .and. smp%small == 0 .and. (full .or. &
+          need%nplace > 0 .or. need%rmed < far_smaller*hceil)) then
+         do k = size(floors), 1, -1
+            ! two digits are enough for a floor
+            r = hceil/floors(k)
+            p = floor(log10(r)) - 1
+            fsize(k) = nint(r/10.0d0**p)*10.0d0**p
+            call sample_surface(sb, hceil, .false., fsize(k), 1_8, sp, fl, &
+                                nd)
+            call cvor_free()
+            if (fl) exit
+            fball(k) = nd%nball
+         end do
+      end if
       if (.not. full) return
       call problem('createpts would stop')
    end subroutine count_balls
@@ -567,8 +617,10 @@ contains
          call to_writloga('      and without a problem')
          return
       end if
-      write (ln, '(a,i0)') '  balls for cells of h_ceiling '// &
-         trim(num_short(hceil, 6))//': ', need%nball
+      ln = '  balls for cells of h_ceiling '//trim(num_short(hceil, 6))
+      if (hfloor > 0.0d0) &
+         ln = trim(ln)//', h_floor '//trim(num_short(hfloor, 6))
+      write (ln, '(a,i0)') trim(ln)//': ', need%nball
       if (full) then
          call line_ok(trim(ln), 'LOOK')
       else if (need%nplace > 0) then
@@ -591,6 +643,12 @@ contains
          call to_writloga(ln)
          if (need%pair(1, k) > 0) call to_writloga('           '// &
             trim(near_text(need%pair(:, k), need%apart(k))))
+      end do
+      do k = 1, size(floors)
+         if (fball(k) == 0) cycle
+         write (ln, '(a,a12,i12,a)') '      with h_floor ', &
+            num_short(fsize(k), 2), fball(k), ' balls'
+         call to_writloga(ln)
       end do
       if (.not. full) return
       if (smp%small == 0) then
@@ -903,55 +961,18 @@ contains
    end subroutine check_materials
 
    ! 4. The pairs of triangles that have more in common than whole
-   ! vertices or a whole edge. For each triangle, down the tree to the
-   ! ones after it whose boxes touch its own. Triangles of zero area have
-   ! no sides and are left out; they are a problem already. So is the
-   ! same triangle twice.
+   ! vertices or a whole edge. Triangles of zero area are left out; they
+   ! are a problem already.
    subroutine check_crossing()
-      type(tree_t) :: t1
-      real*8 :: p(3, 3), q(3, 3), lo(3), hi(3), x(3), at(3, nshow)
-      integer :: stack(200), top, j, k, m, n, yes, pair(2, nshow)
-      ncross = 0
-      call tree_make(s%x, s%y, s%z, s%tri, [(j, j=1, s%nf)], t1, ierr)
+      real*8 :: at(3, nshow)
+      integer :: m, pair(2, nshow)
+      call crossing_triangles(s%x, s%y, s%z, s%tri, noarea, ncross, pair, &
+                              at, ierr)
       if (ierr /= 0) then
          call fail('the search tree could not be made: crossing '// &
                    'triangles are not looked for')
          return
       end if
-      do j = 1, s%nf
-         if (noarea(j)) cycle
-         do m = 1, 3
-            p(:, m) = point(s%tri(m, j))
-         end do
-         lo = minval(p, 2)
-         hi = maxval(p, 2)
-         top = 1
-         stack(1) = 1
-         do while (top > 0)
-            n = stack(top)
-            top = top - 1
-            if (any(t1%sbox(1, :, n) > hi .or. t1%sbox(2, :, n) < lo)) cycle
-            k = t1%link(n)
-            if (k > 0) then
-               stack(top + 1) = k
-               stack(top + 2) = k + 1
-               top = top + 2
-               cycle
-            end if
-            k = -k
-            if (k <= j .or. noarea(k)) cycle
-            do m = 1, 3
-               q(:, m) = point(s%tri(m, k))
-            end do
-            call lg_tri_cross(p, q, yes, x)
-            if (yes == 0) cycle
-            ncross = ncross + 1
-            if (ncross > nshow) cycle
-            pair(:, ncross) = [j, k]
-            at(:, ncross) = x
-         end do
-      end do
-      call tree_free(t1)
       call to_writloga('  crossing')
       call count_line('pairs of triangles that cross or touch', ncross)
       do m = 1, min(ncross, nshow)

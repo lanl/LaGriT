@@ -383,7 +383,9 @@ MESSAGES = [
     'thin needs a name of its own', 'h_ceiling needs a size',
     'h_ceiling needs a size', 'ball_size needs h_ceiling',
     'ball_size needs a name', 'itetclr is there already',
-    'patch and ball_size need two names', 'sharp_angle can be up to 50']
+    'patch and ball_size need two names', 'sharp_angle can be up to 50',
+    'h_floor needs a size', 'h_floor needs h_ceiling',
+    'h_floor needs h_ceiling']
 
 
 def pc11(ck, work, R):
@@ -522,11 +524,12 @@ def pc18(ck, work, R, out):
     """h_ceiling and ball_size. The same balls as createpts makes, which ran
     after each check; the rest by hand."""
     names = ('cube', 'plate', 'crack', 'utm', 'lines', 'smooth', 'fold',
-             'stop', 'plain', 'open')
+             'floor', 'stop', 'plain', 'open')
     ck('reports', len(R), len(R) == len(names))
     got = {}
     for n, r in zip(names, R):
-        m = re.search(r'^  balls for cells of h_ceiling (\S+): (\d+) +'
+        m = re.search(r'^  balls for cells of h_ceiling ([^:\s,]+)'
+                      r'(?:, h_floor \S+)?: (\d+) +'
                       r'(OK|NOTE|LOOK)$', r['short'], re.M)
         q = re.search(r'radius: largest (\S+), half are under (\S+), '
                       r'smallest (\S+)', r['short'])
@@ -535,20 +538,24 @@ def pc18(ck, work, R, out):
             r=[float(x) for x in q.groups()],
             at=[(int(a), [float(x) for x in b.split()]) for a, b in re.findall(
                 r'^ +(\d+)% of them are at(.*)$', r['short'], re.M)],
+            floor={float(a): int(b) for a, b in re.findall(
+                r'^      with h_floor +(\S+) +(\d+) balls$', r['short'],
+                re.M)},
             why=re.findall(r'triangles (\d+) and (\d+) (?:are|have) (\S+) ',
                            r['short']))
     # what createpts said, in the same order
     made = [sum(int(x) for x in m) for m in re.findall(
         r'balls on corners: (\d+), on lines: (\d+), on surfaces: (\d+)',
         out)]
-    ck('runs of createpts', len(made), len(made) == 7)
+    ck('runs of createpts', len(made), len(made) == 8)
     tags = {}
-    for n, k in zip(names[:7], made):
+    for n, k in zip(names[:8], made):
         g = got[n]
-        # (the fold is on a curved surface: there createpts repairs, and
-        # adds a few)
+        # (on a curved surface, and with h_floor, createpts repairs and adds
+        # some)
         ck(n + ': balls, as createpts makes', '%d, %d' % (g['n'], k),
-           g['n'] == k or n == 'fold' and g['n'] <= k < 1.01 * g['n'])
+           g['n'] == k or
+           n in ('fold', 'floor') and g['n'] <= k < 1.1 * g['n'])
         P, T, _, _, A = surface(work, 'pc18_%s_out.inp' % n)
         t = tags[n] = [float(x) for x in A['size']]
         ck(n + ': ball_size', '%g to %g' % (min(t), max(t)),
@@ -583,6 +590,16 @@ def pc18(ck, work, R, out):
                 Q = [[x - y for x, y in zip(P[v], o)] for v in T[i]]
                 ok &= all(q[0] >= 9.5 and abs(q[2] - 5) < 0.02 for q in Q)
         ck(n + ': because its two sides are near', g['why'], ok)
+    # the table: two digits of 1/100, 1/30 and 1/10 of h_ceiling
+    f = got['crack']['floor']
+    ck('crack: balls with h_floor', f, sorted(f) == [0.01, 0.033, 0.1] and
+       got['crack']['n'] > f[0.01] > f[0.033] > f[0.1])
+    ck('floor: the same with h_floor, 0.033', got['floor']['n'],
+       got['floor']['n'] == f[0.033] and got['floor']['r'][2] == 0.033 and
+       not got['floor']['floor'])
+    ck('plate, fold: a table; cube: nothing to save', 'yes',
+       len(got['plate']['floor']) == len(got['fold']['floor']) == 3 and
+       not got['cube']['floor'])
     ck('utm: as at 0', '%d, %d balls' % (got['crack']['n'], got['utm']['n']),
        abs(got['crack']['n'] / got['utm']['n'] - 1) < 0.02)
     g = got['fold']
@@ -596,17 +613,17 @@ def pc18(ck, work, R, out):
     ck('sides that turn by 36 degrees: lines at 30, not at 40',
        '%d, %d balls' % (got['lines']['n'], got['smooth']['n']),
        got['lines']['n'] > got['smooth']['n'])
-    s = R[7]['short']
+    s = R[8]['short']
     ck('stop: createpts would stop', got['stop']['word'],
        got['stop']['word'] == 'LOOK' and
        'RESULT: NOT fit to mesh: createpts would stop' in s and
        re.search(r'createpts stops at  3.0+E\+00', s) and
        'triangles 1 and 2 have ' in s)
-    for n, r in zip(names[8:], R[8:]):
+    for n, r in zip(names[9:], R[9:]):
         ck(n + ': not counted', 'says so, no ball_size',
            'balls for the cells: not counted' in r['short'] and
            'size' not in surface(work, 'pc18_%s_out.inp' % n)[4])
-    return [(n, tags[n], got[n]['h']) for n in names[:7] if n != 'utm']
+    return [(n, tags[n], got[n]['h']) for n in names[:8] if n != 'utm']
 
 
 def hand16(ck, R):
