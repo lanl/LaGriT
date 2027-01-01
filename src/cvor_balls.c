@@ -1035,15 +1035,17 @@ static int piece_done(const D *v, const D *z, D g) {
     return 0;
 }
 
-/* touches: does the box lo-hi meet a box of tree t, below node k? */
-static int touches(const Tree *t, int k, const D *lo, const D *hi) {
+/* touches: does the box lo-hi meet a box of tree t, below node k? R: the
+   boxes that t is over, 6 each: low corner, high corner. */
+static int touches(const Tree *t, const D *R, int k, const D *lo,
+                   const D *hi) {
     const Node *q = t->nd + k;
     for (int c = 0; c < 3; c++)
         if (q->lo[c] > hi[c] || q->hi[c] < lo[c]) return 0;
     if (q->a >= 0)
-        return touches(t, q->a, lo, hi) || touches(t, q->b, lo, hi);
+        return touches(t, R, q->a, lo, hi) || touches(t, R, q->b, lo, hi);
     for (int i = q->s; i < q->s + q->n; i++) {
-        const D *b = Rb + 6 * t->id[i];
+        const D *b = R + 6 * t->id[i];
         if (b[0] <= hi[0] && b[1] <= hi[1] && b[2] <= hi[2] &&
             b[3] >= lo[0] && b[4] >= lo[1] && b[5] >= lo[2])
             return 1;
@@ -1141,7 +1143,7 @@ long cvor_facets(D be, D g, long maxb) {
                     lo[c] = fmin(x->v[c], fmin(x->v[3 + c], x->v[6 + c]));
                     hi[c] = fmax(x->v[c], fmax(x->v[3 + c], x->v[6 + c]));
                 }
-                if (nR == 0 || !touches(&tR, 0, lo, hi)) continue;
+                if (nR == 0 || !touches(&tR, Rb, 0, lo, hi)) continue;
             }
             /* done? look for a ball around the middle that holds it all */
             D z[3];
@@ -1221,14 +1223,15 @@ long cvor_facets(D be, D g, long maxb) {
 
 /* ================================ Holes ================================= */
 
-/* meeting: the balls that meet ball i.
-   In:  all  0: only those of its own and larger classes, and of its own class
-             only later ones, so that each pair is found once; 1: all of them
-   Out: N    their numbers (room for nb); returns how many */
-static int meeting(int i, int all, int *N) {
+/* meeting: the balls that meet ball i, but only those of its own and larger
+   classes, and of its own class only later ones. So each pair is found once,
+   from its smaller ball. Never look the other way, from a large ball for small
+   ones: among balls 1e5 times smaller its box has 1e15 of their cells.
+   Out: N  their numbers (room for nb); returns how many */
+static int meeting(int i, int *N) {
     const D *p = B + 4 * i;
     int n = 0;
-    for (int l = all ? lmin : blv[i]; l <= lmax; l++) {
+    for (int l = blv[i]; l <= lmax; l++) {
         if (!lcount[l + 64]) continue; /* no ball of this class */
         D c = cell_size(l), rr = p[3] + .5 * c; /* radius <= c / 2 */
         long lo[3], hi[3];
@@ -1241,7 +1244,7 @@ static int meeting(int i, int all, int *N) {
         for (long d = lo[2]; d <= hi[2]; d++)
             for (int q = hh[cell_key(l, a, b, d) & (hm - 1)]; q >= 0;
                  q = bn[q])
-                if (blv[q] == l && q != i && (all || l > blv[i] || q > i) &&
+                if (blv[q] == l && (l > blv[i] || q > i) &&
                     dist(p, B + 4 * q) < p[3] + B[4 * q + 3]) {
                     /* two cells can share a chain: not twice */
                     int s = 0;
@@ -1285,9 +1288,11 @@ static void facets_in(int k, const D *lo, const D *hi) {
 
 /* pair_on_facets: where the spheres of balls i and j cross each other on the
    surfaces and no third ball covers the point: the corners of holes.
-   In:     old   1: only near the balls that were shrunk last (as cvor_facets)
+   In:     in, R  only where one of the boxes R is, with their tree in (0:
+                 everywhere)
    In/Out: H, n, room  the list of corners: x y z and the facet's number */
-static void pair_on_facets(int i, int j, int old, D **H, long *n, long *room) {
+static void pair_on_facets(int i, int j, const Tree *in, const D *R, D **H,
+                           long *n, long *room) {
     const D *p = B + 4 * i, *b = B + 4 * j;
     D w[3], L = dist(p, b); /* w: the way from i to j */
     if (L < 1e-14 * p[3]) return;
@@ -1302,7 +1307,7 @@ static void pair_on_facets(int i, int j, int old, D **H, long *n, long *room) {
         lo[c] = m[c] - e;
         hi[c] = m[c] + e;
     }
-    if (old && !touches(&tR, 0, lo, hi)) return;
+    if (in && !touches(in, R, 0, lo, hi)) return;
     nFb = 0;
     facets_in(0, lo, hi);
     for (long z = 0; z < nFb; z++) {
@@ -1357,27 +1362,50 @@ long cvor_holes(long maxb) {
     long add = 0, n = 0, room = 0;
     D *H = 0; /* the corners */
     int *N = 0;
-    /* after cvor_triples has shrunk balls, only what touches the old extent
-       of one of those can have a hole (nR < 0: this is the first time) */
-    int old = nR >= 0;
-    if (!nf) return 0;
+    /* Where to look: after cvor_triples has shrunk balls, only what touches
+       the old extent of one of those can have a hole (nR < 0: this is the
+       first time, everywhere). Then again around the balls added here. */
+    const Tree *t = nR < 0 ? 0 : &tR;
+    const D *R = Rb;
+    Tree tn = {0};
+    D *Rn = 0;
+    if (!nf || nR == 0) return 0;
     for (int from = 0, to = nb; from < to; from = to, to = nb) {
-        /* first all balls, then again only the ones added here */
+        if (from > 0) {
+            /* the boxes of the balls added last, from on */
+            int m = to - from;
+            D *lo = grab(24L * m), *hi = grab(24L * m);
+            Rn = more(Rn, 48L * m);
+            for (int i = 0; i < m; i++)
+                for (int c = 0; c < 3; c++) {
+                    const D *p = B + 4 * (from + i);
+                    Rn[6 * i + c] = lo[3 * i + c] = p[c] - p[3];
+                    Rn[6 * i + 3 + c] = hi[3 * i + c] = p[c] + p[3];
+                }
+            tree_free(&tn);
+            tree_make(&tn, lo, hi, m, 0);
+            free(lo);
+            free(hi);
+            t = &tn;
+            R = Rn;
+        }
         N = more(N, 4L * nb);
         n = 0;
-        for (int i = from; i < to; i++) {
-            if (from == 0 && old) {
+        for (int i = 0; i < to; i++) {
+            if (t) {
                 const D *p = B + 4 * i;
                 D lo[3], hi[3];
                 for (int c = 0; c < 3; c++) {
                     lo[c] = p[c] - p[3];
                     hi[c] = p[c] + p[3];
                 }
-                if (nR == 0 || !touches(&tR, 0, lo, hi)) continue;
+                if (!touches(t, R, 0, lo, hi)) continue;
             }
-            int k = meeting(i, from > 0, N);
+            int k = meeting(i, N);
+            /* the second time and later: only pairs with a new ball */
             for (int a = 0; a < k; a++)
-                pair_on_facets(i, N[a], from == 0 && old, &H, &n, &room);
+                if (i >= from || N[a] >= from)
+                    pair_on_facets(i, N[a], t, R, &H, &n, &room);
         }
         for (long i = 0; i < n; i++) {
             const D *p = H + 4 * i;
@@ -1395,13 +1423,15 @@ long cvor_holes(long maxb) {
                 if (vertex_ball(Fv + 3 * f, 3, .9)) continue;
                 add_ball(p, r, 2, f);
                 if (too_small(p, r, 1, f) || nb > maxb) {
-                    free(H);
-                    free(N);
-                    return -add;
+                    add = -add;
+                    goto done;
                 }
             }
         }
     }
+done:
+    tree_free(&tn);
+    free(Rn);
     free(H);
     free(N);
     return add;
@@ -1507,7 +1537,7 @@ long cvor_triples(int shrink, D keep, D htol, D etol, long *out) {
         const D *p = B + 4 * i;
         /* in its own and larger classes only: each triple is then found
            once, from its smallest ball */
-        int n = meeting(i, 0, N);
+        int n = meeting(i, N);
         /* every two of them that also meet each other */
         for (int a = 0; a < n; a++)
         for (int b = flat ? a : a + 1; b < (flat ? a + 1 : n); b++) {

@@ -1026,3 +1026,4 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-31 | | createpts / conforming_voronoi: where it stops it says why, with the numbers of the two triangles: they touch or cross, or the place is too narrow; once it always said touch or cross |
 | 2026-12-31 | | compute / plc_check: the smallest angle between two triangles and where it is; a NOTE under 10 degrees: a sharp wedge, or a fold |
 | 2026-12-31 | | compute / plc_check finds triangles that cross or touch each other (exactly; new file src/lg_tri_cross.c); before, such a surface was called GOOD |
+| 2027-01-01 | | createpts / conforming_voronoi: the search for holes between the balls was very slow where large balls are near very small ones: more than 30 minutes on two scanned models, now 7% of the time; suite case cr08 |
