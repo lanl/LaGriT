@@ -4,7 +4,7 @@
 !
 !   createpts / conforming_voronoi / mo_seeds / mo_plc /
 !             hfield, NAME | h_ceiling, size
-!             [/ cells_across, n / t_min, T]
+!             [/ h_floor, size] [/ cells_across, n / t_min, T]
 !             [/ imt_id_ghost, N] [/ seed, N] [/ sharp_angle, degrees]
 !
 ! In 2D the same, one dimension down: see mo_plc.
@@ -25,6 +25,9 @@
 ! h_ceiling, hfield  the largest size of a cell: one number, or a field made by
 !            hfield. Near surfaces that are close to each other the cells
 !            are smaller
+! h_floor    the smallest size of a cell at a surface: details that need
+!            smaller cells (folds, sharp wedges) are followed only roughly.
+!            Default: none
 ! cells_across   (with h_ceiling and t_min) the size follows how thick
 !            the materials are: the largest ball that fits, over n
 !            (ball_size_lg.f90), but not under T / n. T: no part of the
@@ -38,7 +41,7 @@
 ! How. The surfaces are covered with balls: one on every corner, then on
 ! the feature lines, then on the patches between them. A ball is not
 ! larger than that, nor than 0.48 x the distance to the nearest other
-! surface, line or corner. Where three balls meet, their spheres cross at
+! surface, line or corner (but never smaller than h_floor). Where three balls meet, their spheres cross at
 ! two points, one on each side of the surface: a pair of seeds, and the
 ! face between their cells is on the surface. Where another ball covers
 ! one of the two, or the face would miss the surface by more than 4% of
@@ -414,6 +417,8 @@ module cvor_sample_lg
       integer :: nround = 0, nlone = 0, nhalf = 0, nmiss = 0, nsame = 0
       integer :: nthin = 0
       real*8 :: rmin = 0.0d0, rmax = 0.0d0, xmin(3) = 0.0d0
+      ! how many balls are as small as the floor
+      integer :: nfloor = 0
       ! It stopped at the ball rmin, xmin because that is too small.
       ! small: 0 no, 1 yes, with nothing near it, 2 yes: for pair(1) and
       ! pair(2), two triangles of the surface (2D: two line cells). They
@@ -462,15 +467,15 @@ module cvor_sample_lg
 contains
 
    ! s: with edges and features. hmax: the largest size; oct: it varies,
-   ! ask the octree. seed: of the random numbers. full: there were more
+   ! ask the octree. floor: the smallest size (0: none). seed: of the random numbers. full: there were more
    ! than max_balls balls, or one that is too small (then only t%nball,
    ! rmin, xmin, and small and what follows it, are set).
    ! need: only the first round of balls, and what they say about the
    ! surface. No vertices then. It is set when full is, too: with the balls
    ! that there were
-   subroutine sample_surface(s, hmax, oct, seed, t, full, need)
+   subroutine sample_surface(s, hmax, oct, floor, seed, t, full, need)
       type(surface_t), intent(in) :: s
-      real*8, intent(in) :: hmax
+      real*8, intent(in) :: hmax, floor
       logical, intent(in) :: oct
       integer, intent(in) :: seed
       type(sample_t), intent(out) :: t
@@ -503,13 +508,13 @@ contains
       call lines()
       call give_geometry()
       call cvor_seed(int(seed, c_long))
-      call cvor_size(hmax, frac, 0.0d0, 0.0d0, merge(1_c_int, 0_c_int, oct), &
+      call cvor_size(hmax, frac, floor, 0.0d0, merge(1_c_int, 0_c_int, oct), &
                      1.0d0)
       call cvor_reset(hmax)
       call own_sheets()
       call peaks()
       call give_vertices()
-      call cover_all(nfe + nrd, seg, lp, ll, t, full, present(need))
+      call cover_all(nfe + nrd, seg, lp, ll, floor, t, full, present(need))
       if (full) call too_near(t)
       if (present(need)) then
          call what_it_needs(need)
@@ -1114,9 +1119,9 @@ contains
 
    ! The same for a 2D model. sharp: a line that turns by more than this
    ! (degrees) has a corner there.
-   subroutine sample_outline(o, sharp, hmax, oct, seed, t, full)
+   subroutine sample_outline(o, sharp, hmax, oct, floor, seed, t, full)
       type(outline_t), intent(in) :: o
-      real*8, intent(in) :: sharp, hmax
+      real*8, intent(in) :: sharp, hmax, floor
       logical, intent(in) :: oct
       integer, intent(in) :: seed
       type(sample_t), intent(out) :: t
@@ -1198,7 +1203,7 @@ contains
                      cos(turn*pi/180.0d0), no, &
                      int([o%c0, (0, k=1, t%ncorner)], c_int), &
                      int([o%c1, (0, k=1, t%ncorner)], c_int))
-      call cvor_size(hmax, frac, 0.0d0, 0.0d0, merge(1_c_int, 0_c_int, oct), &
+      call cvor_size(hmax, frac, floor, 0.0d0, merge(1_c_int, 0_c_int, oct), &
                      1.0d0)
       call cvor_reset(hmax)
 
@@ -1223,7 +1228,7 @@ contains
       call rows_open(lp)
       call rows_open(ll)
       call line_ends()
-      call cover_all(o%ns, seg, lp, ll, t, full)
+      call cover_all(o%ns, seg, lp, ll, floor, t, full)
       if (full) then
          call too_near()
       else
@@ -1352,12 +1357,14 @@ contains
    ! they lie on: lp, ll) and the surfaces, and the small holes left in
    ! them; make the triples, shrink the balls that cover one seed of a
    ! pair, and fill the gaps that opens;
-   ! until nothing shrinks (one round if all is flat). full: see above.
+   ! until nothing shrinks (one round if all is flat). floor: no ball is
+   ! smaller than this. full: see above.
    ! first: only the balls of the first round, no triples and no repair.
-   subroutine cover_all(n, seg, lp, ll, t, full, first)
+   subroutine cover_all(n, seg, lp, ll, floor, t, full, first)
       integer, intent(in) :: n
       real(c_double), intent(in) :: seg(:, :)
       type(rows3_t), intent(in) :: lp, ll
+      real*8, intent(in) :: floor
       type(sample_t), intent(inout) :: t
       logical, intent(out) :: full
       logical, intent(in), optional :: first
@@ -1418,6 +1425,7 @@ contains
       t%rmin = b(4, i)
       t%xmin = b(1:3, i)
       t%rmax = maxval(b(4, :))
+      t%nfloor = count(b(4, :) <= floor)
    end subroutine cover_all
 
    ! t%x and t%m: the seeds that stay
@@ -1496,6 +1504,7 @@ subroutine createpts_cvor(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    use dump_control_volume_lg, only: to_writloga, num_short, &
                                      clock_now, done_line
    use ball_size_lg, only: ball_sizes, ball_spread, no_ball
+   use plc_cross_lg, only: crossing_triangles, crossing_lines
    implicit none
    integer :: nwds, ierror
    integer :: imsgin(nwds), msgtype(nwds)
@@ -1518,7 +1527,8 @@ subroutine createpts_cvor(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    type(sample_t) :: t
    character(len=32) :: mo_seeds, mo_plc, field
    character(len=132) :: ln, why
-   real*8 :: h, angle, hlow, hgrow, t0
+   ! hfloor: h_floor, 0: not given
+   real*8 :: h, angle, hlow, hgrow, t0, hfloor
    ! cells_across and t_min, 0: not given
    real*8 :: across, tmin
    real*8 :: hmean
@@ -1577,12 +1587,13 @@ subroutine createpts_cvor(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
       if (bad /= 0) return
    end if
 
+   if (hfloor > 0.0d0) call look_for_crossing()
    if (flat) then
       hmean = o%hmean
-      call sample_outline(o, angle, h, field /= ' ', seed, t, full)
+      call sample_outline(o, angle, h, field /= ' ', hfloor, seed, t, full)
    else
       hmean = s%hmean
-      call sample_surface(s, h, field /= ' ', seed, t, full)
+      call sample_surface(s, h, field /= ' ', hfloor, seed, t, full)
    end if
    if (full) then
       call too_many()
@@ -1609,8 +1620,9 @@ contains
                        'mo_plc /')
       call to_writloga('            hfield, name  or  h_ceiling, size '// &
                        '[/ cells_across, n / t_min, distance]')
-      call to_writloga('            [/ imt_id_ghost, n] [/ seed, n] '// &
-                       '[/ sharp_angle, degrees]')
+      call to_writloga('            [/ h_floor, size] '// &
+                       '[/ imt_id_ghost, n] [/ seed, n]')
+      call to_writloga('            [/ sharp_angle, degrees]')
    end subroutine usage
 
    ! The command's words into mo_seeds, mo_plc, field or h, ghost (0: not
@@ -1623,6 +1635,7 @@ contains
       character(len=32) :: key
       ier = 1
       h = 0.0d0
+      hfloor = 0.0d0
       field = ' '
       ghost = 0
       seed = 1
@@ -1661,6 +1674,12 @@ contains
             h = v
             if (h <= 0.0d0) then
                call fail('h_ceiling needs a size, over 0')
+               return
+            end if
+         case ('h_floor')
+            hfloor = v
+            if (hfloor <= 0.0d0) then
+               call fail('h_floor needs a size, over 0')
                return
             end if
          case ('hfield')
@@ -1741,6 +1760,10 @@ contains
          call read_field(e)
          if (e /= 0) return
       end if
+      if (hfloor >= h) then
+         call fail('h_floor must be under h_ceiling')
+         return
+      end if
       ier = 0
    end subroutine read_command
 
@@ -1760,6 +1783,47 @@ contains
       h = max(hr(3), hr(2))
       hgrow = hr(4)
    end subroutine read_field
+
+   ! h_floor: no ball gets so small that it would stop where surfaces cross
+   ! or touch. So look for that here, and say it. It goes on: the cells
+   ! follow such a place roughly, as every other detail that is smaller.
+   subroutine look_for_crossing()
+      integer :: n, pair(2, 1), ier, k
+      real*8 :: at(3, 1), u(3), v(3)
+      logical, allocatable :: skip(:)
+      if (flat) then
+         call crossing_lines(o%x, o%y, o%sg, n, pair, at(1:2, :))
+         at(3, 1) = o%z
+         if (n > 0) pair = reshape(o%cell(pair(:, 1)), [2, 1])
+      else
+         allocate (skip(s%nf))
+         do k = 1, s%nf
+            u = [s%x(s%tri(2, k)) - s%x(s%tri(1, k)), &
+                 s%y(s%tri(2, k)) - s%y(s%tri(1, k)), &
+                 s%z(s%tri(2, k)) - s%z(s%tri(1, k))]
+            v = [s%x(s%tri(3, k)) - s%x(s%tri(1, k)), &
+                 s%y(s%tri(3, k)) - s%y(s%tri(1, k)), &
+                 s%z(s%tri(3, k)) - s%z(s%tri(1, k))]
+            skip(k) = norm2([u(2)*v(3) - u(3)*v(2), u(3)*v(1) - u(1)*v(3), &
+                             u(1)*v(2) - u(2)*v(1)]) <= &
+                      1.0d-10*max(sum(u*u), sum(v*v), sum((u - v)**2))
+         end do
+         call crossing_triangles(s%x, s%y, s%z, s%tri, skip, n, pair, at, &
+                                 ier)
+         if (ier /= 0) return
+      end if
+      if (n == 0) return
+      write (ln, '(a,i0,a)') 'WARNING createpts / conforming_voronoi: ', n, &
+         ' pairs of '//trim(merge('lines    ', 'triangles', flat))// &
+         ' cross or touch,'
+      call to_writloga(ln)
+      write (ln, '(a,i0,a,i0,a,3es14.6)') '  the first ', pair(1, 1), &
+         ' and ', pair(2, 1), ' at', at(:, 1)
+      call to_writloga(ln)
+      call to_writloga('  With h_floor it goes on. The cells follow the '// &
+                       'surface only roughly there,')
+      call to_writloga('  and can have the wrong material.')
+   end subroutine look_for_crossing
 
    ! The surfaces must have materials and close around them; mats: the
    ! materials; ghost: a number that is none of them.
@@ -2269,6 +2333,12 @@ contains
          ln = trim(ln)//'  '//trim(num_short(t%xmin(3), 8))
       end if
       call to_writloga(ln)
+      if (hfloor > 0.0d0) then
+         write (ln, '(a,i0,a,i0,a)') '  ', t%nfloor, ' of ', sum(t%nball), &
+            merge(' disks', ' balls', flat)// &
+            ' are at h_floor: finer details are followed roughly'
+         call to_writloga(ln)
+      end if
       if (flat) then
          write (ln, '(a,i0,a,i0)') '  vertices at the lines: ', t%n, &
             ', inside: ', nfill
@@ -2304,7 +2374,10 @@ contains
             'sides: ', t%nsame
          call to_writloga(ln)
       end if
-      if (200*t%nsame > t%n) then
+      if (200*t%nsame > t%n .and. hfloor > 0.0d0) then
+         call to_writloga('      (there the surface has details smaller '// &
+                          'than h_floor)')
+      else if (200*t%nsame > t%n) then
          call to_writloga('WARNING createpts / conforming_voronoi: that '// &
                           'is over 1%:')
          call to_writloga('  surfaces cross, or are inside out (compute '// &

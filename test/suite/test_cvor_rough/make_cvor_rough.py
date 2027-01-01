@@ -8,9 +8,11 @@ import os
 import random
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                '..', 'test_cv_check'))
+sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             '..', x) for x in ('test_cv_check',
+                                                'test_plc_check')]
 import cvlib as C  # noqa: E402
+from plclib import folded  # noqa: E402
 
 UTM = (443000.0, 3699000.0, 1700.0)
 
@@ -142,6 +144,11 @@ STOPS = {
         ('spike', 'narrow', polygons(SPIKE))]}
 
 
+# cr09: what crosses there, and goes on with h_floor
+CROSS3 = STOPS['cr05'][2][2]
+CROSS2 = STOPS['cr06'][1][2]
+
+
 def write_lines(path, S):
     """A 2D model"""
     P, L, c0, c1 = S
@@ -207,6 +214,22 @@ def main(work):
                     [1] * (len(T) - 4) + [2] * 4)
     deck('cr08_tiny', READ.format(p='tiny') +
          MESH.format(n='tiny', p='tiny', h='0.25 / seed, 3'))
+    # h_floor: a ball with a fold, without and with it; two boxes and two
+    # rectangles that cross
+    put('fold', folded()[:2])
+    text = READ.format(p='fold') + \
+        MESH.format(n='fold', p='fold', h='0.15') + \
+        MESH.format(n='floor', p='fold', h='0.15 / h_floor, 0.03')
+    for n, S, h in (('box2', CROSS3, '0.5 / h_floor, 0.1'),
+                    ('flat2', CROSS2, '0.5 / h_floor, 0.05')):
+        path = os.path.join(work, n + '.inp')
+        if len(S[1][0]) == 3:
+            C.write_surface(path, *S)
+        else:
+            write_lines(path, S)
+        text += READ.format(p=n) + \
+            STOP.format(p=n).replace('h_ceiling, 0.5', 'h_ceiling, ' + h)
+    deck('cr09_floor', text)
 
 
 if __name__ == '__main__':

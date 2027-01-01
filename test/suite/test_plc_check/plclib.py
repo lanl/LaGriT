@@ -220,3 +220,29 @@ def pillow(a=0.05):
     T = [(i, (i + 1) % 4, 4) for i in range(4)] + \
         [((i + 1) % 4, i, 5) for i in range(4)]
     return P, T
+
+
+def folded(high=0.12, half=0.002):
+    """A ball with a fold: along one edge of its surface a thin fin of four
+    triangles stands up, this high, and two times half wide at its foot. It
+    is on top of the ball, and runs along y."""
+    P, T = C.icosphere(1.0, 3)
+    a, b = P[T[0][0]], P[T[0][1]]
+    z = unit([x + y for x, y in zip(a, b)])
+    y = unit(C.sub(b, a))
+    x = C.cross(y, z)
+    P = [tuple(C.dot(e, p) for e in (x, y, z)) for p in P]
+    a, b, c = T[0]
+    k = next(i for i, t in enumerate(T) if i and a in t and b in t)
+    d = next(v for v in T[k] if v not in (a, b))
+    mid = [(x + y) / 2 for x, y in zip(P[a], P[b])]
+    u = C.sub(P[c], P[d])
+    u, up = unit(u), unit(mid)
+    m, n, top = len(P), len(P) + 1, len(P) + 2
+    P = P + [tuple(x + half * y for x, y in zip(mid, u)),
+             tuple(x - half * y for x, y in zip(mid, u)),
+             tuple(x + high * y for x, y in zip(mid, up))]
+    T = [t for i, t in enumerate(T) if i not in (0, k)]
+    T += [(m, b, c), (a, m, c), (n, a, d), (b, n, d),
+          (a, top, m), (m, top, b), (b, top, n), (n, top, a)]
+    return P, T, [0] * len(T), [1] * len(T)

@@ -6,7 +6,8 @@ plc_check in COMPUTE.md. Python 3 standard library.
       examples of COMPUTE.md: run lagrit < example.lgi in DIR
   python3 -I make_plc_check_figure.py draw DIR
       writes plc_check_example.svg, plc_check_t_min.svg and
-      plc_check_ball_size.svg here, from what the example wrote
+      plc_check_ball_size.svg here, and conforming_voronoi_floor.svg, from
+      what the example wrote
 
 surface.inp: blocks of three materials with a fault at x = 2 that lifts
 the interface between materials 1 and 2 by 0.25, and a block of material
@@ -23,11 +24,13 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SUITE = os.path.join(HERE, *['..'] * 5, 'test', 'suite')
 sys.path[:0] = [os.path.join(SUITE, x) for x in (
-    'test_cv_check', 'test_plc_check', 'cv_dual_tools')]
+    'test_cv_check', 'test_plc_check', 'test_conforming_voronoi',
+    'test_cvor_rough', 'cv_dual_tools')]
 import cvlib as C  # noqa: E402
 import plclib as L  # noqa: E402
+from check_cvor_rough import floor_picture  # noqa: E402
 from check_plc_check import SIZES  # noqa: E402
-from make_plc_check import fault, folded  # noqa: E402
+from make_plc_check import fault  # noqa: E402
 from svgdraw import Svg, Projector  # noqa: E402
 
 DECK = """read / avs / surface.inp / mo_plc
@@ -46,6 +49,13 @@ dump / avs / thin.inp / mo_thin
 read / avs / folded.inp / mo_ball
 compute / plc_check / mo_ball / h_ceiling, 0.15 / ball_size, size
 dump / avs / ball_size.inp / mo_ball
+* the cells at the fold, without and with h_floor
+createpts / conforming_voronoi / mo_vor / mo_ball / h_ceiling, 0.15 / &
+  imt_id_ghost, 99
+dump / avs / fine.inp / mo_vor
+createpts / conforming_voronoi / mo_vor / mo_ball / h_ceiling, 0.15 / &
+  h_floor, 0.03 / imt_id_ghost, 99
+dump / avs / floor.inp / mo_vor
 finish
 """
 COLORS = ['#8ecae6', '#ffd166', '#a8dba8', '#f4a6a6', '#c8b6ff', '#ffb77a',
@@ -67,7 +77,7 @@ def broken():
 def write_input(d):
     C.write_surface(os.path.join(d, 'surface.inp'), *fault())
     C.write_surface(os.path.join(d, 'broken.inp'), *broken())
-    C.write_surface(os.path.join(d, 'folded.inp'), *folded())
+    C.write_surface(os.path.join(d, 'folded.inp'), *L.folded())
     with open(os.path.join(d, 'example.lgi'), 'w') as f:
         f.write(DECK)
 
@@ -168,6 +178,15 @@ def draw(d):
                   stroke='#555', width=0.5)
         s.text(860, y + 13, t, size=13)
     s.save(os.path.join(HERE, 'plc_check_ball_size.svg'))
+
+    # h_floor, as test_cvor_rough draws it
+    S = C.read_avs(os.path.join(d, 'folded.inp'))
+    S = S[0], S[1], [0] * len(S[1]), [1] * len(S[1])
+    both = []
+    for n in ('fine', 'floor'):
+        X, _, A, _ = C.read_avs(os.path.join(d, n + '.inp'))
+        both.append((n, S, X, [int(m) for m in A['imt1']], h))
+    floor_picture(os.path.join(HERE, 'conforming_voronoi_floor.svg'), *both)
 
 
 if __name__ == '__main__':

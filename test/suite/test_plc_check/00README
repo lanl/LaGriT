@@ -11,7 +11,7 @@ WHAT IT TESTS
   compute / plc_check / mo_plc / [lines, mo_lines]
           / [corners, mo_corners] / [patch, patch_name]
           / [sharp_angle, angle] / [t_min, distance] / [thin, mo_thin]
-          / [h_ceiling, size] / [ball_size, size_name]
+          / [h_ceiling, size] / [h_floor, size] / [ball_size, size_name]
   checks a surface of triangles with a material on each side (a PLC)
   before anyone meshes from it, and finds its smooth patches, feature
   lines and corners.
@@ -29,7 +29,7 @@ WHAT IT TESTS
   pc15           how thick each material is
   pc16           the smallest angle between two triangles
   pc17           triangles that cross or touch
-  pc18           how small the cells have to be (h_ceiling, ball_size)
+  pc18           how small the cells have to be (h_ceiling, h_floor, ball_size)
   cases.txt says more about each.
 
 WHAT IS CHECKED (check_plc_check.py)

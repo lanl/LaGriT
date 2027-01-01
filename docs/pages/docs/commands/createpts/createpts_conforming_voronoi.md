@@ -82,7 +82,7 @@ The idea is that of [VoroCrust](https://arxiv.org/abs/1902.08767).
 <pre>
 <b>createpts / conforming_voronoi</b> / mo_seeds / mo_plc /
           { <b>h_ceiling</b>, size [/ <b>cells_across</b>, n / <b>t_min</b>, distance] | <b>hfield</b>, name }
-          [/ <b>imt_id_ghost</b>, n] [/ <b>seed</b>, n] [/ <b>sharp_angle</b>, degrees]
+          [/ <b>h_floor</b>, size] [/ <b>imt_id_ghost</b>, n] [/ <b>seed</b>, n] [/ <b>sharp_angle</b>, degrees]
 </pre>
 
 - `mo_seeds`: the new mesh object, vertices only. It is replaced if it is there already, and it is the current mesh object afterward. `imt1` is the material of each vertex.
@@ -90,6 +90,7 @@ The idea is that of [VoroCrust](https://arxiv.org/abs/1902.08767).
 - `h_ceiling`, size: the largest size of a cell, the same everywhere. Or
 - `cells_across`, n with `t_min`, distance: the size follows the thickness of the materials, so that about n cells fit across each of them, thin or thick. `h_ceiling` stays the largest size, and the smallest is `t_min` / n: give the `t_min` that the model was [conditioned](../CONDITION.md) with. See [how many cells across](#cells_across). Or
 - `hfield`, name: the size from an [hfield](../HFIELD.md), small near some objects and larger away from them. One of the two must be given, not both.
+- `h_floor`, size: the smallest size of a cell at a surface, less than `h_ceiling`. Details of the surface that need smaller cells are followed only roughly. Default: none, every detail is followed. See [a floor for the size](#h_floor).
 - `imt_id_ghost`, n: what `imt1` is at the vertices outside the model (the [ghosts](#ghosts)). It must not be one of the materials. Default: the largest material + 1. The command prints the number; `exclude` in the commands after it needs the same one.
 - `seed`, n: a whole number to start the random numbers with, default 1. The same number gives the same vertices; another one gives another mesh of the same quality.
 - `sharp_angle`, degrees: where a surface turns by more than this there is a feature line, and in 2D where a line turns by more than this there is a corner. From over 0 to 50, default 25. Feature lines and corners stay sharp. See [the logic of sharp_angle](#sharp_angle_logic).
@@ -116,6 +117,24 @@ At each vertex of `mo_plc` LaGriT finds the largest ball that fits into the mate
 - [`compute / plc_check`](../COMPUTE.md#plc_check) prints a table of the thickness of each material. Look at it first to choose n and `h_ceiling`.
 - [`compute / plc_check / mo_plc / h_ceiling, size`](../COMPUTE.md#ball_size) says beforehand where the cells will be small, and why.
 
+
+<a name="h_floor" style="scroll-margin-top: 90px;"></a>
+
+### A floor for the size: h_floor
+
+Near a fold or a sharp wedge the cells get smaller and smaller, and there can be more of them in that one spot than in the rest of the model. With `h_floor` no ball gets smaller than this size, and the cells go past such a spot:
+
+```
+createpts / conforming_voronoi / mo_vor / mo_ball / h_ceiling, 0.15 / h_floor, 0.03 / imt_id_ghost, 99
+```
+
+<img width="760" src="../figures/conforming_voronoi_floor.svg" alt="Left: a ball with a thin fold that stands up from its surface. Middle: a cut through the fold without h_floor; many tiny cells fill the fold and lie under it. Right: with h_floor the cells are large and end below the fold.">
+
+- **Look first.** [`compute / plc_check / mo_plc / h_ceiling, size`](../COMPUTE.md#ball_size) says where the small cells will be, and how many balls there would be with three different floors.
+- **What it costs.** Below the floor the faces of the cells leave the surface, by less than about `h_floor`. `compute / cv_check` shows how many do, and says LOOK if it is more than a few. On a scanned fist with one fold of 2 degrees (`h_ceiling` 0.108, size 1.6) a floor of 0.01 gave 19,843 cells in 7 s, where it was 1,171,082 in 930 s. The volume was off by 0.1% both times, and no face by more than 0.3% of the model's size. But 6% of the faces were off by more than a tenth of their cell.
+- **Not too small.** A floor that is as small as the fold is thick gives the worst faces there: the balls on its two sides are in each other's way. Take it several times larger.
+- **Not for units that pinch out.** There the cells would end anywhere near the edge of the unit: in a model with such a unit a third to half of the faces were off by more than a tenth of their cell. [`condition / thin_units`](../CONDITION.md) ends the unit cleanly instead.
+- **Surfaces that cross or touch.** Without `h_floor` the command stops there with an ERROR. With it there is a WARNING with the number of such places and the first one, and it goes on. A vertex near them can have the wrong material.
 
 <a name="sharp_angle_logic" style="scroll-margin-top: 90px;"></a>
 
@@ -237,6 +256,7 @@ createpts / conforming_voronoi / mo_vor / mo_plc / hfield, hf
 **The report.** Look at these lines:
 
 - `smallest ball: radius ..., at ...` (2D: `smallest disk`): how small the cells get, and where. If that is much smaller than you want, something in the model is thin or close there.
+- `n of m balls are at h_floor: finer details are followed roughly`: with `h_floor`, how much of the surface asks for smaller cells.
 - `... have no partner on the other side`: not there for flat surfaces. On curved ones there can be a few, and the faces there are a little off the surface. `compute / cv_check` shows how much.
 - Even on flat surfaces a single face can be off by up to about 1% of a cell, in roughly one mesh of ten: where two vertices nearly coincide, one of them is dropped.
 - [`mode / verbose / on`](../MODE.md) also prints how many balls are on corners, lines and surfaces, the largest radius, the rounds of repair and the `pairs half covered`.
@@ -249,7 +269,7 @@ createpts / conforming_voronoi / mo_vor / mo_plc / hfield, hf
 - `ERROR ... a cell would be too small`: the size asked for is less than 1e-7 of the model.
 - `ERROR ... more than 2000000 balls`: the model needs far too many cells at this size. The message shows where the smallest one is.
 
-**A mesh with far more cells than expected.** Often one small place takes most of them: a fold in a scanned surface, or a sharp wedge. [`compute / plc_check / mo_plc / h_ceiling, size`](../COMPUTE.md#ball_size) finds such places in seconds, without a mesh, and `ball_size` colors the surface by the size that it needs.
+**A mesh with far more cells than expected.** Often one small place takes most of them: a fold in a scanned surface, or a sharp wedge. [`compute / plc_check / mo_plc / h_ceiling, size`](../COMPUTE.md#ball_size) finds such places in seconds, without a mesh, and `ball_size` colors the surface by the size that it needs. Mend the place in the surface, or go past it with [`h_floor`](#h_floor).
 
 **Small angles.** Where two surfaces meet at a small angle the cells near the edge are small. `compute / plc_check / t_min` lists the places under 15 degrees.
 
