@@ -1,0 +1,5 @@
+# test_cvor_rough cases: name | what it does
+cr01_cone14       | A cone of 14 sides, 28 triangles. Near its tip the triangles are turned by more than 50 degrees from the smoothed normal. createpts took the triangle that a point lies on for another surface, 0 away, and stopped.
+cr02_cone100      | A cone of 100 narrow sides. No edge at its tip turns by much, so there was no ball on the tip, and the balls beside it got smaller and smaller until createpts stopped. Now the tip gets a ball. Two seeds, and once at UTM coordinates.
+cr03_sphere       | A sphere of 1,280 triangles with 2% noise on its radius, at sharp_angle, 50: the same at vertices beside a ridge. (At the default, 25, it always worked.)
+cr04_units        | Three units with rough contacts between them, 12 x 12 x 9, made from sheets with stack, at sharp_angle, 50. It stopped too.

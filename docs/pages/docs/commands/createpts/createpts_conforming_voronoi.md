@@ -170,7 +170,7 @@ The default, 25, is right for most models. Use a larger angle for a round surfac
 
 <img width="760" src="../figures/conforming_voronoi_disks.svg" alt="Above: disks of the same size along a contact. Each two neighbors cross in two points, one on each side of the contact. Below: the Voronoi cells of these points. The face between the two points of a pair is on the contact.">
 
-1. **Balls on the surfaces** (in 2D: disks on the lines). They cover the corners first, then the feature lines, then the patches between them. A ball is not larger than `h_ceiling`, and not larger than 0.48 x the distance to the nearest *other* part of the model, so balls on two different surfaces never touch.
+1. **Balls on the surfaces** (in 2D: disks on the lines). They cover the corners first, then the feature lines, then the patches between them, and vertices where the surface is rough or comes to a point. A ball is not larger than `h_ceiling`, and not larger than 0.48 x the distance to the nearest *other* part of the model, so balls on two different surfaces never touch.
 2. **Pairs of vertices.** Three balls that cross (in 2D: two disks) do so in two points, one on each side of the surface at the same distance from it. These are a pair of vertices, and the face between their cells is on the surface.
 3. **Repair.** On curved surfaces a ball can cover a vertex of its neighbors. Then it is made smaller and the gap is filled again, for up to 20 rounds. Flat surfaces do not need this.
 4. **Inside** each material: well-spaced vertices (a Poisson disk sample), as fine as the balls near the surfaces, and coarser away from them, up to `h_ceiling` or the hfield. None of them is inside a ball.
@@ -243,6 +243,8 @@ createpts / conforming_voronoi / mo_vor / mo_plc / hfield, hf
 - `ERROR ... more than 2000000 balls`: the model needs far too many cells at this size. The message shows where the smallest one is.
 
 **Small angles.** Where two surfaces meet at a small angle the cells near the edge are small. `compute / plc_check / t_min` lists the places under 15 degrees.
+
+**Rough surfaces**, such as scanned ones, or steep points: the cells near a rough place are small. A vertex where the surface comes to a point, or is very rough, gets a ball of its own when the balls beside it need it. Stay at the default `sharp_angle`, 25. A larger one takes fewer cells, but then the cells cut across many of the small edges, and `compute / cv_check` says LOOK or gives a NOTE. If there are too many cells, smooth the surface or make its triangles larger first.
 
 **Rounding.** On one computer the vertices are the same every time. Another computer or compiler can round differently, and then their number can differ a little. The quality is the same.
 

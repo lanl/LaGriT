@@ -219,6 +219,14 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 
 ### Fixes
 
+- **createpts / conforming_voronoi stopped on rough and steep surfaces** that
+  are closed and that `compute / plc_check` calls GOOD, a cone of 28 triangles
+  for example, with "parts of mo_plc touch or cross without a common vertex".
+  The size of a ball is limited by the nearest other surface, and a triangle at
+  the same place, turned by more than 50 degrees, was taken for one, 0 away.
+  The triangle that the ball is on no longer counts, and a vertex gets a ball
+  where a triangle on its other side would limit the balls beside it. Meshes
+  that worked before are the same, or nearly. New suite test_cvor_rough.
 - **addmesh / delete**. Cells of mesh1 were left that overlap mesh2, when only
   their edges or faces cut through it: a few in most meshes, all of them for a
   small turned hex in coarse hexes. They are removed now. Results without such
@@ -958,3 +966,4 @@ Previous release  LaGriT V3.4.0  Nov 20, 2026
 | 2026-12-31 | | connect in 2D: an edge between triangles of different materials is flipped too where that makes the mesh Delaunay, unless both its vertices are interface points. In a 2D conforming Voronoi mesh one to three edges outside the model could stay, and dump / fehm refused the mesh; test_connect_2d cd14 |
 | 2026-12-31 | | compute / cv_check, dump / fehm, stor, pflotran, control_volume: a short report, every number if a check is not OK, and what to try; `mode / verbose / on` prints every line; new suite test_short_reports |
 | 2026-12-31 | | screen output: no prompt and none of LaGriT's own commands for an input file; short reports of stack, hextotet, condition, extract, plc_check, createpts / conforming_voronoi, connect; a summary at the end; vertices in no cell are a check |
+| 2026-12-31 | | createpts / conforming_voronoi: no stop on rough or steep closed surfaces; suite test_cvor_rough |

@@ -142,8 +142,9 @@ D = {
     'sr05_thin': layers(THIN) + points(THIN, 5) + [CHECK]
     + cells(0.3, ' / cells_across, 2 / t_min, 0.05') + [CHECK + ' / exclude, 99'],
     # a round surface and large cells; then smaller cells as suggested
-    'sr06_round': ['read / avs / sphere.inp / mo_plc'] + cells(0.8)
-    + [CHECK + ' / exclude, 99'] + cells(0.1) + [CHECK + ' / exclude, 99'],
+    'sr06_round': ['read / avs / sphere.inp / mo_plc']
+    + cells(0.6, ' / seed, 6') + [CHECK + ' / exclude, 99']
+    + cells(0.1) + [CHECK + ' / exclude, 99'],
     # not Delaunay: refused, with every detail; mode's own errors
     'sr07_errors': layers(TWO) + cells(0.3)
     + ['perturb / 1,0,0 / 0.0005 0.0005 0.0005', 'dump / stor / zs1 / mo_v',
