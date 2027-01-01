@@ -413,8 +413,14 @@ that connects the seeds and checks them takes about 3 s.
    two materials are swapped, which leave everything closed. A material
    with a negative volume is inside out. Without materials: two triangles
    that share an edge must be turned the same way.
+4. *The smallest angle* between two triangles at an edge, and where it is.
+   Under 10 degrees it gets a NOTE. That is not wrong: units can end in a
+   sharp wedge, and such a model can be meshed. But the cells there get very
+   small, and on a scanned surface it can be a fold, where the surface
+   doubles back on itself: a mistake. The result is then `GOOD, no problem
+   found, with 1 note`.
 
-The report has one line for each check, with OK or LOOK, then the volume and
+The report has one line for each check, with OK, NOTE or LOOK, then the volume and
 thickness of each material, and `RESULT: GOOD` or `NOT fit to mesh`. Only if a
 check is not OK all the numbers follow: the first three places of each problem,
 and one PROBLEM line for each kind. [`mode / verbose / on`](MODE.md) prints them always.
@@ -823,6 +829,7 @@ plc_check: the surface mo_plc, 740 triangles, 360 vertices
   no flat or double triangles, no loose or double vertices          OK
   closed around every material: 0 open edges                        OK
   the materials on both sides of the triangles agree                OK
+  smallest angle between two triangles: 90 degrees                  OK
                                thickness (the largest ball that fits)
     material          volume       least      median     largest
            1    1.350000E+01           1           1        1.25
@@ -845,6 +852,7 @@ plc_check: the surface mo_broken, 739 triangles, 360 vertices
   no flat or double triangles, no loose or double vertices          OK
   closed around every material: 3 open edges                        LOOK
   the materials on both sides of the triangles agree                LOOK
+  smallest angle between two triangles: 90 degrees                  OK
     material          volume
            1      not closed
            2      not closed

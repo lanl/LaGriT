@@ -157,6 +157,7 @@ plc_check: the surface mo_plc, 5372 triangles, 2530 vertices
   no flat or double triangles, no loose or double vertices          OK
   closed around every material: 0 open edges                        OK
   the materials on both sides of the triangles agree                OK
+  smallest angle between two triangles: 56.1 degrees                OK
   condition: nothing is thinner, closer, or shorter than t_min, 60  OK
                                thickness (the largest ball that fits)
     material          volume       least      median     largest

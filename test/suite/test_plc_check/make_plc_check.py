@@ -47,6 +47,40 @@ def layers(*z):
         t > q for q in z))
 
 
+def bars(*units):
+    """Bars along y, 1 long. Each unit: a polygon in x and z, its vertices
+    counterclockwise seen from the front; the first one sees all others
+    without a side in the way. Unit k is material k + 1."""
+    P, at, side, T, c0, c1 = [], {}, {}, [], [], []
+    for u, poly in enumerate(units):
+        for q in poly:
+            if q not in at:
+                at[q] = len(P)
+                P += [(q[0], 0.0, q[1]), (q[0], 1.0, q[1])]
+        k = [at[q] for q in poly]
+        for a, b in zip(k[1:-1], k[2:]):        # front and back
+            T += [(k[0], a, b), (k[0] + 1, b + 1, a + 1)]
+            c0 += [0, 0]
+            c1 += [u + 1, u + 1]
+        for a, b in zip(k, k[1:] + k[:1]):
+            side.setdefault((min(a, b), max(a, b)), []).append((a, b, u + 1))
+    for s in side.values():
+        a, b, u = s[0]
+        out = s[1][2] if len(s) > 1 else 0
+        T += [(a, a + 1, b), (b, a + 1, b + 1)]
+        c0 += [out, out]
+        c1 += [u, u]
+    return P, T, c0, c1
+
+
+def pinch(degrees):
+    """A unit that ends in a wedge between two others"""
+    z = 1 + 3 * math.tan(math.radians(degrees))
+    return bars([(0.0, 0.0), (4.0, 0.0), (4.0, 1.0), (1.0, 1.0), (0.0, 1.0)],
+                [(4.0, z), (1.0, 1.0), (4.0, 1.0)],
+                [(4.0, 2.0), (0.0, 2.0), (0.0, 1.0), (1.0, 1.0), (4.0, z)])
+
+
 THIN = """read / avs / {n}.inp / plc
 compute / plc_check / plc / t_min, {t} / thin, th
 dump / avs / {n}_thin.inp / th
@@ -242,6 +276,17 @@ cmo / status / brief
     deck('pc15_thickness', ''.join(
         ALL.format(n='pc15_' + n, more='')
         for n in ('layers', 'ball', 'tube', 'corners')))
+
+    # pc16: the smallest angle: a unit that pinches out between two others,
+    # on both sides of 10 degrees; a block with a crack as narrow as that
+    put('pc16_wide', pinch(10.1))
+    put('pc16_narrow', pinch(9.9))
+    z = 1 + 3 * math.tan(math.radians(2.0))
+    put('pc16_crack', bars([(1.0, 1.0), (4.0, z), (4.0, 2.0), (0.0, 2.0),
+                            (0.0, 0.0), (4.0, 0.0), (4.0, 1.0)]))
+    deck('pc16_small_angles', ''.join(
+        ALL.format(n='pc16_' + n, more='') for n in (
+            'wide', 'narrow', 'crack')))
 
     # pc11: commands that must fail, and LaGriT goes on
     deck('pc11_errors', """read / avs / pc10.inp / plc

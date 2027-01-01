@@ -3,7 +3,7 @@ test_plc_check -- compute / plc_check (Dec 2026)
 
 QUICK START
 
-  sh run_plc_check_tests.sh [path-to-lagrit]     14 decks, about 3 s
+  sh run_plc_check_tests.sh [path-to-lagrit]     16 decks, about 3 s
   open summary.html
 
 WHAT IT TESTS
@@ -25,6 +25,8 @@ WHAT IT TESTS
   pc11           the ERRORs
   pc12           two rare surfaces
   pc13, pc14     t_min: thin, close and short places
+  pc15           how thick each material is
+  pc16           the smallest angle between two triangles
   cases.txt says more about each.
 
 WHAT IS CHECKED (check_plc_check.py)

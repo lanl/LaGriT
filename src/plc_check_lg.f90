@@ -28,6 +28,10 @@
 !      separate vertices at the same place, vertices on no triangle.
 !   Triangles that cut through each other are not looked for.
 !
+!   The smallest angle between two triangles at an edge. Under 10 degrees
+!   it gets a NOTE: cells there get very small. That is no PROBLEM: units
+!   can end that sharply. But it can also be a fold, a mistake.
+!
 !   Without a problem: how thick each material is (ball_size_lg.f90), the
 !   largest ball that fits at the places of its surface: the smallest and
 !   the largest, and what 5%, 50% and 95% of the surface have or less.
@@ -94,6 +98,8 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    ! a triangle has no area if its height is under this x its longest
    ! side
    real*8, parameter :: flat = 1.0d-10
+   ! a smaller angle between two triangles than this, degrees: a NOTE
+   real*8, parameter :: sharp_note = 10.0d0
    ! how many places of each kind of problem are printed
    integer, parameter :: nshow = 3
    ! how many places that are too close, and lines that are too short
@@ -117,6 +123,10 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    real*8, allocatable :: amin(:)
    integer, allocatable :: line(:), cvert(:), cnum(:)
    integer :: nline, ncorner, nprob, i, ierr
+   ! the smallest angle of all, degrees (360: there is none), at which
+   ! edge, between which two triangles; how many edges under sharp_note
+   real*8 :: least
+   integer :: least_edge, least_tri(2), nsharp
    logical :: quads
    ! t_min: places too thin were found
    logical :: notfit
@@ -160,6 +170,7 @@ subroutine plc_check(imsgin, xmsgin, cmsgin, msgtype, nwds, ierror)
    nbad(3) = nprob - nbad(1) - nbad(2)
    if (s%labels .and. nprob == 0) call report_thickness()
    call find_lines()
+   call find_least()
    call report_features()
    notfit = .false.
    if (tmin > 0.0d0) then
@@ -346,6 +357,7 @@ contains
    subroutine short_report()
       integer :: m, k, no
       character(len=24) :: w(3)
+      character(len=16) :: note
       logical :: thick
       no = count(s%eopen)
       call verdict('  no flat or double triangles, no loose or double '// &
@@ -362,6 +374,21 @@ contains
                       'agree', nbad(3))
       else
          call verdict('  the triangles are turned the same way', nbad(3))
+      end if
+      note = ' '
+      if (least_edge > 0) then
+         ln = '  smallest angle between two triangles: '// &
+              trim(num_short(least, 3))//' degrees'
+         if (least >= sharp_note) then
+            call line_ok(trim(ln), 'OK')
+         else
+            call line_ok(trim(ln), 'NOTE')
+            note = ', with 1 note'
+            call place(middle(least_edge), 'triangles', least_tri(1), &
+                       least_tri(2))
+            call to_writloga('      (a sharp wedge, or a fold: cells '// &
+                             'get very small there)')
+         end if
       end if
       if (tmin > 0.0d0) then
          k = 0
@@ -406,9 +433,10 @@ contains
       call to_writloga(' ')
       if (nprob == 0 .and. .not. notfit) then
          if (tmin > 0.0d0) then
-            call to_writloga('  RESULT: GOOD, fit to mesh')
+            call to_writloga('  RESULT: GOOD, fit to mesh'//trim(note))
          else
-            call to_writloga('  RESULT: GOOD, no problem found')
+            call to_writloga('  RESULT: GOOD, no problem found'// &
+                             trim(note))
          end if
          return
       end if
@@ -802,17 +830,19 @@ contains
    ! neighbors, degrees (360 for one triangle). ok: neighbors agree on
    ! the material between them (true where that cannot be said: a
    ! triangle of zero area, or two on top of each other).
-   subroutine around(k, small, ok)
+   ! pair: the two triangles with the smallest angle.
+   subroutine around(k, small, ok, pair)
       integer, intent(in) :: k
       real*8, intent(out) :: small
       logical, intent(out) :: ok
+      integer, intent(out), optional :: pair(2)
       real*8 :: d(3), x(3), y(3), r(3), t(3), o(3), gap, an
       real*8, allocatable :: ang(:)
-      integer, allocatable :: ahead(:), behind(:)
+      integer, allocatable :: ahead(:), behind(:), who(:)
       integer :: n, j, q, i1, m1, m2
       logical :: known
       n = s%eoff(k + 1) - s%eoff(k)
-      allocate (ang(n), ahead(n), behind(n))
+      allocate (ang(n), ahead(n), behind(n), who(n))
       ! axes across the edge: x, y and the edge's direction d are
       ! right-handed, so angles grow counterclockwise around d
       o = point(s%ev(1, k))
@@ -844,18 +874,23 @@ contains
             ang(i1) = ang(i1 - 1)
             ahead(i1) = ahead(i1 - 1)
             behind(i1) = behind(i1 - 1)
+            who(i1) = who(i1 - 1)
             i1 = i1 - 1
          end do
          ang(i1) = an
          ahead(i1) = m1
          behind(i1) = m2
+         who(i1) = s%etri(q)
       end do
       small = 360.0d0
+      if (present(pair)) pair = who(1)
       ok = .true.
       do j = 1, n
          i1 = mod(j, n) + 1
          gap = ang(i1) - ang(j)
          if (j == n) gap = gap + 2.0d0*pi
+         if (present(pair) .and. gap*180.0d0/pi < small) &
+            pair = [who(j), who(i1)]
          small = min(small, gap*180.0d0/pi)
          if (gap < 1.0d-9) known = .false.
          if (n > 1 .and. ahead(j) /= behind(i1)) ok = .false.
@@ -943,6 +978,38 @@ contains
       end do
    end function same_patches
 
+   ! least and what goes with it. Where the surface turns by less than
+   ! sharp_angle there is no feature edge, and the angle is large: only if
+   ! sharp_angle is very large the other edges must be looked at, too.
+   ! Triangles of zero area have no angle; they are a problem already.
+   subroutine find_least()
+      integer :: e, k
+      real*8 :: a
+      logical :: ok, all_edges
+      least = 360.0d0
+      least_edge = 0
+      nsharp = 0
+      all_edges = angle > 180.0d0 - sharp_note
+      do e = 1, merge(s%ne, s%nedge, all_edges)
+         k = e
+         if (.not. all_edges) then
+            k = s%fedge(e)
+            if (amin(e) >= max(least, sharp_note)) cycle
+         end if
+         if (any(noarea(s%etri(s%eoff(k) + 1:s%eoff(k + 1))))) cycle
+         if (all_edges) then
+            call around(k, a, ok)
+         else
+            a = amin(e)
+         end if
+         if (a < sharp_note) nsharp = nsharp + 1
+         if (a >= least) cycle
+         least = a
+         least_edge = k
+      end do
+      if (least_edge > 0) call around(least_edge, least, ok, least_tri)
+   end subroutine find_least
+
    ! How many patches, lines and corners, and the smallest angle.
    subroutine report_features()
       integer :: k
@@ -960,6 +1027,10 @@ contains
       call to_writloga(ln)
       call place(middle(s%fedge(k)), 'vertices', s%edge(1, k), &
                  s%edge(2, k))
+      if (nsharp == 0) return
+      write (ln, '(4x,a,i0)') 'edges with an angle under 10 degrees: ', &
+         nsharp
+      call to_writloga(ln)
    end subroutine report_features
 
    ! What is too close or too short: the worst places, and "Fit to mesh"
