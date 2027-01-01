@@ -99,6 +99,14 @@ module cvor_c_lg
          real(c_double), intent(in) :: x(*), pn(*), ld(*)
          integer(c_int), intent(in) :: po(*), pp(*), lo(*), ll(*)
       end subroutine cvor_corners
+      subroutine cvor_vertices(nv, fv, voff, vf, loff, vl, vd, n, sv) &
+         bind(c)
+         import :: c_int, c_double
+         integer(c_int), value :: nv, n
+         integer(c_int), intent(in) :: fv(*), voff(*), vf(*), loff(*), &
+                                       vl(*), sv(*)
+         real(c_double), intent(in) :: vd(*)
+      end subroutine cvor_vertices
       integer(c_long) function cvor_lines(n, seg, po, pp, pn, lo, ll, &
                                           ld, be, g, maxb) bind(c)
          import :: c_int, c_long, c_double
@@ -436,6 +444,7 @@ contains
       call cvor_reset(hmax)
       call own_sheets()
       call peaks()
+      call give_vertices()
       call cover_all(nfe + nrd, seg, lp, ll, t, full)
       if (.not. full) call take_seeds(s%hmean, t)
 
@@ -681,6 +690,24 @@ contains
                         int(n, c_int), sg, id, cos(turn*pi/180.0d0), vn, &
                         int(s%c0, c_int), int(s%c1, c_int))
       end subroutine give_geometry
+
+      ! Which triangles, feature edges and ridges meet at the vertices
+      ! (after peaks: that leaves out some of the ridges). Numbers from 0.
+      subroutine give_vertices()
+         integer(c_int), allocatable :: sv(:, :)
+         integer :: k
+         allocate (sv(2, nfe + nrd))
+         do k = 1, nfe
+            sv(:, k) = int(s%ev(:, fe(k)) - 1, c_int)
+         end do
+         do k = 1, nrd
+            sv(:, nfe + k) = int(s%ev(:, rd(k)) - 1, c_int)
+         end do
+         call cvor_vertices(int(s%nn, c_int), int(s%tri - 1, c_int), &
+                            int(voff, c_int), int(vtri - 1, c_int), &
+                            int(eoff, c_int), int(line(elst), c_int), &
+                            dir(:, elst), int(nfe + nrd, c_int), sv)
+      end subroutine give_vertices
 
       ! What each corner, feature edge and ridge lies on (Sig in
       ! cvor_balls.c): the patches with their normals, the lines with

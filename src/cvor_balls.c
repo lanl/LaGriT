@@ -9,7 +9,8 @@
    two points, one on each side of the surface. Those points are the seeds.
    The Voronoi face between the two seeds of a pair lies on the surface.
    The surface mesh is geometry only: its vertices do not set where the
-   balls go, except that a corner of the PLC gets a ball. (The scheme:
+   balls go, except that a corner of the PLC gets a ball, and a vertex where
+   the surface is rough or comes to a point (vertex_ball). (The scheme:
    Abdelkader et al., VoroCrust: Voronoi Meshing Without Clipping, ACM
    Transactions on Graphics 39(3), 2020. The size rule and the repairs here
    are our own.)
@@ -38,7 +39,8 @@
      The size field h: cvor_size, h_at
      The balls, in hash grids: cell_key, cell_size, link_ball, cvor_reset,
        add_ball, cover, grade_cap, radius_at, cvor_cap
-     Sampling: cvor_corners, cvor_lines, in_ball, sheet_normal, cvor_facets
+     Sampling: cvor_corners, cvor_vertices, vertex_ball, cvor_lines, in_ball,
+       sheet_normal, cvor_facets
      Seeds: three_balls, two_disks, cvor_triples, cvor_nball, cvor_getballs,
        cvor_seeds, points_near, cvor_thin
      Interior fill: size_search, fill_size, octree, quadtree, cvor_cand,
@@ -52,8 +54,8 @@
      entries off[i] .. off[i+1]-1.
    - the state (PLC, size field, balls, seeds) is in static variables: one
      model at a time, one thread. Order of calls: cvor_seed, cvor_geom,
-     cvor_size, cvor_reset, cvor_corners, then rounds of cvor_lines,
-     cvor_facets and cvor_triples, then cvor_thin, cvor_cand and
+     cvor_size, cvor_reset, cvor_corners, cvor_vertices (3D), then rounds of
+     cvor_lines, cvor_facets and cvor_triples, then cvor_thin, cvor_cand and
      cvor_poisson; cvor_free last.
    - an int has 4 bytes and a long 8; LaGriT's Fortran integers have 8, so the
      Fortran side converts (iso_c_binding).
@@ -247,6 +249,12 @@ static int *Ma, *Mb; /* the material on the side a facet's own normal (from
                         the order of its vertices) points to; on the other */
 static int *lid;     /* the line each segment belongs to; each corner has a
                         number of its own */
+/* the vertices (cvor_vertices; 3D only, else 0) */
+static int *Fv;      /* the 3 vertices of each facet */
+static int *Sv;      /* the 2 vertices of each segment that gets balls */
+static int *Voff, *Vf;   /* CSR: the facets at each vertex */
+static int *Loff, *Vl;   /* CSR: the feature lines at each vertex ... */
+static D *Vd;            /* ... and their directions there */
 static Tree tf, ts;  /* trees over the facets and over the segments */
 static D cth;        /* cosine of the "turn" angle, see Sig */
 static int flat;     /* 1: 2D. Then Ma and Mb are the segments' materials: on
@@ -298,8 +306,9 @@ static D rtiny;      /* a radius below this, 1e-7 x the model's size: things
 static void free_geom(void) {
     free(Vn); free(T); free(Nf); free(Sg); free(Sd); free(pat); free(lid);
     free(Ma); free(Mb);
-    Vn = T = Nf = Sg = Sd = 0;
-    pat = lid = Ma = Mb = 0;
+    free(Fv); free(Sv); free(Voff); free(Vf); free(Loff); free(Vl); free(Vd);
+    Vn = T = Nf = Sg = Sd = Vd = 0;
+    pat = lid = Ma = Mb = Fv = Sv = Voff = Vf = Loff = Vl = 0;
     tree_free(&tf);
     tree_free(&ts);
     nf = ns = 0;
@@ -477,10 +486,15 @@ typedef struct {
     const D *d;   /* each line's direction at the point */
 } Sig;
 
+/* What the last radius_at measured the distance to: the facet's number; -1 if
+   it was a line, or if nothing was near enough to matter. */
+static int limit;
+
 /* nearest_other: the distance from p to the nearest facet (seg = 0) or
    segment (seg = 1) that is not on one of the point's own sheets or lines.
    In:     t, k  the tree and the node to search (0 = all of it)
-   In/Out: best  the nearest found so far; set it to how far to look */
+   In/Out: best  the nearest found so far; set it to how far to look
+   Sets limit. */
 static void nearest_other(const Tree *t, int k, const D *p, const Sig *s,
                           int seg, D *best) {
     const Node *q = t->nd + k;
@@ -508,7 +522,10 @@ static void nearest_other(const Tree *t, int k, const D *p, const Sig *s,
             if (skip) continue;
             D d = seg ? seg_dist(p, Sg + 6 * e, Sg + 6 * e + 3)
                       : tri_dist(p, e);
-            if (d < *best) *best = d;
+            if (d < *best) {
+                *best = d;
+                limit = seg ? -1 : e;
+            }
         }
         return;
     }
@@ -723,8 +740,10 @@ static D grade_cap(const D *p, D r) {
 
 /* radius_at: THE SIZE RULE: min(h, frac x distance to other surfaces and
    lines), not below rmin.
-   In: p, a point of the PLC; s, the sheets and lines it lies on */
+   In: p, a point of the PLC; s, the sheets and lines it lies on.
+   Sets limit */
 static D radius_at(const D *p, const Sig *s) {
+    limit = -1;
     D h = h_at(p), b = h / frac; /* farther than b does not matter */
     if (nf) nearest_other(&tf, 0, p, s, 0, &b);
     if (ns) nearest_other(&ts, 0, p, s, 1, &b);
@@ -755,6 +774,79 @@ void cvor_corners(int n, const D *X, const int *po, const int *pp, const D *pn,
                  pn + 3 * po[i],    ll + lo[i],        ld + 3 * lo[i]};
         add_ball(X + 3 * i, radius_at(X + 3 * i, &s), 0, i);
     }
+}
+
+/* copy: the n bytes at a, in memory of its own. */
+static void *copy(const void *a, long n) {
+    void *q = grab(n + 8); /* + 8: never none */
+    memcpy(q, a, n);
+    return q;
+}
+
+/* cvor_vertices: which facets, segments and lines meet at the vertices, for
+   vertex_ball. After cvor_geom; not in 2D.
+   In: nv        how many vertices
+       fv        3 per facet: its vertices, from 0
+       voff, vf  CSR lists: the facets at each vertex
+       loff, vl  CSR lists: the number of the line of each feature edge at
+                 each vertex; vd: that edge's direction
+       n, sv     the segments that cvor_lines will get, 2 vertices each */
+void cvor_vertices(int nv, const int *fv, const int *voff, const int *vf,
+                   const int *loff, const int *vl, const D *vd, int n,
+                   const int *sv) {
+    Fv = copy(fv, 12L * nf);
+    Voff = copy(voff, 4L * (nv + 1));
+    Vf = copy(vf, 4L * voff[nv]);
+    Loff = copy(loff, 4L * (nv + 1));
+    Vl = copy(vl, 4L * loff[nv]);
+    Vd = copy(vd, 24L * loff[nv]);
+    Sv = copy(sv, 8L * n);
+}
+
+/* vertex_ball: call it when a ball is about to be made at a point, right
+   after radius_at. Where the surface is rough or comes to a point, a facet can
+   touch a vertex of the point's own facet or segment and yet be turned so far
+   that it counts as another surface. The nearer the points get to that vertex,
+   the smaller their balls, down to nothing. A ball centered on the vertex ends
+   that, for all facets there are its own sheets. So: if the facet that limited
+   the radius (limit) touches such a vertex, and the vertex is not well inside
+   a ball, it gets one.
+   Well inside, not just inside: near the edge of a ball there would be points
+   outside it as near to the vertex as you like.
+   In:  own, n  the vertices of the point's facet (3) or segment (2)
+        fs      see cover: how far inside a facet ball is well inside. 0 for a
+                segment, which needs balls of its own
+   Out: returns 1 if it made a ball: then look at the point again */
+static int vertex_ball(const int *own, int n, D fs) {
+    static const D deep = .9;
+    int e = limit, made = 0;
+    if (e < 0) return 0;
+    for (int i = 0; i < n; i++) {
+        int v = own[i], c = 0;
+        while (c < 3 && Fv[3 * e + c] != v) c++;
+        if (c == 3) continue; /* the facet does not touch this vertex */
+        const D *x = T + 9 * e + 3 * c;
+        if (cover(x, fs, deep, 0, 0) >= 0) continue;
+        /* what the vertex lies on: all its facets, all its lines */
+        int m = Voff[v + 1] - Voff[v];
+        int *p = grab(4L * m);
+        D *no = grab(24L * m);
+        for (int j = 0; j < m; j++) {
+            int f = Vf[Voff[v] + j];
+            p[j] = pat[f];
+            memcpy(no + 3 * j, Nf + 3 * f, 24);
+        }
+        Sig s = {m, Loff[v + 1] - Loff[v], p, no, Vl + Loff[v],
+                 Vd + 3 * Loff[v]};
+        D r = grade_cap(x, radius_at(x, &s));
+        free(p);
+        free(no);
+        /* too small: something else touches here, and the caller stops */
+        if (r < rtiny) continue;
+        add_ball(x, r, 0, -1);
+        made = 1;
+    }
+    return made;
 }
 
 typedef struct { D a[3], b[3]; } Piece1; /* a piece of a segment */
@@ -795,6 +887,10 @@ long cvor_lines(int n, const D *seg, const int *po, const int *pp, const D *pn,
             int q = cover(p, 0, 1 - 1e-9, 0, 0);
             if (q < 0) { /* p is not covered: a ball here */
                 D r = grade_cap(p, radius_at(p, &s));
+                if (Sv && vertex_ball(Sv + 2 * i, 2, 0)) {
+                    add++;
+                    continue; /* p again */
+                }
                 q = add_ball(p, r, 1, i);
                 add++;
                 if (r < rtiny || nb > maxb) {
@@ -828,6 +924,11 @@ long cvor_lines(int n, const D *seg, const int *po, const int *pp, const D *pn,
             q = cover(m, 0, be, 0, 0);
             if (q < 0) {
                 D r = grade_cap(m, radius_at(m, &s));
+                if (Sv && vertex_ball(Sv + 2 * i, 2, 0)) {
+                    add++;
+                    st[k++] = x; /* this piece again */
+                    continue;
+                }
                 add_ball(m, r, 1, i);
                 add++;
                 if (r < rtiny || nb > maxb) {
@@ -898,8 +999,8 @@ static int touches(const Tree *t, int k, const D *lo, const D *hi) {
 }
 
 /* sheet_normal: the smooth sheet's normal at p, interpolated from the
-   smoothed normals at the vertices. With the facet's own normal the size
-   rule would follow the triangulation: where facets fan around a vertex,
+   smoothed normals at the vertices. With the facet's own normal alone the
+   size rule would follow the triangulation: where facets fan around a vertex,
    neighbors can be turned past the limit, and the size drops to nothing.
    In: f, p  the facet and a point of it.  Out: sn  the unit normal */
 static void sheet_normal(int f, const D *p, D *sn) {
@@ -1015,16 +1116,26 @@ long cvor_facets(D be, D g, long maxb) {
                 int f = x->f;
                 D sn[3];
                 sheet_normal(f, p, sn);
-                Sig s = {1, 0, pat + f, sn, 0, 0};
+                /* its sheet has two normals here: the smooth one, and the
+                   facet's own. Where the surface is rough or steep they can
+                   differ by more than the turn angle, and without its own
+                   the facet would be another surface, 0 away */
+                D no[6];
+                memcpy(no, sn, 24);
+                memcpy(no + 3, Nf + 3 * f, 24);
+                int pp[2] = {pat[f], pat[f]};
+                Sig s = {2, 0, pp, no, 0, 0};
                 D r = grade_cap(p, radius_at(p, &s));
-                q = add_ball(p, r, 2, f);
                 add++;
-                if (r < rtiny || nb > maxb) {
-                    free(A);
-                    free(C);
-                    return -add;
-                }
-                if (in_ball(x->v, q, g)) continue;
+                if (!vertex_ball(Fv + 3 * f, 3, .9)) {
+                    q = add_ball(p, r, 2, f);
+                    if (r < rtiny || nb > maxb) {
+                        free(A);
+                        free(C);
+                        return -add;
+                    }
+                    if (in_ball(x->v, q, g)) continue;
+                } /* else: cut the piece; its parts are looked at again */
             } else if (dm < .01 * B[4 * q + 3])
                 continue; /* a sliver along a line ball's edge: leave it */
             area -= piece;

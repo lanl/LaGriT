@@ -1,0 +1,35 @@
+test_cvor_rough -- createpts / conforming_voronoi, rough surfaces (Dec 2026)
+=======================================================================
+
+QUICK START
+
+  sh run_cvor_rough_tests.sh [path-to-lagrit]     4 decks, about 25 s
+  open summary.html
+
+WHAT IT TESTS
+
+  createpts / conforming_voronoi on closed surfaces that are rough or
+  steep. A ball may not reach another surface. A triangle counts as another
+  surface if it is turned by more than 50 degrees from the surface at the
+  ball's center. Two kinds of triangles were counted that belong to the same
+  place, 0 away, so that the ball had no size and the command stopped with
+  "touch or cross without a common vertex":
+
+  cr01           the triangle that the point lies on
+  cr02, cr03     a triangle on the other side of a vertex: now the vertex
+                 gets a ball
+  cr04           three units with rough contacts
+  cases.txt says more about each.
+
+WHAT IS CHECKED (check_cvor_rough.py)
+
+  There is a mesh; every vertex is connected; cv_check finds no
+  violation, nothing negative, and few faces off; each volume against the
+  one computed here from the triangles; some hundred vertices are in the
+  material that they say.
+
+FILES
+
+  make_cvor_rough.py   writes the decks and the surfaces (work/)
+  check_cvor_rough.py  the checks, summary.html
+  cases.txt            what each case does
