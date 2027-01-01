@@ -81,6 +81,41 @@ def pinch(degrees):
                 [(4.0, 2.0), (0.0, 2.0), (0.0, 1.0), (1.0, 1.0), (4.0, z)])
 
 
+def heap(kind, seed, o=(443000.0, 3699000.0, 1700.0)):
+    """60 triangles between random points: of a grid of 4 x 4 x 4, of a grid
+    in one plane, anywhere, or of a grid in a tilted plane at UTM
+    coordinates, where rounding moves them out of it by a little."""
+    r = random.Random(seed)
+    P = []
+    while len(P) < 24:
+        a, b, c = (r.randint(0, 4) for _ in range(3))
+        q = {'grid': (float(a), float(b), float(c)),
+             'plane': (float(a), float(b), 0.0),
+             'free': (r.random(), r.random(), r.random()),
+             'utm': (o[0] + a * 0.1, o[1] + b * 0.1,
+                     o[2] + 0.03 * a + 0.07 * b)}[kind]
+        if q not in P:
+            P.append(q)
+    return P, [tuple(r.sample(range(len(P)), 3)) for _ in range(60)]
+
+
+def boxes(*lohi):
+    """Boxes that know nothing of each other, one material each"""
+    P, T, c1 = [], [], []
+    for u, (lo, hi) in enumerate(lohi):
+        n = len(P)
+        V, F = C.voxel_surface(*([a, b] for a, b in zip(lo, hi)),
+                               lambda x, y, z: 1)[:2]
+        P += V
+        T += [tuple(n + v for v in t) for t in F]
+        c1 += [u + 1] * len(F)
+    return P, T, [0] * len(T), c1
+
+
+CROSS = """read / avs / {n}.inp / plc
+compute / plc_check / plc
+cmo / delete / plc
+"""
 THIN = """read / avs / {n}.inp / plc
 compute / plc_check / plc / t_min, {t} / thin, th
 dump / avs / {n}_thin.inp / th
@@ -287,6 +322,25 @@ cmo / status / brief
     deck('pc16_small_angles', ''.join(
         ALL.format(n='pc16_' + n, more='') for n in (
             'wide', 'narrow', 'crack')))
+
+    # pc17: triangles that cross or touch: two boxes through each other, one
+    # that stands on the other, 1e-9 above it, and side by side with a
+    # whole side in common, but vertices of its own; the block of pc16 with
+    # its crack closed further than it can be; and heaps of triangles
+    low = ((0., 0., 0.), (4., 4., 1.))
+    put('pc17_through', boxes(low, ((1., 1., .5), (3., 2., 2.))))
+    put('pc17_on', boxes(low, ((1., 1., 1.), (3., 2., 2.))))
+    put('pc17_above', boxes(low, ((1., 1., 1 + 1e-9), (3., 2., 2.))))
+    put('pc17_side', boxes(low, ((4., 0., 0.), (6., 4., 1.))))
+    put('pc17_fold', bars([(1.0, 1.0), (4.0, 0.95), (4.0, 2.0), (0.0, 2.0),
+                           (0.0, 0.0), (4.0, 0.0), (4.0, 0.98)]))
+    text = ''.join(ALL.format(n='pc17_' + n, more='') for n in (
+        'through', 'on', 'above', 'side', 'fold'))
+    for k in range(8):
+        kind = ('grid', 'plane', 'free', 'utm')[k % 4]
+        put('pc17_%s%d' % (kind, k), heap(kind, k))
+        text += CROSS.format(n='pc17_%s%d' % (kind, k))
+    deck('pc17_crossing', text)
 
     # pc11: commands that must fail, and LaGriT goes on
     deck('pc11_errors', """read / avs / pc10.inp / plc

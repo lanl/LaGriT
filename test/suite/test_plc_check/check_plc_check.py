@@ -18,6 +18,7 @@ import plclib as L  # noqa: E402
 from plclib import C  # noqa: E402
 from pagekit import read_cases, write_case_page  # noqa: E402
 from svgdraw import Svg, Projector  # noqa: E402
+from tricross import crossing  # noqa: E402
 
 NSHOW = 3      # places printed for each kind of problem
 
@@ -136,6 +137,24 @@ def places_ok(r, key, want, P, n):
     return ok
 
 
+def cross(ck, tag, r, P, T):
+    """The pairs of triangles that cross or touch: how many, and the first
+    places, against every pair tested in exact fractions"""
+    k = 'pairs of triangles that cross or touch'
+    want = crossing(P, T)
+    ok = r['n'][k] == len(want) and len(r['at'][k]) == min(NSHOW, len(want))
+    size = max(max(c) - min(c) for c in zip(*P))
+    for p, e in r['at'][k]:
+        ok &= tuple(e) in want and all(
+            C.d_tri(p, *(P[v] for v in T[t])) < 1e-6 * max(
+                size, max(abs(x) for x in p)) for t in e)
+    m = re.search(r'\n  triangles that cross or touch: (\d+) pairs +(OK|LOOK)'
+                  r'\n', r['short'])
+    ck(tag + 'triangles that cross or touch', '%s %s' % m.groups(),
+       ok and int(m[1]) == len(want) and (m[2] == 'OK') == (not want))
+    return want
+
+
 def compare(ck, tag, r, work, name, angle=30.0):
     """The report r on the surface name.inp, and its lines, corners and
     patches, against the checker's own analysis (returned)."""
@@ -175,6 +194,7 @@ def compare(ck, tag, r, work, name, angle=30.0):
                 ok &= abs(float(v) - a['vol'][m]) <= 1e-7 * abs(a['vol'][m])
                 ok &= inside == (a['vol'][m] < 0)
         ck(tag + 'materials: volume, open edges', len(r['mat']), ok)
+    a['cross'] = cross(ck, tag, r, P, T)
     nl = len(set(a['line'].values()))
     ck(tag + 'patches, lines, feature edges, corners',
        '%d, %d, %d, %d' % r['found'],
@@ -213,6 +233,7 @@ def compare(ck, tag, r, work, name, angle=30.0):
         ('materials that do not agree', a['disagree']),
         ('materials turned inside out',
          any(x < 0 and not a['nopen'][m] for m, x in a['vol'].items())),
+        ('triangles that cross or touch', a['cross']),
         ) if k]
     ck(tag + 'problems', '; '.join(r['problems']) or 'none',
        r['problems'] == want and r['fine'] == (not want))
@@ -476,6 +497,24 @@ def pc15(ck, work, R):
             for n, r in zip(('layers', 'ball', 'tube', 'corners'), R)]
 
 
+def pc17(ck, work, R):
+    names = ['pc17_' + n for n in ('through', 'on', 'above', 'side', 'fold')]
+    ck('reports', len(R), len(R) == len(names) + 8)
+    out = [(n, compare(ck, n.split('_')[1] + ': ', r, work, n))
+           for n, r in zip(names, R)]
+    k = 'pairs of triangles that cross or touch'
+    n = [r['n'][k] for r in R[:5]]
+    ck('by hand: only above is OK', ', '.join(map(str, n)),
+       [x > 0 for x in n] == [True, True, False, True, True])
+    total = 0
+    for i, r in enumerate(R[5:]):
+        kind = ('grid', 'plane', 'free', 'utm')[i % 4] + str(i)
+        P, T = surface(work, 'pc17_%s.inp' % kind)[:2]
+        total += len(cross(ck, 'heap ' + kind + ': ', r, P, T))
+    ck('pairs in the heaps', total, total > 1000)
+    return out
+
+
 def hand16(ck, R):
     ck('by hand: angles', '10.1, 9.9, 2', [
         r['angle'] for r in R] == [10.1, 9.9, 2.0])
@@ -512,7 +551,8 @@ CHECKS = {
     'pc12': many(('pc12_ridge', D), ('pc12_twice', D), by_hand=hand12),
     'pc13': pc13, 'pc14': pc14, 'pc15': pc15,
     'pc16': many(('pc16_wide', D), ('pc16_narrow', D), ('pc16_crack', D),
-                 by_hand=hand16)}
+                 by_hand=hand16),
+    'pc17': pc17}
 
 
 # ---- the pictures
@@ -562,6 +602,8 @@ def picture(path, work, title, shown):
         bad = [t for t in T if a['flat'] and abs(sum(
             x * x for x in C.cross(C.sub(q[t[1]], q[t[0]]),
                                    C.sub(q[t[2]], q[t[0]])))) < 1e-20]
+        bad += [T[i] for i in sorted({i for p in a.get('cross', ())
+                                      for i in p})]
         seen = set()
         for t in T:
             k = tuple(sorted(t))
@@ -570,7 +612,8 @@ def picture(path, work, title, shown):
             seen.add(k)
         for t in bad:
             s.polygon([pr(q[v]) for v in t], fill='#e00000',
-                      stroke='#e00000', width=3.4, opacity=0.6)
+                      stroke='#e00000', width=1.2 if a.get('cross') else 3.4,
+                      opacity=0.25 if a.get('cross') else 0.6)
         if a['unused'] == 2:
             for v in set(range(len(P))) - {v for t in T for v in t}:
                 s.circle(*pr(q[v]), 4.5, fill='#e00000')
@@ -594,7 +637,8 @@ TITLES = {
     'pc13': 'pc13: t_min: a layer, a wedge, a tube, a pillow',
     'pc14': 'pc14: t_min: the fault and the block',
     'pc15': 'pc15: how thick each material is',
-    'pc16': 'pc16: small angles between triangles'}
+    'pc16': 'pc16: small angles between triangles',
+    'pc17': 'pc17: triangles that cross or touch (red)'}
 
 
 def main(work, logs):
