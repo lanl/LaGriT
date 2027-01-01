@@ -3,7 +3,7 @@ test_cvor_rough -- createpts / conforming_voronoi, rough surfaces (Dec 2026)
 
 QUICK START
 
-  sh run_cvor_rough_tests.sh [path-to-lagrit]     6 decks, about 30 s
+  sh run_cvor_rough_tests.sh [path-to-lagrit]     7 decks, about 40 s
   open summary.html
 
 WHAT IT TESTS
@@ -21,6 +21,7 @@ WHAT IT TESTS
   cr04           three units with rough contacts
   cr05, cr06     where it must stop, and must say why: two parts touch or
                  cross, or a place is too narrow. In 3D, and in 2D
+  cr07           tiny holes between the balls, where a cell stuck out
   cases.txt says more about each.
 
 WHAT IS CHECKED (check_cvor_rough.py)
@@ -30,6 +31,9 @@ WHAT IS CHECKED (check_cvor_rough.py)
   one computed here from the triangles; some hundred vertices are in the
   material that they say. The pictures: the surface, and a cut through the
   cells of each case's first mesh, with the surface in red.
+  cr07: at 20,000 points of the surface, the nearest vertex inside and the
+  nearest outside are about as far away (at most 40% different; it was 47%
+  and 64% where a cell stuck out).
   cr05, cr06: the message, the numbers of the two triangles, and, with exact
   fractions, whether these touch or cross. The pictures: the two in red.
 
